@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   ChevronsUpDown,
@@ -180,6 +180,28 @@ export default function FieldAccessManagement() {
       setIsLoadingAssignments(true);
       setAssignmentsError(null);
       setHasChanges(false);
+
+      const menuItem = SERVER_MENUS
+        .flatMap((menu) => menu.items ?? [])
+        .find((item) => resolveFieldAuthDocType(item) === selectedDocument);
+      const catalog = menuItem
+        ? getFieldCatalog(menuItem.url, menuItem.objectCode)
+        : null;
+
+      if (catalog) {
+        await syncFieldsConfig(selectedDocument, [
+          ...catalog.header.map((field) => ({
+            fieldName: field.key,
+            fieldTitle: field.title,
+            fieldType: "H" as const,
+          })),
+          ...catalog.line.map((field) => ({
+            fieldName: field.key,
+            fieldTitle: field.title,
+            fieldType: "L" as const,
+          })),
+        ]);
+      }
 
       const response = await getAllFields(
         selectedUser,
