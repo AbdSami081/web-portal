@@ -1,8 +1,12 @@
-export function openLinesForCopyFrom<T extends Record<string, any>>(lines: T[] | null | undefined): T[] {
+export function openLinesForCopyFrom<T extends Record<string, any>>(
+  lines: T[] | null | undefined,
+  isService = false
+): T[] {
   return (lines || [])
     .filter((line) => {
       if (!line) return false;
       if (line.LineStatus === "bost_Close" || line.IsClosed === "tYES") return false;
+      if (isService) return true;
 
       const remaining = line.RemainingOpenQuantity ?? line.OpenQuantity ?? line.OpenQty ?? line.RemainingOpenInventoryQuantity;
       if (remaining !== undefined && remaining !== null && remaining !== "") {
@@ -12,6 +16,8 @@ export function openLinesForCopyFrom<T extends Record<string, any>>(lines: T[] |
       return true;
     })
     .map((line) => {
+      if (isService) return line;
+
       const remaining = line.RemainingOpenQuantity ?? line.OpenQuantity ?? line.OpenQty ?? line.RemainingOpenInventoryQuantity;
       if (remaining === undefined || remaining === null || remaining === "") return line;
 

@@ -286,6 +286,7 @@ export function PRDDocumentLayout<T extends FieldValues>({
       isCopyingTo: true,
     });
 
+    clearDocNavParams();
     router.push("/dashboard/inventory/transfer-request");
   };
 

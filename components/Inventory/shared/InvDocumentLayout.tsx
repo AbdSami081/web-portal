@@ -350,6 +350,7 @@ export function InvDocumentLayout<T extends FieldValues>({
         isCopyingTo: true,
       });
 
+      clearDocNavParams();
       router.push("/dashboard/inventory/transfer");
     } else {
       toast.info("Copy to this document type is not implemented yet.");

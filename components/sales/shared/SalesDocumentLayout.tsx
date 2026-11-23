@@ -305,7 +305,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
       }
 
       if (doc && copyFromType) {
-        const openLines = openLinesForCopyFrom(doc.DocumentLines);
+        const openLines = openLinesForCopyFrom(doc.DocumentLines, doc.DocType === "dDocument_Service");
         if ((doc.DocumentLines || []).length > 0 && openLines.length === 0) {
           toast.warning("This document has no remaining open quantity to copy.");
           return;
@@ -504,6 +504,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     }
     
     setIsLoadingCopyTo(true);
+    clearDocNavParams();
 
     const state = useSalesDocument.getState();
     const sourceDocNum = state.DocNum;
@@ -511,7 +512,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     const copyToText = `Copy To Based on ${config.title} ${sourceDocNum}`;
     const updatedComments = existingComments ? `${existingComments}\n${copyToText}` : copyToText;
 
-    const openLines = openLinesForCopyFrom(state.lines as any[]);
+    const openLines = openLinesForCopyFrom(state.lines as any[], state.documentMode === "service");
     if (state.lines.length > 0 && openLines.length === 0) {
       setIsLoadingCopyTo(false);
       toast.warning("This document has no remaining open quantity to copy.");
