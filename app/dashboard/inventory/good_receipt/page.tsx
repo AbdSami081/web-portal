@@ -124,7 +124,7 @@ export default function InvTransferPage() {
         resetStore();
         router.push("/dashboard/inventory/good_receipt");
       } else {
-        throw new Error("Failed to process good issue");
+        throw new Error("Failed to process Good Receipt");
       }
 
     } catch (error: any) {

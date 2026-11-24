@@ -88,7 +88,7 @@ export default function OrderPage() {
 
     try {
       const response = await postSalesOrder(payload);
-
+      console.log(payload , response)
       if (response?.DocEntry || response?.IsDraft) {
         if (attachments.length > 0 && !response?.IsDraft) {
           const attachmentResult = await uploadAndPatchAttachments(

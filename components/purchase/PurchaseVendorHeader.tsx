@@ -4,7 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { usePurchaseDocument } from "@/stores/purchase/usePurchaseDocument";
-import { Loader2, Search, List } from "lucide-react";
+import { FileText, Loader2, Plus, Search, List, Trash2 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PurchaseDocumentType } from "@/types/purchase/purchaseDocuments.type";
 import {
   getPurchaseOrderDocument,
@@ -200,6 +207,66 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const [skip, setSkip] = useState(0);
   const [listSearch, setListSearch] = useState("");
   const PAGE_SIZE = 20;
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const headerMenuRef = useRef<HTMLDivElement>(null);
+  const [withholdingModalOpen, setWithholdingModalOpen] = useState(false);
+  const [withholdingListModalOpen, setWithholdingListModalOpen] = useState(false);
+  const [withholdingList, setWithholdingList] = useState<any[]>([]);
+  const [withholdingSearch, setWithholdingSearch] = useState("");
+  const [activeWithholdingRowId, setActiveWithholdingRowId] = useState(1);
+  const [withholdingRows, setWithholdingRows] = useState<any[]>([
+    {
+      id: 1,
+      code: "",
+      name: "",
+      rate: "",
+      baseAmount: "",
+      taxableAmount: "",
+      wtaxAmount: "",
+      category: "",
+      baseType: "",
+      criteria: "",
+      roundingType: "",
+      account: "",
+    },
+  ]);
+
+  const updateWithholdingRow = (id: number, field: string, value: string) => {
+    setWithholdingRows((rows) =>
+      rows.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+    );
+  };
+
+  const addWithholdingRow = () => {
+    const nextId = Math.max(0, ...withholdingRows.map((row) => row.id)) + 1;
+    setWithholdingRows((rows) => [
+      ...rows,
+      {
+        id: nextId,
+        code: "",
+        name: "",
+        rate: "",
+        baseAmount: "",
+        taxableAmount: "",
+        wtaxAmount: "",
+        category: "",
+        baseType: "",
+        criteria: "",
+        roundingType: "",
+        account: "",
+      },
+    ]);
+    setActiveWithholdingRowId(nextId);
+  };
+
+  const removeWithholdingRow = (id: number) => {
+    setWithholdingRows((rows) => {
+      if (rows.length === 1) {
+        return [{ ...rows[0], code: "", name: "", rate: "", baseAmount: "", taxableAmount: "", wtaxAmount: "", category: "", baseType: "", criteria: "", roundingType: "", account: "" }];
+      }
+      return rows.filter((row) => row.id !== id);
+    });
+  };
 
   const searchRequestIdRef = useRef(0);
 
@@ -509,8 +576,42 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     };
   }, [fetchDocumentsList]);
 
+  useEffect(() => {
+    const handleContextMenu = (event: MouseEvent) => {
+      if (withholdingModalOpen || withholdingListModalOpen) {
+        event.preventDefault();
+        setContextMenu(null);
+      }
+    };
+    const handleClickOutside = (event: MouseEvent) => {
+      if (headerMenuRef.current && !headerMenuRef.current.contains(event.target as Node)) {
+        setContextMenu(null);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setContextMenu(null);
+    };
+    window.addEventListener("contextmenu", handleContextMenu);
+    window.addEventListener("click", handleClickOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("contextmenu", handleContextMenu);
+      window.removeEventListener("click", handleClickOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [withholdingModalOpen, withholdingListModalOpen]);
+
+  const openHeaderContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    if (withholdingModalOpen || withholdingListModalOpen) {
+      setContextMenu(null);
+      return;
+    }
+    setContextMenu({ x: event.clientX, y: event.clientY });
+  };
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative flex flex-col gap-2" onContextMenu={openHeaderContextMenu}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {isPurchaseRequest ? (
@@ -817,6 +918,214 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           }}
           onCancel={() => setCloseModalOpen(false)}
         />
+
+        <Dialog
+          open={withholdingModalOpen}
+          onOpenChange={(open) => {
+            setWithholdingModalOpen(open);
+            if (open) setContextMenu(null);
+          }}
+        >
+          <DialogContent className="!w-[55vw] !max-w-[85vw] sm:!max-w-[95vw] h-[65vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Withholding Details</DialogTitle>
+            </DialogHeader>
+
+            <div className="overflow-x-auto rounded-md border border-neutral-200">
+              <table className="w-full min-w-[1500px] table-fixed text-sm">
+                <thead className="bg-neutral-100">
+                  <tr>
+                    <th className="w-[150px] border-b px-3 py-2 text-left">Code</th>
+                    <th className="w-[120px] border-b px-3 py-2 text-left">Name</th>
+                    <th className="w-[100px] border-b px-3 py-2 text-right">Rate</th>
+                    <th className="w-[120px] border-b px-3 py-2 text-right">Base Amount</th>
+                    <th className="w-[140px] border-b px-3 py-2 text-right">Taxable Amount</th>
+                    <th className="w-[140px] border-b px-3 py-2 text-right">WTax Amount</th>
+                    <th className="w-[100px] border-b px-3 py-2 text-left">Category</th>
+                    <th className="w-[110px] border-b px-3 py-2 text-left">Base Type</th>
+                    <th className="w-[100px] border-b px-3 py-2 text-left">Criteria</th>
+                    <th className="w-[120px] border-b px-3 py-2 text-left">Rounding Type</th>
+                    <th className="w-[170px] border-b px-3 py-2 text-left">Account</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {withholdingRows.map((row) => (
+                    <tr key={row.id} className="group">
+                      <td className="border-b px-2 py-2">
+                        <div className="flex items-center gap-1">
+                          <Input
+                            value={row.code}
+                            onChange={(e) => updateWithholdingRow(row.id, "code", e.target.value)}
+                            placeholder="Code"
+                            className="h-8 min-w-0 flex-1 px-2"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8 shrink-0"
+                            onClick={() => {
+                              setActiveWithholdingRowId(row.id);
+                              setWithholdingSearch(row.code);
+                              setContextMenu(null);
+                              setWithholdingModalOpen(false);
+                              setWithholdingListModalOpen(true);
+                            }}
+                            title="Select withholding tax code"
+                          >
+                            <Search className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0 text-red-600 opacity-70 hover:text-red-700"
+                            onClick={() => removeWithholdingRow(row.id)}
+                            title="Remove row"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                      {[
+                        ["name", "Name"],
+                        ["rate", "Rate"],
+                        ["baseAmount", "Base Amount"],
+                        ["taxableAmount", "Taxable Amount"],
+                        ["wtaxAmount", "WTax Amount"],
+                        ["category", "Category"],
+                        ["baseType", "Base Type"],
+                        ["criteria", "Criteria"],
+                        ["roundingType", "Rounding Type"],
+                        ["account", "Account"],
+                      ].map(([field, label]) => (
+                        <td key={field} className="border-b px-2 py-2">
+                          <Input
+                            value={row[field]}
+                            onChange={(e) => updateWithholdingRow(row.id, field, e.target.value)}
+                            placeholder={label}
+                            className="h-8 min-w-24"
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <DialogFooter className="justify-between sm:justify-between">
+              <Button type="button" variant="outline" onClick={addWithholdingRow}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Row
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setWithholdingModalOpen(false)}>
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={withholdingListModalOpen}
+          onOpenChange={(open) => {
+            setWithholdingListModalOpen(open);
+            if (open) setContextMenu(null);
+          }}
+        >
+          <DialogContent className="max-h-[70vh] max-w-xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Select Withholding Tax Code</DialogTitle>
+            </DialogHeader>
+            <Input
+              value={withholdingSearch}
+              onChange={(e) => setWithholdingSearch(e.target.value)}
+              placeholder="Search code or name..."
+              className="h-9"
+            />
+            <div className="w-full overflow-hidden rounded-md border border-neutral-200">
+              <div className="max-h-[350px] w-full overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[600px] table-fixed text-sm">
+                  <thead className="sticky top-0 z-10 bg-neutral-100">
+                    <tr>
+                      <th className="w-[120px] border-b px-3 py-3 text-left">Code</th>
+                      <th className="w-[120px] border-b px-3 py-3 text-left">Name</th>
+                      <th className="w-[100px] border-b px-3 py-3 text-right">Rate</th>
+                      <th className="w-[100px] border-b px-3 py-3 text-right">Effect Date</th>
+                      <th className="w-[100px] border-b px-3 py-3 text-right">Currency</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {withholdingList
+                      .filter((item) =>
+                        `${item.WTCode || ""} ${item.Name || ""}`
+                          .toLowerCase()
+                          .includes(withholdingSearch.toLowerCase().trim()),
+                      )
+                      .map((item) => (
+                        <tr
+                          key={item.WTCode}
+                          className="cursor-pointer border-t hover:bg-neutral-50"
+                          onClick={() => {
+                            const code = String(item.WTCode || "");
+                            setWithholdingRows((rows) =>
+                              rows.map((row) =>
+                                row.id === activeWithholdingRowId
+                                  ? { ...row, code, name: String(item.Name || ""), rate: String(item.Rate ?? "") }
+                                  : row,
+                              ),
+                            );
+                            setWithholdingListModalOpen(false);
+                          }}
+                        >
+                          <td className="truncate px-3 py-2">{item.WTCode}</td>
+                          <td className="truncate px-3 py-2">{item.Name}</td>
+                          <td className="px-3 py-2 text-right">{item.Rate ?? "-"}</td>
+                          <td className="px-3 py-2 text-right">{item.EffectDate ?? "-"}</td>
+                          <td className="px-3 py-2 text-right">{item.Currency ?? "-"}</td>
+                        </tr>
+                      ))}
+                    {withholdingList.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-3 py-8 text-center text-neutral-500">
+                          No withholding tax codes available
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setWithholdingListModalOpen(false)}>
+                Close
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {contextMenu && (
+          <div
+            ref={headerMenuRef}
+            className="fixed z-[80] w-72 rounded-lg border border-neutral-200/80 bg-white p-1 shadow-lg"
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+          >
+            <div className="border-b border-neutral-100 px-3 py-2 text-xs text-neutral-500">
+              A/P Invoice
+            </div>
+            {config.type === DocumentType.APInvoice && (
+              <button
+                type="button"
+                className="flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-neutral-100"
+                onClick={() => {
+                  setWithholdingModalOpen(true);
+                  setContextMenu(null);
+                }}
+              >
+                <FileText className="h-4 w-4" /> Withholding Details
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

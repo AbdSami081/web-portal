@@ -6,6 +6,7 @@ export const quotationSchema = z.object({
   DocDate: z.string(),
   DocDueDate: z.string(),
   TaxDate: z.string(),
+  BPL_IDAssignedToInvoice: z.number().nullish(),
   DocumentLines: z.array(
     z.object({
       ItemCode: z.string().nullish(),
@@ -30,7 +31,6 @@ export const quotationSchema = z.object({
   DocTotal: z.number().optional(),
   Comments: z.string().nullish(),
   DocStatus: z.string().nullish(),
-  BPL_IDAssignedToInvoice: z.coerce.number().nullish(),
   FatherType: z.string().nullish(),
   FatherCard: z.string().nullish(),
 }).loose();
