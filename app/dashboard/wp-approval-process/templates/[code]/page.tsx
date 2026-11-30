@@ -325,6 +325,16 @@ export default function WpTemplateEditorPage() {
       return;
     }
 
+    if (stageRows.length === 0) {
+      toast.error("Please attach at least one stage before saving.");
+      return;
+    }
+
+    if (originatorRows.length === 0) {
+      toast.error("Please attach at least one originator before saving.");
+      return;
+    }
+
     setSaving(true);
     let createdNow = false;
     try {
