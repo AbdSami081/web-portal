@@ -320,6 +320,11 @@ export default function WpTemplateEditorPage() {
       return;
     }
 
+    if (docTypeRows.length === 0) {
+      toast.error("Please attach at least one document before saving.");
+      return;
+    }
+
     setSaving(true);
     let createdNow = false;
     try {
