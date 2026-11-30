@@ -37,6 +37,7 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 import {
@@ -85,7 +86,6 @@ import {
   getPurchaseOrderDocument,
   getPurchaseQuotationByBP,
   getPurchaseQuotationDocument,
-  getPurchaseRequestsByBP,
   getPurchaseInvoiceByBP,
   getAPInvoiceDocument,
   getGoodsReturnRequestByBP,
@@ -227,6 +227,8 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   const [copyFromOpen, setCopyFromOpen] = useState(false);
   const [copyFromType, setCopyFromType] = useState<DocumentType | null>(null);
   const [copyFromData, setCopyFromData] = useState<any[]>([]);
+  const [copyFromHasMore, setCopyFromHasMore] = useState(false);
+  const [copyFromSkip, setCopyFromSkip] = useState(0);
   const [isLoadingCopyFrom, setIsLoadingCopyFrom] = useState(false);
   const [selectedCopyFrom, setSelectedCopyFrom] = useState<string>("");
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
@@ -342,18 +344,28 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     }
   }, [defaultValues, isCopying, isDirty, lineReset, reset, setIsCopying]);
 
-  const fetchCopyFromData = async (type: DocumentType) => {
+  const COPY_FROM_PAGE_SIZE = 20;
+
+  const fetchCopyFromData = async (type: DocumentType, isLoadMore = false) => {
     if (!requester?.CardCode) return;
+    const nextSkip = isLoadMore ? copyFromSkip + COPY_FROM_PAGE_SIZE : 0;
     setIsLoadingCopyFrom(true);
     try {
       let data: any[] | null = [];
+      let hasMore = false;
       if (type === DocumentType.PurchaseQuotation) {
         data = await getPurchaseQuotationByBP(requester.CardCode);
       } else if (type === DocumentType.PurchaseOrder) {
         data = await getPurchaseOrderByBP(requester.CardCode);
       } 
       else if (type === DocumentType.PurchaseRequests) {
-        data = await getPurchaseRequestsByBP(requester.CardCode);
+        const rawData = await getDocumentsList("PurchaseRequests", nextSkip, COPY_FROM_PAGE_SIZE, undefined, true);
+        data = (rawData || []).map((item: any) => ({
+          ...item,
+          RefDate: item.DocDate,
+          DueDate: item.DocDueDate,
+        }));
+        hasMore = Boolean((rawData as { hasMore?: boolean } | null)?.hasMore) || (data?.length ?? 0) === COPY_FROM_PAGE_SIZE;
       }
       else if (type === DocumentType.GoodsReceiptPO) {
         data = await getPurchaseDeliveryByBP(requester.CardCode);
@@ -364,7 +376,13 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
       else if (type === DocumentType.GoodsReturnRequest) {
         data = await getGoodsReturnRequestByBP(requester.CardCode);
       }
-      setCopyFromData(data || []);
+      if (isLoadMore && type === DocumentType.PurchaseRequests) {
+        setCopyFromData((prev) => [...prev, ...(data || [])]);
+      } else {
+        setCopyFromData(data || []);
+      }
+      setCopyFromSkip(nextSkip);
+      setCopyFromHasMore(hasMore);
       setCopyFromOpen(true);
     } catch (err) {
       toast.error("Failed to fetch documents");
@@ -990,6 +1008,10 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
             onClose={() => setCopyFromOpen(false)}
             onSelect={handleCopyFromSelect}
             data={copyFromData}
+            hasMore={copyFromHasMore}
+            onLoadMore={() => {
+              if (copyFromType) fetchCopyFromData(copyFromType, true);
+            }}
             columns={[
               { key: "DocNum", label: "Doc Num" },
               { key: "CardName", label: "Vendor Name" },

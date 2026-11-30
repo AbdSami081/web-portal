@@ -4,14 +4,15 @@ export const getDocumentsList = async (
   resourceName: string,
   skip: number = 0,
   top: number = 20,
-  search?: string
+  search?: string,
+  allUsers?: boolean
 ): Promise<any[]> => {
   try {
     const trimmedSearch = search?.trim();
 
     const res = await apiClient.get(
       `api/Documents/getAll/${resourceName}`,
-      { params: { skip, top, search: trimmedSearch || undefined } }
+      { params: { skip, top, search: trimmedSearch || undefined, allUsers: allUsers || undefined } }
     );
 
     const raw = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
