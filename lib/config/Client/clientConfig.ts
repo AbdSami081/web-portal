@@ -837,6 +837,53 @@ export const formSettings = {
         OnHand: { visible: true, enable: true },
         UoMCode: { visible: true, enable: true },
       }
+    },
+    {
+      // SAP Business One CRM Opportunity (object type 97).
+      objtype: 97,
+      headerFieds: {
+        BPCode: { visible: true, enable: true }, BPName: { visible: true, enable: true },
+        ContactPerson: { visible: true, enable: true }, TotalAmountInvoiced: { visible: true, enable: true },
+        BPTerritory: { visible: true, enable: true }, SalesEmployee: { visible: true, enable: true },
+        Owner: { visible: true, enable: true }, OpportunityName: { visible: true, enable: true },
+        OpportunityNo: { visible: true, enable: true }, Status: { visible: true, enable: true },
+        StartDate: { visible: true, enable: true }, ClosingDate: { visible: true, enable: true },
+        PredictedClosingIn: { visible: true, enable: true }, PredictedClosingDate: { visible: true, enable: true },
+        PotentialAmount: { visible: true, enable: true }, WeightedAmount: { visible: true, enable: true },
+        GrossProfitPercent: { visible: true, enable: true }, GrossProfitTotal: { visible: true, enable: true },
+        LevelOfInterest: { visible: true, enable: true }, BPChannelCode: { visible: true, enable: true },
+        BPChannelName: { visible: true, enable: true }, BPChannelContact: { visible: true, enable: true },
+        BusinessPartnerProject: { visible: true, enable: true }, InformationSource: { visible: true, enable: true },
+        Industry: { visible: true, enable: true }, Remarks: { visible: true, enable: true },
+        LinkedDocumentType: { visible: true, enable: true }, LinkedDocumentNumber: { visible: true, enable: true },
+      },
+      linesFieds: {},
+    },
+    {
+      // CRM Activity fields use SAP object type 33.
+      objtype: 33,
+      headerFieds: {
+        Remarks: { visible: true, enable: true }, ResourceNo: { visible: true, enable: true },
+        CostItem: { visible: true, enable: true }, FinancialProject: { visible: true, enable: true },
+        ProjectNo: { visible: true, enable: true }, SubprojectNo: { visible: true, enable: true },
+        Stage: { visible: true, enable: true }, SourceObjectType: { visible: true, enable: true },
+        SourceObjectNo: { visible: true, enable: true }, PreviousActivity: { visible: true, enable: true },
+        AssignedBy: { visible: true, enable: true }, Number: { visible: true, enable: true },
+        BPCode: { visible: true, enable: true }, BPName: { visible: true, enable: true },
+        TelephoneNo: { visible: true, enable: true },
+      },
+      linesFieds: {},
+    },
+    {
+      // Campaign is a CRM-only form in this portal; keep its settings isolated.
+      objtype: 500,
+      headerFieds: {
+        TargetGroupType: { visible: true, enable: true }, CampaignNo: { visible: true, enable: true },
+        CampaignType: { visible: true, enable: true }, Owner: { visible: true, enable: true },
+        StartDate: { visible: true, enable: true }, CampaignName: { visible: true, enable: true },
+        TargetGroup: { visible: true, enable: true }, Status: { visible: true, enable: true },
+      },
+      linesFieds: {},
     }
   ]
 } as const;

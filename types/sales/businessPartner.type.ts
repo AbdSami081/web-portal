@@ -21,4 +21,8 @@ export type BusinessPartner = {
   PriceListNum?: number;
   FatherType?: string;
   FatherCard?: string;
+  ShipToDefault?: string;
+  BPAddresses?: Array<Record<string, unknown>>;
+  Addresses?: Array<Record<string, unknown>>;
+  ContactEmployees?: Array<Record<string, unknown>>;
 };

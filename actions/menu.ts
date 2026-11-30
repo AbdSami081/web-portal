@@ -1,6 +1,6 @@
 "use server";
 
-import { SERVER_MENUS, MenuItem } from "@/lib/menu-data";
+import { hasCRMAccess, SERVER_MENUS, MenuItem } from "@/lib/menu-data";
 
 function parseJwtPart(token: string) {
     try {
@@ -38,12 +38,18 @@ export async function getFilteredMenu(accessToken: string, allowedIds?: string[]
         return SERVER_MENUS;
     }
 
+    const canAccessCRM = hasCRMAccess(allowed);
+
     const alwaysShowBranches = new Set(["reporting", "manage reports", "administration"]);
 
     const filterRecursive = (items: MenuItem[]): MenuItem[] => {
         return items
             .map((item) => {
                 const cloned: MenuItem = { ...item };
+
+                if (item.title === "CRM" && canAccessCRM) {
+                    return cloned;
+                }
 
                 if (item.title && alwaysShowBranches.has(item.title.toLowerCase())) {
                     return cloned;

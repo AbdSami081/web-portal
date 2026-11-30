@@ -18,6 +18,7 @@ import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 interface User {
   empId: string;
   sapUserId?: number;
+  userCode: string;
   userName: string;
   fullName?: string;
   role: string;
@@ -94,6 +95,7 @@ const buildUser = (
   return {
     empId: overrides?.empId || decoded.sub || decoded.nameid,
     sapUserId,
+    userCode: overrides?.userCode || decoded.UserCode || decoded.userCode || "",
     userName,
     fullName,
     role: overrides?.role || role || (isAdmin ? "Admin" : "User"),
@@ -263,6 +265,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const overrides = {
         empId,
         sapUserId: data.user.sapUserId,
+        userCode: data.user.userCode,
         userName: data.user.userName,
         fullName: data.user.fullName || data.user.userName,
         role: data.user.role,

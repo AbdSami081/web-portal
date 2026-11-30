@@ -20,6 +20,37 @@ export const SERVER_MENUS: MenuItem[] = [
         iconName: "LayoutDashboardIcon",
     },
     {
+        id: "ce4ea5c4-6443-4744-b88a-ab3070151507",
+        title: "CRM",
+        url: "/dashboard/CRM",
+        isMain: true,
+        iconName: "Activity",
+        items: [
+            {
+                id: "ea891644-8797-48e9-9457-75445c74a9ae",
+                title: "Activity",
+                url: "/dashboard/CRM/Activity",
+                objectCode: 0,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+            {
+                id: "a3f63c20-2be1-4f47-8e6a-1b8aa20a9f67",
+                title: "Campaign",
+                url: "/dashboard/CRM/Campaign",
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+            {
+                id: "b7d25c93-8e41-4d3b-a6f2-9c0e1a5b7f24",
+                title: "Opportunity",
+                url: "/dashboard/CRM/Opportunity",
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+        ],
+    },
+    {
         id: "d4b1e0ee-2db9-4915-9007-834d173a3da6",
         title: "Business Partner",
         url: "#",
@@ -348,6 +379,22 @@ export const SERVER_MENUS: MenuItem[] = [
         ],
     },
 ];
+
+export const hasCRMAccess = (allowedIds: string[] = []): boolean => {
+    const allowed = allowedIds.map((id) => id.toLowerCase());
+    if (allowed.includes("all")) return true;
+
+    const crmMenu = SERVER_MENUS.find((item) => item.title === "CRM");
+    const businessPartnerMenu = SERVER_MENUS.find((item) => item.title === "Business Partner");
+    const accessIds = [
+        crmMenu?.id,
+        ...(crmMenu?.items?.map((item) => item.id) ?? []),
+        businessPartnerMenu?.id,
+        ...(businessPartnerMenu?.items?.map((item) => item.id) ?? []),
+    ].filter((id): id is string => Boolean(id));
+
+    return accessIds.some((id) => allowed.includes(id.toLowerCase()));
+};
 
 const collectLeafItems = (items: MenuItem[]): MenuItem[] => {
     const leaves: MenuItem[] = [];

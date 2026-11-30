@@ -195,6 +195,9 @@ const getMasterOptionValue = (
   return "";
 };
 
+const getShipToOptionKey = (address: LogisticsMasterOption) =>
+  `${String(address.CardCode ?? "")}:${getMasterOptionValue(address, ["ShipToCode", "AddressName", "AddressCode", "Code"])}`;
+
 export function DocumentItems() {
   const { watch, setValue, register } = useFormContext();
 
@@ -239,6 +242,8 @@ const setDocumentMode = useSalesDocument(
   const [shippingTypes, setShippingTypes] = useState<ShippingType[]>([]);
   const [businessPartnerProjects, setBusinessPartnerProjects] = useState<BusinessPartnerProject[]>([]);
   const [shipToOptions, setShipToOptions] = useState<LogisticsMasterOption[]>([]);
+  const [shipToMasterOptions, setShipToMasterOptions] = useState<LogisticsMasterOption[]>([]);
+  const [shipToSelectionKey, setShipToSelectionKey] = useState("");
   const [billToOptions, setBillToOptions] = useState<LogisticsMasterOption[]>([]);
   const [languageOptions, setLanguageOptions] = useState<LogisticsMasterOption[]>([]);
   const [bpChannelNameOptions, setBpChannelNameOptions] = useState<LogisticsMasterOption[]>([]);
@@ -309,7 +314,7 @@ const setDocumentMode = useSalesDocument(
 
     let isCurrent = true;
     const requests = [
-      { label: "Ship To", load: getShipToOptions, set: setShipToOptions },
+      { label: "Ship To", load: getShipToOptions, set: setShipToMasterOptions },
       { label: "Bill To", load: getBillToOptions, set: setBillToOptions },
       { label: "Languages", load: getUserLanguageOptions, set: setLanguageOptions },
       { label: "BP Channel Names", load: getBpChannelNameOptions, set: setBpChannelNameOptions },
@@ -340,6 +345,58 @@ const setDocumentMode = useSalesDocument(
       isCurrent = false;
     };
   }, [hasLogisticsTab]);
+
+  useEffect(() => {
+    if (!hasLogisticsTab) return;
+
+    const partner = customer;
+    const partnerAddresses = partner?.BPAddresses ?? partner?.Addresses ?? [];
+    const partnerMatches = Boolean(
+      partner?.CardCode &&
+      String(partner.CardCode).trim().toLowerCase() === String(selectedCardCode ?? "").trim().toLowerCase(),
+    );
+    const addresses = partnerMatches && Array.isArray(partnerAddresses) && partnerAddresses.length > 0
+      ? partnerAddresses.map((address) => ({
+          ...address,
+          CardCode: partner?.CardCode,
+          CardName: partner?.CardName,
+          IsDefaultShipTo: address.AddressName === partner?.ShipToDefault,
+        }))
+      : selectedCardCode
+        ? shipToMasterOptions.filter((address) =>
+            String(address.CardCode ?? "").trim().toLowerCase() ===
+            String(selectedCardCode).trim().toLowerCase(),
+          )
+        : shipToMasterOptions;
+    const options = Array.isArray(addresses)
+      ? addresses.filter((address) => {
+          const type = String(address.AddressType ?? address.Type ?? "").toLowerCase();
+          return !type || type.includes("ship");
+        })
+      : [];
+
+    setShipToOptions(options);
+    setShipToSelectionKey((current) => {
+      if (!selectedCardCode || !current) return current;
+      const selectedOption = options.find((option) => getShipToOptionKey(option) === current);
+      return selectedOption ? current : "";
+    });
+    if (!selectedCardCode || options.length === 0) return;
+
+    const preferred = options.find((address) =>
+      address.IsDefaultShipTo === true ||
+      getMasterOptionValue(address, ["AddressName", "Code", "AddressCode"]) === partner?.ShipToDefault,
+    ) ?? options[0];
+    const currentCode = String(watch("ShipToCode") ?? "");
+    const currentIsValid = options.some((address) =>
+      getMasterOptionValue(address, ["ShipToCode", "AddressName", "AddressCode", "Code"]) === currentCode,
+    );
+
+    if (!currentCode || !currentIsValid) {
+      const code = getMasterOptionValue(preferred, ["ShipToCode", "AddressName", "AddressCode", "Code"]);
+      if (code) setValue("ShipToCode", code, { shouldDirty: false });
+    }
+  }, [customer, hasLogisticsTab, selectedCardCode, setValue, shipToMasterOptions, watch]);
 
  const handleOnSelectItems = (items: Item[]) => {
   if (documentMode === "service") {
@@ -629,6 +686,13 @@ const setDocumentMode = useSalesDocument(
     getTabFieldSettings(fieldName).enable !== false && !isTableDisabled;
   const shipToCodeVisible = isTabFieldVisible("ShipToCode");
   const shipToAddressVisible = isTabFieldVisible("ShipToAddress");
+  const currentShipToCode = String(watch("ShipToCode") ?? "");
+  const selectedShipToOption = shipToOptions.find((option) =>
+    getMasterOptionValue(option, ["ShipToCode", "AddressName", "AddressCode", "Code"]) === currentShipToCode &&
+    (!selectedCardCode || String(option.CardCode ?? "").trim().toLowerCase() === String(selectedCardCode).trim().toLowerCase()),
+  );
+  const shipToSelectValue = shipToSelectionKey ||
+    (selectedShipToOption ? getShipToOptionKey(selectedShipToOption) : "");
   const billToCodeVisible = isTabFieldVisible("PayToCode");
   const billToAddressVisible = isTabFieldVisible("BillToAddress");
   const { multiBranchEnabled } = useApprovalSettings();
@@ -1217,19 +1281,34 @@ const setDocumentMode = useSalesDocument(
                     {shipToCodeVisible && <div className="space-y-1">
                       <label className={labelCls}>Ship To</label>
                       <Select
-                        value={watch("ShipToCode") || "default"}
-                        onValueChange={(value) =>
-                          setValue("ShipToCode", value === "default" ? "" : value, {
-                            shouldDirty: true,
-                          })
-                        }
+                        value={shipToSelectValue}
+                        onValueChange={(value) => {
+                          const selectedAddress = shipToOptions.find((option) =>
+                            getShipToOptionKey(option) === value,
+                          );
+                          setShipToSelectionKey(value);
+                          if (selectedAddress) {
+                            setValue("ShipToCode", getMasterOptionValue(selectedAddress, ["ShipToCode", "AddressName", "AddressCode", "Code"]), { shouldDirty: true });
+                          }
+                          if (selectedAddress) {
+                            const addressDraft = Object.fromEntries(
+                              addressComponentFields.map((field) => [
+                                field,
+                                String(selectedAddress[addressExtensionFieldMap[field]] ?? ""),
+                              ]),
+                            );
+                            setValue("AddressExtension", {
+                              ...(watch("AddressExtension") ?? {}),
+                              ...toSapAddressExtension(addressDraft, "ShipTo"),
+                            }, { shouldDirty: true });
+                          }
+                        }}
                         disabled={!isTabFieldEnabled("ShipToCode")}
                         >
                         <SelectTrigger className="h-7 w-full text-xs">
                           <SelectValue placeholder="Select address" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="default">Default</SelectItem>
                           {shipToOptions.map((option, index) => {
                             const value = getMasterOptionValue(option, [
                               "ShipToCode",
@@ -1237,17 +1316,20 @@ const setDocumentMode = useSalesDocument(
                               "AddressCode",
                               "Code",
                             ]);
-                            const label = getMasterOptionValue(option, [
+                            const addressLabel = getMasterOptionValue(option, [
+                              "Street",
+                              "Address",
                               "AddressName",
                               "Name",
-                              "Address",
                               "ShipToCode",
                               "AddressCode",
                               "Code",
                             ]);
+                            const optionKey = getShipToOptionKey(option);
+                            const label = addressLabel || value;
                             return value ? (
-                              <SelectItem key={`${value}-${index}`} value={value}>
-                                {label || value}
+                              <SelectItem key={`${optionKey}-${index}`} value={optionKey}>
+                                {label}
                               </SelectItem>
                             ) : null;
                           })}
@@ -1385,9 +1467,14 @@ const setDocumentMode = useSalesDocument(
                             "Id",
                           ]);
                           const label = getMasterOptionValue(option, [
+                            "LanguageFullName",
+                            "Language",
+                            "LanguageDescription",
                             "LanguageName",
+                            "FullName",
                             "Name",
                             "Description",
+                            "EnglishName",
                             "LanguageCode",
                             "Code",
                           ]);
@@ -1450,25 +1537,32 @@ const setDocumentMode = useSalesDocument(
                         <SelectValue placeholder="Select contact" />
                       </SelectTrigger>
                       <SelectContent>
-                        {bpChannelContactOptions.map((option, index) => {
-                          const value = getMasterOptionValue(option, [
-                            "ContactCode",
-                            "CntctCode",
-                            "BPChannelContact",
-                            "Code",
-                            "Id",
-                          ]);
-                          const label = getMasterOptionValue(option, [
-                            "Name",
-                            "ContactName",
-                            "FirstName",
-                          ]);
-                          return value ? (
-                            <SelectItem key={`${value}-${index}`} value={value}>
-                              {label || value}
-                            </SelectItem>
-                          ) : null;
-                        })}
+                        {bpChannelContactOptions
+                          .filter((option) =>
+                            !selectedCardCode ||
+                            !option.CardCode ||
+                            String(option.CardCode).trim().toLowerCase() === String(selectedCardCode).trim().toLowerCase(),
+                          )
+                          .map((option, index) => {
+                            const value = getMasterOptionValue(option, [
+                              "ContactCode",
+                              "CntctCode",
+                              "InternalCode",
+                              "BPChannelContact",
+                              "Code",
+                              "Id",
+                            ]);
+                            const label = getMasterOptionValue(option, ["Name", "ContactName", "FullName"]) ||
+                              [option.FirstName, option.MiddleName, option.LastName]
+                                .filter((part) => part !== undefined && part !== null && String(part).trim())
+                                .map(String)
+                                .join(" ");
+                            return value ? (
+                              <SelectItem key={`${option.CardCode ?? ""}-${value}-${index}`} value={value}>
+                                {label || value}
+                              </SelectItem>
+                            ) : null;
+                          })}
                       </SelectContent>
                     </Select>
                   </div>}

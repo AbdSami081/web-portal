@@ -254,8 +254,15 @@ export function DocumentHeader() {
 
 
   const handleSelectBP = (bp: BusinessPartner) => {
+    const previousCardCode = watch("CardCode");
     setCustomer(bp);
     setValue("listNum", bp.PriceListNum);
+
+    if (previousCardCode !== bp.CardCode) {
+      setValue("ShipToCode", "", { shouldDirty: true });
+      setValue("ShipToAddress", "", { shouldDirty: true });
+      setValue("AddressExtension", undefined, { shouldDirty: true });
+    }
 
     if (bp.Currency) {
       setCurrency(bp.Currency as any);

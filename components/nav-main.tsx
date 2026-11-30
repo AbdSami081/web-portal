@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Circle, Minus, Plus, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/authContext";
+import { hasCRMAccess } from "@/lib/menu-data";
 import { clearDocNavParams } from "@/lib/docNavParams";
 
 import {
@@ -175,11 +176,19 @@ export function NavMain({ items }: { items: NavItem[] }) {
     }
 
     const allowed = user.allowedModules.map((m) => m.toLowerCase());
+    const canAccessCRM = hasCRMAccess(allowed);
 
     const filterRecursive = (menuItems: NavItem[]): NavItem[] => {
       return menuItems
         .map((item) => {
           const clone: NavItem = { ...item };
+
+          // CRM access is shared with Business Partner permissions. Preserve the
+          // CRM submenu when that shared rule grants access so it stays a module
+          // branch like Sales, Purchasing, and Inventory.
+          if (item.title === "CRM" && canAccessCRM) {
+            return { ...clone, items: item.items };
+          }
 
           if (clone.items?.length) {
             clone.items = filterRecursive(clone.items);

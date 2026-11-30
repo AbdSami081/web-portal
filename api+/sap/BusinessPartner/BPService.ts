@@ -215,14 +215,53 @@ const getLogisticsMasterOptions = async (
   }
 };
 
-export const getShipToOptions = () => getLogisticsMasterOptions("GetShipTo");
+export const getShipToOptions = async (): Promise<LogisticsMasterOption[]> => {
+  const businessPartners = await getLogisticsMasterOptions("GetShipTo");
+
+  return businessPartners.flatMap((partner) => {
+    const addresses = partner.BPAddresses;
+    if (!Array.isArray(addresses)) {
+      return partner.AddressName ? [partner] : [];
+    }
+
+    return addresses
+      .filter((address): address is LogisticsMasterOption =>
+        Boolean(address && typeof address === "object"),
+      )
+      .filter((address) => {
+        const type = String(address.AddressType ?? address.Type ?? "").toLowerCase();
+        return !type || type.includes("ship");
+      })
+      .map((address) => ({
+        ...address,
+        CardCode: partner.CardCode,
+        CardName: partner.CardName,
+        IsDefaultShipTo: address.AddressName === partner.ShipToDefault,
+      }));
+  });
+};
+
 export const getBillToOptions = () => getLogisticsMasterOptions("GetBillTo");
 export const getUserLanguageOptions = () =>
   getLogisticsMasterOptions("GetUserLanguages");
 export const getBpChannelNameOptions = () =>
   getLogisticsMasterOptions("GetBpChannelName");
-export const getBpChannelContactOptions = () =>
-  getLogisticsMasterOptions("GetBpChannelContact");
+export const getBpChannelContactOptions = async (): Promise<LogisticsMasterOption[]> => {
+  const businessPartners = await getLogisticsMasterOptions("GetBpChannelContact");
+
+  return businessPartners.flatMap((partner) => {
+    if (!Array.isArray(partner.ContactEmployees)) return [partner];
+    return partner.ContactEmployees
+      .filter((contact): contact is LogisticsMasterOption =>
+        Boolean(contact && typeof contact === "object"),
+      )
+      .map((contact) => ({
+        ...contact,
+        CardCode: partner.CardCode,
+        BPName: partner.CardName,
+      }));
+  });
+};
 
 export interface FactoringIndicator {
   IndicatorCode: string;

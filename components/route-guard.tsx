@@ -3,10 +3,11 @@
 import { useAuth } from "@/context/authContext";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
-import { SERVER_MENUS } from "@/lib/menu-data";
+import { hasCRMAccess, SERVER_MENUS } from "@/lib/menu-data";
 import { ShieldAlert, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "./ui/card";
+import { getUserDisplayName } from "@/utils/getUserDisplayName";
 
 export function RouteGuard({ children }: { children: ReactNode }) {
     const { user, isPermissionsLoading } = useAuth();
@@ -26,6 +27,11 @@ export function RouteGuard({ children }: { children: ReactNode }) {
         const isAllAllowed = allowed.includes("all");
 
         if (isAllAllowed) {
+            setIsAuthorized(true);
+            return;
+        }
+
+        if (pathname.startsWith("/dashboard/CRM") && hasCRMAccess(allowed)) {
             setIsAuthorized(true);
             return;
         }
@@ -93,7 +99,7 @@ export function RouteGuard({ children }: { children: ReactNode }) {
                 <div className="flex w-full justify-start p-6 lg:p-8 animate-in fade-in duration-500">
                     <div className="text-left leading-tight">
                         <p className="text-xl font-semibold text-slate-800">
-                            Hi {user?.userName || "there"}, welcome back.
+                            Hi {getUserDisplayName(user)}, welcome back.
                         </p>
                         <p className="mt-1 text-sm text-slate-400">
                             Choose a module from the sidebar to get started.
