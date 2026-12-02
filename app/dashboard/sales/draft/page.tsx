@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { resolveDocNavParams } from "@/lib/docNavParams";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react";
 import { BaseSalesDocument } from "@/types/sales/salesDocuments.type";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 
-export default function SalesDraftPage() {
+function SalesDraftPageContent() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const docNav = resolveDocNavParams(searchParams, pathname);
@@ -157,5 +157,13 @@ export default function SalesDraftPage() {
       <DocumentItems />
       <DocumentFooter />
     </SalesDocumentLayout>
+  );
+}
+
+export default function SalesDraftPage() {
+  return (
+    <Suspense fallback={<div className="flex-1 py-20 text-center text-muted-foreground">Loading draft document...</div>}>
+      <SalesDraftPageContent />
+    </Suspense>
   );
 }

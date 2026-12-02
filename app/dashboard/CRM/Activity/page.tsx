@@ -497,7 +497,7 @@ export default function ActivityPage() {
   );
 }
 
-export type Activity = {
+type Activity = {
   id: number;
 
   // Header - left
@@ -534,7 +534,7 @@ export type Activity = {
   Closed: boolean;
 };
 
-export const EMPTY_FORM = {
+const EMPTY_FORM = {
   Activity: "",
   Type: "",
   Subject: "",
@@ -582,9 +582,9 @@ export const EMPTY_FORM = {
   Closed: false,
 };
 
-export type ActivityRecord = typeof EMPTY_FORM;
+type ActivityRecord = typeof EMPTY_FORM;
 
-export type LinkedDocumentRecord = {
+type LinkedDocumentRecord = {
   id: string;
   documentType: string;
   number: string;
@@ -595,7 +595,7 @@ export type LinkedDocumentRecord = {
   dueDate: string;
 };
 
-export const LINKED_DOCUMENT_TYPES: Record<
+const LINKED_DOCUMENT_TYPES: Record<
   string,
   { listTitle: string; partnerLabel: string; detailsLabel: string }
 > = {
@@ -642,10 +642,10 @@ const createMockLinkedDocuments = (draft: boolean): LinkedDocumentRecord[] =>
     }));
   });
 
-export const NORMAL_LINKED_DOCUMENTS = createMockLinkedDocuments(false);
-export const DRAFT_LINKED_DOCUMENTS = createMockLinkedDocuments(true);
+const NORMAL_LINKED_DOCUMENTS = createMockLinkedDocuments(false);
+const DRAFT_LINKED_DOCUMENTS = createMockLinkedDocuments(true);
 
-export type Attachment = {
+type Attachment = {
   id: number;
   TargetPath: string;
   FileName: string;
@@ -655,7 +655,7 @@ export type Attachment = {
   file?: File;
 };
 
-export const SEED_ACTIVITIES: ActivityRecord[] = [
+const SEED_ACTIVITIES: ActivityRecord[] = [
   {
     ...EMPTY_FORM,
     Number: "1",
@@ -673,7 +673,7 @@ export const SEED_ACTIVITIES: ActivityRecord[] = [
   },
 ];
 
-export const parseDateValue = (value: string): Date | undefined => {
+const parseDateValue = (value: string): Date | undefined => {
   if (!value) return undefined;
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return undefined;
@@ -681,14 +681,14 @@ export const parseDateValue = (value: string): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-export const toISODateString = (date: Date): string => {
+const toISODateString = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
-export const formatDateDisplay = (value: string): string => {
+const formatDateDisplay = (value: string): string => {
   const date = parseDateValue(value);
   if (!date) return "";
   const day = String(date.getDate()).padStart(2, "0");
@@ -697,7 +697,7 @@ export const formatDateDisplay = (value: string): string => {
   return `${day}.${month}.${year}`;
 };
 
-export const toAttachmentDateFormat = toISODateString;
+const toAttachmentDateFormat = toISODateString;
 
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const totalMinutes = i * 15;
@@ -706,7 +706,7 @@ const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   return `${hours}:${minutes}`;
 });
 
-export function DatePickerField({
+function DatePickerField({
   value,
   onChange,
   className,
@@ -742,7 +742,7 @@ export function DatePickerField({
   );
 }
 
-export function TimePickerField({
+function TimePickerField({
   value,
   onChange,
   className,

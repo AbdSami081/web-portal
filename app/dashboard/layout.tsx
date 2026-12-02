@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { AppSidebar } from "@/components/app-sidebar";
 import HeaderNav from "@/components/header";
@@ -22,9 +23,9 @@ const DashboardLayout = ({
         <NotificationProvider>
           <HeaderNav />
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-            <RouteGuard>
-              {children}
-            </RouteGuard>
+            <Suspense fallback={<div className="flex-1" aria-busy="true" />}>
+              <RouteGuard>{children}</RouteGuard>
+            </Suspense>
           </div>
           <footer className="shrink-0 border-t border-zinc-200/60 bg-white px-4 py-1.5 text-[13px] font-medium tracking-wide text-zinc-400">
             <div className="flex items-center justify-end gap-1.5">
