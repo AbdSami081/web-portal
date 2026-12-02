@@ -5,6 +5,15 @@ import { applyDistributionFields } from "./distributionHelper";
 import { sanitizeItemCode } from "./sanitizeItemCode";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+
+function mapWTaxRowsForPayload() {
+  return useWithholdingTaxStore.getState().rows.map((r) => ({
+    WTCode: r.WTCode,
+    TaxableAmount: r.TaxableAmount,
+    WTAmount: r.WTAmount,
+  }));
+}
 
 interface BuildPurchasePayloadOptions {
   data: any;
@@ -178,6 +187,9 @@ export function buildPurchaseDocumentPayload({
         LineTotal: e.LineTotal,
         VatGroup: e.VatGroup || e.TaxCode || "",
       })),
+    }),
+    ...(mapWTaxRowsForPayload().length > 0 && {
+      WithholdingTaxDataCollection: mapWTaxRowsForPayload(),
     }),
   };
 }

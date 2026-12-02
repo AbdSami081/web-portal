@@ -174,6 +174,7 @@ export interface PurchaseDocumentLine {
   BaseType?: number;
   BaseEntry?: number;
   BaseLine?: number;
+  WTLiable?: boolean;
 }
 
 export interface PurchaseRequest extends BasePurchaseDocument {}

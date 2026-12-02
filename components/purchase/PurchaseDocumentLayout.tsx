@@ -114,6 +114,10 @@ import { RequestDocumentGenerationModal } from "@/modals/RequestDocumentGenerati
 import { useAuth } from "@/context/authContext";
 import { useDocumentFieldAccess } from "@/hooks/useDocumentFieldAccess";
 import { isRouteAllowed } from "@/lib/menu-data";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { WithholdingTaxMenu } from "@/components/shared/withholdingTax/WithholdingTaxMenu";
+import { WithholdingTaxTableModal } from "@/components/shared/withholdingTax/WithholdingTaxTableModal";
 
 const COPY_TO_RESERVE_INVOICE_VALUE = "reserve-invoice";
 const COPY_TO_AP_DOWNPAYMENT_REQUEST_VALUE = "apdownpaymentrequest";
@@ -544,6 +548,34 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     usePurchaseDocument.getState().setIsDownPayment(!!config.isDownPayment);
   }, [config.isDownPayment]);
 
+  // Withholding Tax right-click menu, wrapped around the whole document (header +
+  // items + footer) rather than just the header fields, so it fires anywhere on the
+  // document per spec §2 ("document header area" meant broadly - confirmed with the
+  // user that a narrower header-only wrap left most of the page unresponsive).
+  const { WithholdingTaxPHandle, loaded: wtaxApprovalSettingsLoaded } = useApprovalSettings();
+  const wtaxBpSubject = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxLines = usePurchaseDocument((s) => s.lines);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const [wtaxTableOpen, setWtaxTableOpen] = useState(false);
+  const isApplicableWTaxDocType =
+    docType === DocumentType.APInvoice ||
+    docType === DocumentType.APCreditMemo ||
+    docType === DocumentType.APDownPaymentInvoice;
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    ((wtaxApprovalSettingsLoaded && WithholdingTaxPHandle === "Y" && wtaxBpSubject === "boYES") ||
+      wtaxRowCount > 0);
+  const wtaxDocEntry = (methods.watch as (name: string) => any)("DocEntry");
+  // APInvoice/APCreditMemo lock everything but Comments/Attachments once posted
+  // (PostedDocumentUpdateDto) - the WTax table is view-only there on reopen.
+  const isWTaxReadOnly =
+    !!wtaxDocEntry &&
+    Number(wtaxDocEntry) > 0 &&
+    (docType === DocumentType.APInvoice || docType === DocumentType.APCreditMemo);
+
   useEffect(() => {
     if (Object.keys(errors).length > 0) {
       const errorFields = Object.keys(errors).join(", ");
@@ -843,10 +875,20 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               />
             ) : (
               <HeaderFetchContext.Provider value={headerFetchRef}>
-                {children}
+                <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
+                  <div>{children}</div>
+                </WithholdingTaxMenu>
               </HeaderFetchContext.Provider>
             )}
           </div>
+
+          <WithholdingTaxTableModal
+            open={wtaxTableOpen}
+            onClose={() => setWtaxTableOpen(false)}
+            postingDate={(methods.watch as (name: string) => any)("DocDate")}
+            lines={wtaxLines}
+            readOnly={isWTaxReadOnly}
+          />
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">

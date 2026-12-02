@@ -31,6 +31,8 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 import { DocumentType } from "@/types/master/DocumentType";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 interface Props {
   index: number;
@@ -99,7 +101,22 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
   const [distRuleOptions, setDistRuleOptions] = useState<DistributionRule[]>([]);
   const [distRulesLoading, setDistRulesLoading] = useState(false);
   const activeDimensions = useActiveDimensions();
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    approvalSettingsLoaded &&
+    WithholdingTaxPHandle === "Y" &&
+    bpSubjectToWithholdingTax === "boYES";
+  // patchLine -> updateLineByIndex -> calculateTotals(), which itself re-syncs the
+  // Withholding Tax Table's Base Amount for every row, so no separate recalc call is needed.
+  const handleWTLiableChange = (checked: boolean) => {
+    patchLine({ WTLiable: checked });
+  };
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
@@ -571,6 +588,16 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
             ),
           ];
         })}
+
+        {isWTaxUiEnabled && (
+          <td className="py-2 px-2 text-center">
+            <Checkbox
+              checked={draftLine.WTLiable !== false}
+              onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+              disabled={isLineDisabled}
+            />
+          </td>
+        )}
 
         <LineUDFCells
           docType={config.type}
@@ -1178,6 +1205,16 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
           ),
         ];
       })}
+
+      {isWTaxUiEnabled && (
+        <td className="py-2 px-2 text-center">
+          <Checkbox
+            checked={draftLine.WTLiable !== false}
+            onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+            disabled={isLineDisabled}
+          />
+        </td>
+      )}
 
       <LineUDFCells
         docType={config.type}

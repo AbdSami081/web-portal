@@ -36,6 +36,7 @@ import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 export function PurchaseItems() {
   const { watch } = useFormContext();
@@ -61,7 +62,20 @@ export function PurchaseItems() {
   const uoms = useUoMStore((state) => state.uoms);
   const config = usePurchaseDocConfig();
   const isTableDisabled = config.isDisabledTable(docStatus);
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    ((approvalSettingsLoaded && WithholdingTaxPHandle === "Y" && bpSubjectToWithholdingTax === "boYES") ||
+      wtaxRowCount > 0);
 
   const { freightsWithCharges, warehouses, loadMasterData, loadWarehouses } = useMasterDataStore();
   const activeDimensions = useActiveDimensions();
@@ -139,7 +153,7 @@ export function PurchaseItems() {
     }
 
     items.forEach((item) => {
-      const price = getCustomerPrice(item.Prices || []);
+      const price = getCustomerPrice(item.Prices || [], requester?.PriceListNum);
 
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
       const selectedTax = freightsWithCharges.find(
@@ -240,7 +254,7 @@ export function PurchaseItems() {
         continue;
       }
 
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || []);
+      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
@@ -344,8 +358,10 @@ export function PurchaseItems() {
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
     ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter(col => {
     if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     if (col.key === "BPLid" && !multiBranchEnabled) return false;
     return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
@@ -372,8 +388,10 @@ export function PurchaseItems() {
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
     ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
     if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
 

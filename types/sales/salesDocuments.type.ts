@@ -146,6 +146,7 @@ export interface SalesDocumentLine {
   BaseType?: number;
   BaseEntry?: number;
   BaseLine?: number;
+  WTLiable?: boolean;
 }
 
 export interface SalesQuotation extends BaseSalesDocument {

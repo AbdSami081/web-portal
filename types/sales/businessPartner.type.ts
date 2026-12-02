@@ -21,4 +21,6 @@ export type BusinessPartner = {
   PriceListNum?: number;
   FatherType?: string;
   FatherCard?: string;
+  SubjectToWithholdingTax?: string;
+  BPWithholdingTaxCollection?: { WTCode: string; BPCode: string }[];
 };

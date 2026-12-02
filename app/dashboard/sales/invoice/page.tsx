@@ -17,6 +17,8 @@ import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentServ
 import { buildSalesDocumentPayload, buildSalesDocumentPatchPayload } from "@/lib/sap/helpers/salesPayloadHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { useState } from "react";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 
 export default function InvoicePage() {
   const router = useRouter();
@@ -43,6 +45,16 @@ export default function InvoicePage() {
   };
   const handleSubmit = async (data: QuotationFormData) => {
     const { lines, DocEntry, lastLoadedDocType, attachments, discountPercent, freight, additionalExpenses, salesPersonCode } = useSalesDocument.getState();
+
+    const wtaxRows = useWithholdingTaxStore.getState().rows;
+    if (wtaxRows.length > 0) {
+      const maxBaseAmount = Math.max(...wtaxRows.map((r) => r.BaseAmount), 0);
+      const wtaxError = validateWithholdingTax(wtaxRows, maxBaseAmount);
+      if (wtaxError) {
+        toast.error(wtaxError);
+        return;
+      }
+    }
 
     if (DocEntry && Number(DocEntry) > 0 && lastLoadedDocType === DocumentType.ARInvoice) {
       const payload = buildSalesDocumentPatchPayload({

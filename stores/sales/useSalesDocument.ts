@@ -14,6 +14,7 @@ import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveSerialBatchFlags } from "@/lib/sap/helpers/serialBatchHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 interface SalesDocumentStore {
   docType: DocumentType;
@@ -462,9 +463,14 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         discSum: calculatedDiscSum,
         DocTotal: parseSafe(finalDocTotal),
       });
+
+      if (useWithholdingTaxStore.getState().rows.length > 0) {
+        useWithholdingTaxStore.getState().recalculateForBaseAmount(processedLines);
+      }
     },
 
-    reset: () =>
+    reset: () => {
+      useWithholdingTaxStore.getState().reset();
       set({
         customer: null,
         lines: [],
@@ -493,7 +499,8 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         isCopying: false,
         loadedDraftData: null,
         documentMode: "items",
-      }),
+      });
+    },
 
     clearLines: () => {
       set(
@@ -510,6 +517,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
 
     loadFromDocument: (doc: any, type?: number, isCopy?: boolean) => {
       console.log("Loading document into store:", doc, "Type:", type, "IsCopy:", isCopy);
+      useWithholdingTaxStore.getState().reset();
       const rawLines = doc.DocumentLines || doc.lines || [];
       const uoms = useUoMStore.getState().uoms || [];
 

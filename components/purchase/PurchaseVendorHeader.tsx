@@ -56,17 +56,16 @@ import { getAdminSettings } from "@/api+/sap/administration/administrationServic
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/master-data/withholdingTax/withholdingTaxService";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
   bost_Close: "Closed",
 };
 
-// PurchaseRequests and APDownPaymentRequest share the same SAP object code
-// (1470000113), so this can't disambiguate them by number alone — the "Valid Until"
-// label for Purchase Request is applied separately below via isPurchaseRequest,
-// which already disambiguates by route path.
 const dateLabel2: Record<number, string> = {
   [PurchaseDocumentType.PurchaseQuotation]: "Valid Until",
   [PurchaseDocumentType.PurchaseOrder]: "Delivery Date",
@@ -81,8 +80,6 @@ interface PurchaseVendorHeaderProps {
 const getResourceName = (type: number, pathname = "") => {
   const currentPath = pathname.toLowerCase();
 
-  // APDownPaymentRequest and PurchaseRequests share the same SAP object code
-  // (1470000113), so disambiguate by route path instead of by object code.
   if (currentPath.includes("apdownpaymentrequest")) return "PurchaseDownPayments";
   if (currentPath.includes("apdownpaymentinvoice")) return "PurchaseDownPayments";
   if (currentPath.includes("purchase/request")) return "PurchaseRequests";
@@ -135,6 +132,13 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const docNum = watch("DocNum");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  // AP Invoice/Credit Memo are locked to a Comments/Attachments-only update once posted
+  // (PostedDocumentUpdateDto on the backend - the Vendor can never actually be changed
+  // on an existing one of these), so disable the picker once the document is loaded.
+  const isBpSelectionLocked =
+    !!isLoadedDocument &&
+    ((config.type as number) === DocumentType.APInvoice ||
+      (config.type as number) === DocumentType.APCreditMemo);
 
   const { allowedActions } = useDocumentRights(config.type);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
@@ -178,8 +182,31 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   };
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
+
+  const watchedDocDate = watch("DocDate");
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const setBpWTaxInfo = useWithholdingTaxStore((s) => s.setBpInfo);
+  const clearWTaxRows = useWithholdingTaxStore((s) => s.clearRows);
+  const recalculateWTaxForPostingDateChange = useWithholdingTaxStore((s) => s.recalculateForPostingDateChange);
+  const wtaxRows = useWithholdingTaxStore((s) => s.rows);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    approvalSettingsLoaded &&
+    WithholdingTaxPHandle === "Y" &&
+    bpSubjectToWithholdingTax === "boYES";
+
+  useEffect(() => {
+    if (isWTaxUiEnabled && watchedDocDate && wtaxRows.length > 0) {
+      recalculateWTaxForPostingDateChange(watchedDocDate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedDocDate]);
 
   useEffect(() => {
     if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
@@ -381,8 +408,6 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       if (documentData) {
         loadFromDocument(documentData, config.type);
 
-        // SAP Service Layer GET omits line SerialNumbers/BatchNumbers — pull the
-        // allocations from SAP so re-opening a saved document shows them.
         if (!isDraftLookup && Number(documentData.DocEntry) > 0) {
           void hydrateLineAllocations(
             config.type,
@@ -398,6 +423,17 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             }
           );
         }
+
+        // SAP's document GET never carries current warehouse stock on a line - re-run
+        // the same On Hand lookup the item picker does, so a reloaded document doesn't
+        // show "Qty In Whs" as blank/0 for every line.
+        void hydrateLineOnHand(usePurchaseDocument.getState().lines, (patch) => {
+          usePurchaseDocument.setState((s) => ({
+            lines: s.lines.map((line, idx) =>
+              patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+            ),
+          }));
+        });
 
         const resolvedDocument = await withResolvedPostedDocument(
           documentData as Record<string, unknown>,
@@ -441,6 +477,31 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         } else {
           setValue("CardCode", (resolvedDocument.CardCode as string) || "");
           setValue("CardName", (resolvedDocument.CardName as string) || "");
+
+          const cardCodeForWTax = String(resolvedDocument.CardCode || "");
+          if (cardCodeForWTax) {
+            getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
+              setBpWTaxInfo(
+                full?.SubjectToWithholdingTax,
+                (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+              );
+
+              const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
+                | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
+                | undefined;
+              if (savedWTax && savedWTax.length > 0) {
+                const codes = Array.from(new Set(savedWTax.map((r) => r.WTCode)));
+                const defs = await getWithholdingTaxCodes(codes);
+                const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
+                useWithholdingTaxStore.getState().hydrateFromSaved(
+                  savedWTax,
+                  defsByCode,
+                  String(resolvedDocument.DocDate || "").split("T")[0],
+                  usePurchaseDocument.getState().lines
+                );
+              }
+            });
+          }
         }
 
         const shownNumber = (resolvedDocument.DocNum as number) ?? docNumInt;
@@ -472,6 +533,19 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     setValue("CardName", bp.CardName);
     setValue("listNum", bp.PriceListNum);
     setModalOpen(false);
+
+    // Any existing WTax rows belonged to the previous vendor - clear them immediately.
+    // Don't pre-clear bpSubjectToWithholdingTax/allowed codes here though: that would
+    // hide the footer/menu for a moment even when the newly selected vendor also turns
+    // out to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite
+    // once the fetch resolves.
+    clearWTaxRows();
+    getBusinessPartnerFull(bp.CardCode).then((full) => {
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+      );
+    });
   };
 
   const handleManualSearch = () => {
@@ -533,7 +607,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
                     size="icon"
                     className="ml-2 h-8 w-8 cursor-pointer"
                     onClick={() => setModalOpen(true)}
-                    disabled={isHeaderDisabled}
+                    disabled={isHeaderDisabled || isBpSelectionLocked}
                   >
                     <Search className="h-5 w-5" />
                   </Button>

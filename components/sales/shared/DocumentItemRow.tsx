@@ -45,6 +45,8 @@ import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
 import { CopyDownField } from "@/components/shared/CopyDownField";
 import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 interface Props {
   index: number;
   line: SalesDocumentLine;
@@ -146,7 +148,7 @@ export function DocumentLineRow({
   const [distRulesLoading, setDistRulesLoading] = useState(false);
   const activeDimensions = useActiveDimensions();
 
-  const { multiBranchEnabled } =
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } =
     useApprovalSettings();
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
@@ -201,6 +203,16 @@ export function DocumentLineRow({
       index,
       patch as any
     );
+  };
+
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const isWTaxUiEnabled =
+    approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES";
+
+  // patchLine -> updateLineByIndex -> calculateTotals(), which itself re-syncs the
+  // Withholding Tax Table's Base Amount for every row, so no separate recalc call is needed.
+  const handleWTLiableChange = (checked: boolean) => {
+    patchLine({ WTLiable: checked });
   };
 
   useEffect(() => {
@@ -1141,6 +1153,16 @@ if (isService) {
           ),
         ];
       })}
+
+      {isWTaxUiEnabled && (
+        <td className="py-2 px-2 text-center">
+          <Checkbox
+            checked={draftLine.WTLiable !== false}
+            onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+            disabled={isLineDisabled}
+          />
+        </td>
+      )}
 
       <LineUDFCells
         docType={config.type}
@@ -2165,6 +2187,16 @@ if (isService) {
           ),
         ];
       })}
+
+      {isWTaxUiEnabled && (
+        <td className="py-2 px-2 text-center">
+          <Checkbox
+            checked={draftLine.WTLiable !== false}
+            onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+            disabled={isLineDisabled}
+          />
+        </td>
+      )}
 
       <LineUDFCells
         docType={config.type}

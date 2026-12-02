@@ -29,6 +29,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 
@@ -427,6 +428,22 @@ export function InvDocumentHeader() {
         }
       );
     }
+
+    // SAP's document GET never carries current warehouse stock on a line - re-run the
+    // same On Hand lookup the item picker does, so a reloaded document doesn't show
+    // "Qty In Whs" as blank/0 for every line.
+    void hydrateLineOnHand(
+      useInventoryDocument.getState().lines,
+      (patch) => {
+        useInventoryDocument.setState((s) => ({
+          lines: s.lines.map((line, idx) =>
+            patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+          ),
+        }));
+      },
+      (line: any) => line.WhsCode || line.FromWhsCode
+    );
+
     toast.success(`Document loaded successfully.`);
   }
 

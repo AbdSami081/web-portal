@@ -10,6 +10,10 @@ export interface AdminSettings {
   IsApprovalProcessEnabled: boolean | null;
   SendApprovalEmailNotification: boolean | null;
   MultiBranchEnabled: boolean;
+  SHandleWT: string | null;
+  SDefaultWTCode: string | null;
+  WithholdingTaxPHandle: string | null;
+  PDefaultWTCode: string | null;
 }
 export interface Field {
   FieldId: number;

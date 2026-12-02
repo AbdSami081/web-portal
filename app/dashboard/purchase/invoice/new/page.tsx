@@ -13,6 +13,8 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchPurchaseInvoice, postPurchaseInvoice } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 
 const today = new Date().toISOString().split("T")[0];
 
@@ -34,6 +36,16 @@ export default function NewAPInvoicePage() {
 
   const handleSubmit = async (data: APInvoiceFormData) => {
     const { lines, DocEntry, lastLoadedDocType, attachments } = usePurchaseDocument.getState();
+
+    const wtaxRows = useWithholdingTaxStore.getState().rows;
+    if (wtaxRows.length > 0) {
+      const maxBaseAmount = Math.max(...wtaxRows.map((r) => r.BaseAmount), 0);
+      const wtaxError = validateWithholdingTax(wtaxRows, maxBaseAmount);
+      if (wtaxError) {
+        toast.error(wtaxError);
+        return;
+      }
+    }
 
     const newAttachments = attachments.filter(att => att.File);
     const existingAttachments = attachments.filter(att => !att.File);

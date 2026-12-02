@@ -22,11 +22,14 @@ import { useDocNavParams } from "@/lib/docNavParams";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { findDraftByNumber } from "@/api+/sap/draft/draftService";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useDocumentRights } from "@/hooks/useDocumentRights";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/master-data/withholdingTax/withholdingTaxService";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -67,12 +70,34 @@ export function DocumentHeader() {
 
   const isLoadedDocument = !!docEntry && Number(docEntry) > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  // AR Invoice/Credit Memo are locked to a Comments/Attachments-only update once posted
+  // (PostedDocumentUpdateDto on the backend - the Customer can never actually be changed
+  // on an existing one of these), so disable the picker once the document is loaded.
+  const isBpSelectionLocked =
+    isLoadedDocument &&
+    (config.type === DocumentType.ARInvoice || config.type === DocumentType.CreditMemo);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
+
+  const watchedDocDate = watch("DocDate");
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const setBpWTaxInfo = useWithholdingTaxStore((s) => s.setBpInfo);
+  const clearWTaxRows = useWithholdingTaxStore((s) => s.clearRows);
+  const recalculateWTaxForPostingDateChange = useWithholdingTaxStore((s) => s.recalculateForPostingDateChange);
+  const wtaxRows = useWithholdingTaxStore((s) => s.rows);
+  const isWTaxUiEnabled =
+    approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES";
+
+  useEffect(() => {
+    if (isWTaxUiEnabled && watchedDocDate && wtaxRows.length > 0) {
+      recalculateWTaxForPostingDateChange(watchedDocDate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedDocDate]);
 
   useEffect(() => {
     if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
@@ -261,6 +286,19 @@ const hasFieldAccess = (fieldName: string) =>
     }
 
     setModalOpen(false);
+
+    // Any existing WTax rows belonged to the previous BP - clear them immediately.
+    // Don't pre-clear bpSubjectToWithholdingTax/allowed codes here though: that would
+    // hide the footer/menu for a moment even when the newly selected BP also turns out
+    // to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite once
+    // the fetch resolves.
+    clearWTaxRows();
+    getBusinessPartnerFull(bp.CardCode).then((full) => {
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+      );
+    });
   };
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -368,6 +406,17 @@ const hasFieldAccess = (fieldName: string) =>
         );
       }
 
+      // SAP's document GET never carries current warehouse stock on a line - re-run the
+      // same On Hand lookup the item picker does, so a reloaded document doesn't show
+      // "Qty In Whs" as blank/0 for every line.
+      void hydrateLineOnHand(useSalesDocument.getState().lines, (patch) => {
+        useSalesDocument.setState((s) => ({
+          lines: s.lines.map((line, idx) =>
+            patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+          ),
+        }));
+      });
+
       const resolvedDocument =
         opts?.isDraft || resolvedAsDraft
           ? await withResolvedPostedDocument(documentData as Record<string, unknown>, Number(documentData.DocEntry))
@@ -393,6 +442,31 @@ const hasFieldAccess = (fieldName: string) =>
       if (config.type === DocumentType.ARInvoice) {
         setValue("FatherType", (resolvedDocument as any).FatherType || "");
         setValue("FatherCard", (resolvedDocument as any).FatherCard || "");
+      }
+
+      const cardCodeForWTax = String(resolvedDocument.CardCode || "");
+      if (cardCodeForWTax) {
+        getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
+          setBpWTaxInfo(
+            full?.SubjectToWithholdingTax,
+            (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+          );
+
+          const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
+            | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
+            | undefined;
+          if (savedWTax && savedWTax.length > 0) {
+            const codes = Array.from(new Set(savedWTax.map((r) => r.WTCode)));
+            const defs = await getWithholdingTaxCodes(codes);
+            const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
+            useWithholdingTaxStore.getState().hydrateFromSaved(
+              savedWTax,
+              defsByCode,
+              String(resolvedDocument.DocDate || "").split("T")[0],
+              useSalesDocument.getState().lines
+            );
+          }
+        });
       }
 
       if (resolvedAsDraft) {
@@ -471,7 +545,7 @@ const hasFieldAccess = (fieldName: string) =>
                 onClick={() => {
                   setModalOpen(true);
                 }}
-                disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "CardCode").enable}
+                disabled={isHeaderDisabled || isBpSelectionLocked || !getFieldSettings(config.type, "headerFieds", "CardCode").enable}
               >
                 <Search className="h-5 w-5" />
               </Button>

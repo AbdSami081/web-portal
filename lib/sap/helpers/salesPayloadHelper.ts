@@ -6,6 +6,15 @@ import { applyDistributionFields } from "./distributionHelper";
 import { sanitizeItemCode } from "./sanitizeItemCode";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+
+function mapWTaxRowsForPayload() {
+  return useWithholdingTaxStore.getState().rows.map((r) => ({
+    WTCode: r.WTCode,
+    TaxableAmount: r.TaxableAmount,
+    WTAmount: r.WTAmount,
+  }));
+}
 
 interface BuildSalesPayloadOptions {
   data: QuotationFormData;
@@ -170,6 +179,9 @@ const baseFields: Record<string, unknown> =
         FatherType: data.FatherType,
         FatherCard: data.FatherCard || "",
       }),
+    ...(mapWTaxRowsForPayload().length > 0 && {
+      WithholdingTaxDataCollection: mapWTaxRowsForPayload(),
+    }),
   };
 }
 
@@ -277,5 +289,13 @@ const baseFields: Record<string, unknown> =
         FatherType: data.FatherType,
         FatherCard: data.FatherCard || "",
       }),
+    // Only AR Down Payment's update path carries WithholdingTaxDataCollection on the
+    // backend (SalesUpdateDto) - AR Invoice/Credit Memo updates are locked to a narrow
+    // comments/attachments-only DTO once posted, so the WTax table stays view-only there
+    // (see PostedDocumentUpdateDto). Always resend the full array (even empty) here since
+    // Service Layer replaces rather than merges this collection.
+    ...(downPaymentType && {
+      WithholdingTaxDataCollection: mapWTaxRowsForPayload(),
+    }),
   };
 }

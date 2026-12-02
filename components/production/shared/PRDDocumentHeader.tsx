@@ -6,6 +6,7 @@ import { AppLabel } from "@/components/Custom/AppLabel";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { usePRDDocConfig } from "./PRDDocumentLayout";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
@@ -417,6 +418,22 @@ export function PRDDocumentHeader() {
           setValue("Comments", documentData.Comments, { shouldDirty: true });
           setValue("JournalMemo", documentData.JournalMemo, { shouldDirty: true });
         }
+
+        // SAP's document GET never carries current warehouse stock on a line - re-run
+        // the same On Hand lookup the item picker does, so a reloaded document doesn't
+        // show "Qty In Whs" as blank/0 for every line.
+        void hydrateLineOnHand(
+          useIFPRDDocument.getState().lines,
+          (patch) => {
+            useIFPRDDocument.setState((s) => ({
+              lines: s.lines.map((line, idx) =>
+                patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+              ),
+            }));
+          },
+          (line: any) => line.Warehouse,
+          (line: any) => line.ItemNo
+        );
 
         fetchUdfDefinitions(docType, true);
 

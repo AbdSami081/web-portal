@@ -12,6 +12,8 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { buildSalesDocumentPayload, buildSalesDocumentPatchPayload } from "@/lib/sap/helpers/salesPayloadHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 
 export default function ARDownPaymentInvoicePage() {
   const defaultValues: QuotationFormData = {
@@ -32,6 +34,16 @@ export default function ARDownPaymentInvoicePage() {
 
   const handleSubmit = async (data: QuotationFormData) => {
     const { lines, DocEntry, lastLoadedDocType, attachments, discountPercent, freight, additionalExpenses, salesPersonCode, documentMode } = useSalesDocument.getState();
+
+    const wtaxRows = useWithholdingTaxStore.getState().rows;
+    if (wtaxRows.length > 0) {
+      const maxBaseAmount = Math.max(...wtaxRows.map((r) => r.BaseAmount), 0);
+      const wtaxError = validateWithholdingTax(wtaxRows, maxBaseAmount);
+      if (wtaxError) {
+        toast.error(wtaxError);
+        return;
+      }
+    }
 
     if (DocEntry && Number(DocEntry) > 0 && lastLoadedDocType === DocumentType.DownPaymentInvoice) {
       const patchPayload = buildSalesDocumentPatchPayload({

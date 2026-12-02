@@ -45,6 +45,7 @@ import { hasInvalidPrice } from "@/lib/sap/helpers/priceValidationHelper";
 import { resolveBranchForWarehouse } from "@/lib/sap/helpers/branchHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 
@@ -200,7 +201,7 @@ const setDocumentMode = useSalesDocument(
   }
 
   items.forEach((item: Item) => {
-    const price = getCustomerPrice(item.Prices || []);
+    const price = getCustomerPrice(item.Prices || [], customer?.PriceListNum);
 
     const targetTaxCode =
       item.VatGourpSa ||
@@ -329,7 +330,7 @@ console.log("UOM DEBUG", {
         continue;
       }
 
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || []);
+      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], customer?.PriceListNum);
       const targetTaxCode = item.VatGourpSa || item.VatGroupSa || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
@@ -406,7 +407,15 @@ console.log("UOM DEBUG", {
   };
 
   const fieldAccess = useSalesDocument((state) => state.fieldAccess);
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    (approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES") ||
+    wtaxRowCount > 0;
   const activeDimensions = useActiveDimensions();
   const dimensionLabels = useDimensionLabels();
   const columns = [
@@ -549,8 +558,10 @@ console.log("UOM DEBUG", {
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
     ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
     if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     if (col.key === "BPLid" && !multiBranchEnabled) return false;
     return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
@@ -649,8 +660,10 @@ console.log("UOM DEBUG", {
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
     ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
   if (col.key === "serial" || col.key === "actions") return true;
+  if (col.key === "WTLiable") return isWTaxUiEnabled;
 
   return (
     fieldAccess.includes(col.key) &&

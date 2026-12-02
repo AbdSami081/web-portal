@@ -8,6 +8,7 @@ import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { resolveSerialBatchFlags } from "@/lib/sap/helpers/serialBatchHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 interface PurchaseDocumentStore {
   docType: PurchaseDocumentType;
@@ -285,6 +286,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
     setTaxTotal: (TaxTotal) => set({ TaxTotal }),
     setAdditionalExpenses: (exp) => set({ additionalExpenses: exp }),
     loadFromDocument: (doc: any, type?: number, isCopy?: boolean) => {
+      useWithholdingTaxStore.getState().reset();
       const rawLines = doc.DocumentLines || doc.lines || [];
 
       const mappedLines = rawLines.map((line: any, index: number) => {
@@ -544,9 +546,15 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
         discSum: calculatedDiscSum,
         DocTotal: parseSafe(finalDocTotal),
       });
+
+      if (useWithholdingTaxStore.getState().rows.length > 0) {
+        useWithholdingTaxStore.getState().recalculateForBaseAmount(processedLines);
+      }
     },
 
-    reset: () => set({
+    reset: () => {
+      useWithholdingTaxStore.getState().reset();
+      set({
       requester: null,
       requesterName: "",
       branch: "",
@@ -569,6 +577,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
       lastLoadedDocType: null,
       loadedDraftData: null,
       documentMode: "items",
-    }),
+      });
+    },
   }))
 );
