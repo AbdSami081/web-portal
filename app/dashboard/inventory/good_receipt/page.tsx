@@ -102,7 +102,13 @@ export default function InvTransferPage() {
         if (result?.IsDraft) {
           toast.success("Good Receipt submitted for approval.");
         } else if (result?.DocEntry) {
-          toast.success(`Good Receipt created! #${result.DocNum || result.DocEntry}`);
+          const createdDocNum =
+            result.DocNum ?? result.DocumentNumber ?? result.docNum;
+          toast.success(
+            createdDocNum
+              ? `Good Receipt created! #${createdDocNum}`
+              : "Good Receipt created!",
+          );
         }
       }
 
@@ -112,7 +118,7 @@ export default function InvTransferPage() {
         if (savedDocEntry > 0 && attachments.length > 0) {
           const attachmentResult = await uploadAndPatchAttachments(
             attachments,
-            "InventoryGenEntries",
+            "GoodReceipt",
             savedDocEntry,
             patchGoodReceipt
           );

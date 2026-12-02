@@ -12,7 +12,7 @@ document existing document header loader se form/store mein load hota hai.
 2. `HeaderAction.tsx` current `objectCode` aur route (`pathname`) se backend
    resource name resolve karta hai.
 3. `getDocumentsList()` ke zariye us resource ki complete document list pages
-   mein mangwayi jati hai.
+   mein mangwayi jati hai, Inventory Good Receipt ke liye bhi.
 4. Results ko `DocEntry` ke ascending order mein sort karke arrow ke mutabiq
    target record select hota hai.
 5. Target ka `DocNum` aur `objectCode` custom browser event
@@ -77,13 +77,15 @@ headers apne document fetch APIs ko document number se call karte hain.
 | --- | --- |
 | Sales | `Quotations`, `Orders`, `DeliveryNotes`, `Invoices`, `Returns`, `ReturnRequest`, `DownPayments`, `CreditNotes` |
 | Purchase | `PurchaseQuotations`, `PurchaseOrders`, `PurchaseDeliveryNotes`, `PurchaseInvoices`, `PurchaseReturns`, `PurchaseCreditNotes`, `GoodsReturnRequest`, `PurchaseRequests`, `PurchaseDownPayments` |
-| Inventory | `StockTransfers`, `InventoryTransferRequests`, `GoodIssues` |
+| Inventory | `StockTransfers`, `InventoryTransferRequests`, `InventoryGenExits`, `Good Receipt` |
 | Production | `ProductionOrders`, `InventoryGenExits`, `InventoryGenEntries` |
 
 Kuch SAP object codes shared hote hain. Unke liye `pathname` se distinction
 hoti hai—misal ke taur par sales aur purchase down payments, purchase request
 aur AP down-payment request, reserve invoice, aur inventory Good Issue versus
-production Issue for Production.
+production Issue for Production. Inventory Good Receipt aur Production Receipt
+ke liye bhi route ke mutabiq `Good Receipt` aur `InventoryGenEntries` resources
+use hote hain.
 
 ## In-page event aur document loading
 
@@ -98,7 +100,7 @@ production Issue for Production.
 }
 ```
 
-Yeh document header components event listen karte hain:
+Yeh document header components event listen karte hain.
 
 - `components/sales/shared/DocumentHeader.tsx`
 - `components/Inventory/shared/InvDocumentHeader.tsx`

@@ -151,8 +151,7 @@ const HeaderActions: React.FC<Props> = ({
       case DocumentType.GoodsReturnRequest: return "GoodsReturnRequest";
       case DocumentType.InvTransfer: return "StockTransfers";
       case DocumentType.InvTransferReq: return "InventoryTransferRequests";
-      case DocumentType.GoodIssue:
-        return currentPath.includes("/production/") ? "InventoryGenExits" : "GoodIssues";
+      case DocumentType.GoodIssue: return "InventoryGenExits";
       case DocumentType.ReceiptFromProduction: return "InventoryGenEntries";
       case DocumentType.ProductionOrder: return "ProductionOrders";
       case DocumentType.BusinessPartner: return "BusinessPartners";
@@ -181,20 +180,37 @@ const HeaderActions: React.FC<Props> = ({
       let hasMore = true;
 
       while (hasMore) {
-        const page = await getDocumentsList(resourceName, skip, pageSize) as {
+        let page: {
           DocEntry?: number;
           DocNum?: number;
           CardCode?: string;
           [key: string]: unknown;
         }[];
+        page = await getDocumentsList(resourceName, skip, pageSize) as typeof page;
+        hasMore = page.length === pageSize;
         if (page.length === 0) break;
         documents.push(...page);
         skip += page.length;
-        hasMore = page.length === pageSize;
       }
 
+      const normalizedDocuments = documents.map((document) => ({
+        ...document,
+        DocEntry: Number(
+          document.DocEntry ??
+            document.docEntry ??
+            document.AbsoluteEntry ??
+            document.absoluteEntry
+        ),
+        DocNum: Number(
+          document.DocNum ??
+            document.DocumentNumber ??
+            document.docNum ??
+            document.DocNumber
+        ),
+      }));
+
       const orderedDocuments = isBusinessPartner
-        ? documents
+        ? normalizedDocuments
             .filter((document) => Boolean(document.CardCode?.trim()))
             .sort((left, right) =>
               String(left.CardCode).localeCompare(String(right.CardCode), undefined, {
@@ -202,7 +218,7 @@ const HeaderActions: React.FC<Props> = ({
                 sensitivity: "base",
               })
             )
-        : documents
+        : normalizedDocuments
             .filter(
               (document) =>
                 Number.isFinite(Number(document.DocEntry)) && Number(document.DocNum) > 0
