@@ -363,6 +363,43 @@ const HeaderActions: React.FC<Props> = ({
             </Tooltip>
           )}
 
+          {/* First / Previous / Next / Last document navigation */}
+          {arrowButtons.map(({ id, Icon, label }) => (
+            <Tooltip key={id}>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => void handleNavigate(id)}
+                  aria-label={label}
+                  aria-pressed={activeArrow === id}
+                  disabled={
+                    !resolveResource() ||
+                    isNavigating ||
+                    ((id === "previous" || id === "next") &&
+                      !(objectCode === DocumentType.BusinessPartner
+                        ? currentDocumentKey
+                        : DocEntry))
+                  }
+                  className={`h-8 w-8 transition-all ${
+                    activeArrow === id
+                      ? "bg-[#EFF6FF] border-blue-300 text-blue-500 shadow-sm"
+                      : "bg-white border-slate-200 text-slate-500 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                  }`}
+                >
+                  {isNavigating && activeArrow === id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Icon className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+
+              <TooltipContent side="bottom">{label}</TooltipContent>
+            </Tooltip>
+          ))}
+
           {/* Relationship Map */}
           {!isProduction && canUse("RelationshipMap") && (
             <Tooltip>
@@ -465,43 +502,6 @@ const HeaderActions: React.FC<Props> = ({
         onClose={() => setFmsModalOpen(false)}
         docType={objectCode}
       />
-     <div className="flex items-center gap-1.5">
-  {arrowButtons.map(({ id, Icon, label }) => (
-    <Tooltip key={id}>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={() => void handleNavigate(id)}
-          aria-label={label}
-          aria-pressed={activeArrow === id}
-          disabled={
-            !resolveResource() ||
-            isNavigating ||
-            ((id === "previous" || id === "next") &&
-              !(objectCode === DocumentType.BusinessPartner
-                ? currentDocumentKey
-                : DocEntry))
-          }
-          className={`h-8 w-8 transition-all ${
-            activeArrow === id
-              ? "bg-[#EFF6FF] border-blue-300 text-blue-500 shadow-sm"
-              : "bg-white border-slate-200 text-slate-500 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
-          }`}
-        >
-          {isNavigating && activeArrow === id ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Icon className="h-4 w-4" />
-          )}
-        </Button>
-      </TooltipTrigger>
-
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
-  ))}
-</div>
     </>
   );
 };

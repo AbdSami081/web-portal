@@ -240,8 +240,18 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     }
   }, [isPurchaseRequest]);
 
+  // Only default Requester/RequesterName to the current viewer when this is genuinely a
+  // brand-new, nothing-to-load request. "The field reads empty" alone isn't a safe signal -
+  // it's also true for the first render or two of an EXISTING document while fetchDocument's
+  // async load is still in flight (docEntry/docNav params not applied to the form yet), so
+  // without this guard, whoever happens to be viewing someone else's request/draft at that
+  // moment briefly - and in the approval flow, sometimes persistently - overwrites the real
+  // requester's identity with their own.
+  const isGenuinelyNewRequest =
+    !isLoadedDocument && !docNav.docEntry && !docNav.draftEntry && docNav.draft !== "1";
+
   useEffect(() => {
-    if (isPurchaseRequest && user) {
+    if (isPurchaseRequest && user && isGenuinelyNewRequest) {
       if (!watch("Requester")) {
         setValue("Requester", user.userName || user.empId || "");
       }
@@ -249,7 +259,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         setValue("RequesterName", user.fullName || user.userName || "");
       }
     }
-  }, [isPurchaseRequest, user, setValue, watch]);
+  }, [isPurchaseRequest, user, isGenuinelyNewRequest, setValue, watch]);
 
   const fetchDocumentsList = useCallback(
     async (isLoadMore = false, searchText?: string) => {
@@ -470,8 +480,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         }
 
         if (isPurchaseRequest) {
-          setValue("Requester", (resolvedDocument.Requester as string) || user?.userName || "");
-          setValue("RequesterName", (resolvedDocument.RequesterName as string) || user?.fullName || "");
+          // Never fall back to the current viewer's identity here - this is loading an
+          // EXISTING document, so whatever it actually has (even blank) is the truth. Someone
+          // else approving/viewing Nadeem's request must never see their own name written
+          // over his.
+          setValue("Requester", (resolvedDocument.Requester as string) || "");
+          setValue("RequesterName", (resolvedDocument.RequesterName as string) || "");
           setValue("RequesterEmail", (resolvedDocument.RequesterEmail as string) || "");
           setValue("SendNotification", (resolvedDocument.SendNotification as string) || "tNO");
         } else {
