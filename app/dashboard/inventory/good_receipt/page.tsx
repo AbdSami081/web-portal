@@ -46,7 +46,7 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-export default function InvTransferPage() {
+export default function GoodReceiptPage() {
   const router = useRouter();
 
   const defaultValues: FormData = useMemo(() => ({
@@ -95,10 +95,8 @@ export default function InvTransferPage() {
           lines,
         });
 
-        console.log("Good Receipt Result:", payload);
         result = await postGoodReceipt(payload);
 
-        
         if (result?.IsDraft) {
           toast.success("Good Receipt submitted for approval.");
         } else if (result?.DocEntry) {
@@ -130,7 +128,7 @@ export default function InvTransferPage() {
         resetStore();
         router.push("/dashboard/inventory/good_receipt");
       } else {
-        throw new Error("Failed to process good issue");
+        throw new Error("Failed to process Good Receipt");
       }
 
     } catch (error: any) {
