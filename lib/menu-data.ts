@@ -380,22 +380,6 @@ export const SERVER_MENUS: MenuItem[] = [
     },
 ];
 
-export const hasCRMAccess = (allowedIds: string[] = []): boolean => {
-    const allowed = allowedIds.map((id) => id.toLowerCase());
-    if (allowed.includes("all")) return true;
-
-    const crmMenu = SERVER_MENUS.find((item) => item.title === "CRM");
-    const businessPartnerMenu = SERVER_MENUS.find((item) => item.title === "Business Partner");
-    const accessIds = [
-        crmMenu?.id,
-        ...(crmMenu?.items?.map((item) => item.id) ?? []),
-        businessPartnerMenu?.id,
-        ...(businessPartnerMenu?.items?.map((item) => item.id) ?? []),
-    ].filter((id): id is string => Boolean(id));
-
-    return accessIds.some((id) => allowed.includes(id.toLowerCase()));
-};
-
 const collectLeafItems = (items: MenuItem[]): MenuItem[] => {
     const leaves: MenuItem[] = [];
     const walk = (nodes: MenuItem[]) => {
@@ -409,6 +393,77 @@ const collectLeafItems = (items: MenuItem[]): MenuItem[] => {
     };
     walk(items);
     return leaves;
+};
+
+export const hasCRMAccess = (_allowedIds: string[] = []): boolean => true;
+
+const normalizeDocumentTitle = (value: string): string =>
+    value
+        .toLowerCase()
+        .replace(/a\/r/g, "ar")
+        .replace(/a\/p/g, "ap")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter((word) => !["my", "open", "released", "sales", "purchase", "purchasing", "inventory", "production"].includes(word))
+        .map((word) => {
+            if (word === "goods") return "good";
+            if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+            return word.endsWith("s") ? word.slice(0, -1) : word;
+        })
+        .join(" ");
+
+const getDocumentModule = (value: string): string | undefined => {
+    const normalized = value.toLowerCase();
+    if (normalized.includes("purchase") || normalized.includes("purchasing")) return "purchase";
+    if (normalized.includes("sales")) return "sales";
+    if (normalized.includes("inventory")) return "inventory";
+    if (normalized.includes("production")) return "production";
+    if (normalized.includes("crm")) return "crm";
+    if (normalized.includes("business partner")) return "businesspartner";
+    return undefined;
+};
+
+const isMenuItemInModule = (item: MenuItem, module: string): boolean => {
+    const route = item.url.toLowerCase();
+    if (module === "businesspartner") return route.startsWith("/dashboard/businesspartner");
+    return route.startsWith(`/dashboard/${module}/`);
+};
+
+export const findDocumentMenuItem = (
+    category: string,
+    title: string,
+    objectCode?: string | number | null
+): MenuItem | undefined => {
+    const module = getDocumentModule(`${category} ${title}`);
+    const candidates = collectLeafItems(SERVER_MENUS).filter(
+        (item) => !module || isMenuItemInModule(item, module)
+    );
+    const normalizedTitle = normalizeDocumentTitle(title);
+    const matchingTitle = candidates.filter(
+        (item) => normalizeDocumentTitle(item.title) === normalizedTitle
+    );
+
+    if (matchingTitle.length === 1) return matchingTitle[0];
+
+    if (objectCode !== undefined && objectCode !== null && String(objectCode).trim()) {
+        const code = String(objectCode).trim();
+        const matchingCode = candidates.filter(
+            (item) => item.objectCode !== undefined && String(item.objectCode) === code
+        );
+        const exactMatch = matchingTitle.filter((item) => matchingCode.includes(item));
+        if (exactMatch.length === 1) return exactMatch[0];
+        if (matchingTitle.length > 1) return undefined;
+        if (matchingCode.length === 1) return matchingCode[0];
+        if (matchingCode.length > 1) return undefined;
+    }
+
+    return undefined;
+};
+
+const normalizePermissionPath = (route: string): string => {
+    const pathname = route.split("?")[0].replace(/\/+$/, "").toLowerCase();
+    return pathname.endsWith("/new") ? pathname.slice(0, -4) : pathname;
 };
 
 const objectCodeCounts = (() => {
@@ -460,16 +515,68 @@ export const filterMenusByAllowedModules = (
 };
 
 export const findMenuItemByPath = (pathname: string): MenuItem | undefined => {
-    return collectLeafItems(SERVER_MENUS).find((item) => item.url === pathname);
+    const normalizedPath = normalizePermissionPath(pathname);
+    return collectLeafItems(SERVER_MENUS)
+        .filter((item) => {
+            const menuPath = normalizePermissionPath(item.url);
+            return normalizedPath === menuPath || normalizedPath.startsWith(`${menuPath}/`);
+        })
+        .sort((a, b) => b.url.length - a.url.length)[0];
 };
 
 export const isRouteAllowed = (
     route: string,
     allowedModules: string[] | undefined | null
 ): boolean => {
+    const normalizedRoute = normalizePermissionPath(route);
+    const crmMenu = SERVER_MENUS.find((item) => item.title.toLowerCase() === "crm");
+    const normalizedCRMPath = crmMenu?.url ? normalizePermissionPath(crmMenu.url) : undefined;
+    if (
+        normalizedCRMPath &&
+        (normalizedRoute === normalizedCRMPath || normalizedRoute.startsWith(`${normalizedCRMPath}/`))
+    ) {
+        return true;
+    }
+
     if (!allowedModules || allowedModules.length === 0) return false;
-    if (allowedModules.some((m) => m.toLowerCase() === "all")) return true;
+    const allowed = new Set(allowedModules.map((moduleId) => moduleId.trim().toLowerCase()));
+    if (allowed.has("all")) return true;
+
     const item = findMenuItemByPath(route);
     if (!item) return false;
-    return allowedModules.map((m) => m.toLowerCase()).includes(item.id.toLowerCase());
+    return allowed.has(item.id.toLowerCase());
+};
+
+export const hasDashboardAccess = (allowedModules: string[] | undefined | null): boolean => {
+    if (!allowedModules?.length) return false;
+    const allowed = new Set(allowedModules.map((moduleId) => moduleId.trim().toLowerCase()));
+    if (allowed.has("all")) return true;
+
+    const dashboard = SERVER_MENUS.find((item) => item.url === "/dashboard");
+    if (dashboard?.id && allowed.has(dashboard.id.toLowerCase())) return true;
+
+    return collectLeafItems(SERVER_MENUS).some((item) => allowed.has(item.id.toLowerCase()));
+};
+
+export const isDocumentTypeAllowed = (
+    objectCode: string | number,
+    routeContext: string,
+    allowedModules: string[] | undefined | null
+): boolean => {
+    const code = String(objectCode).trim();
+    if (!code || !allowedModules?.length) return false;
+
+    const normalizedContext = routeContext.toLowerCase();
+    const matches: MenuItem[] = [];
+    const visit = (items: MenuItem[]) => items.forEach((item) => {
+        if (item.objectCode !== undefined &&
+            String(item.objectCode) === code &&
+            item.url.toLowerCase().includes(normalizedContext)) {
+            matches.push(item);
+        }
+        if (item.items?.length) visit(item.items);
+    });
+    visit(SERVER_MENUS);
+
+    return matches.some((item) => isRouteAllowed(item.url, allowedModules));
 };

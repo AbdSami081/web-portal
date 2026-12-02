@@ -79,6 +79,25 @@ export default function ActivityPage() {
   }, [activities]);
 
   const onValidSubmit = (data: ActivityRecord) => {
+    const generalTabPayload = {
+      Remarks: data.Remarks,
+      StartDate: data.StartDate,
+      StartTime: data.StartTime,
+      EndDate: data.EndDate,
+      EndTime: data.EndTime,
+      Duration: data.Duration,
+      Priority: data.Priority,
+      MeetingLocation: data.MeetingLocation,
+      Recurrence: data.Recurrence,
+      ReminderEnabled: data.ReminderEnabled,
+      ReminderValue: data.ReminderValue,
+      Tentative: data.Tentative,
+      Inactive: data.Inactive,
+      Closed: data.Closed,
+    };
+
+    console.log("Activity General Tab Payload:", JSON.stringify(generalTabPayload, null, 2));
+
     const nextNumber = data.Number || generateNextNumber();
     const alreadyExists = activities.some((item) => item.Number === nextNumber);
 

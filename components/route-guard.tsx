@@ -1,9 +1,16 @@
 "use client";
 
 import { useAuth } from "@/context/authContext";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
-import { hasCRMAccess, SERVER_MENUS } from "@/lib/menu-data";
+import {
+    findMenuItemByPath,
+    hasCRMAccess,
+    hasDashboardAccess,
+    isDocumentTypeAllowed,
+    isRouteAllowed,
+    SERVER_MENUS,
+} from "@/lib/menu-data";
 import { ShieldAlert, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "./ui/card";
@@ -13,12 +20,14 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     const { user, isPermissionsLoading } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const docTypeParam = searchParams.get("docType");
     const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
     useEffect(() => {
         if (!user) return;
 
-        if (isPermissionsLoading && (!user.allowedModules || user.allowedModules.length === 0)) {
+        if (isPermissionsLoading) {
             setIsAuthorized(null);
             return;
         }
@@ -62,26 +71,33 @@ export function RouteGuard({ children }: { children: ReactNode }) {
         }
 
         if (pathname === "/dashboard") {
-            const dashboardItem = SERVER_MENUS.find(item => item.url === "/dashboard");
-            setIsAuthorized(!!dashboardItem && allowed.includes(dashboardItem.id.toLowerCase()));
+            setIsAuthorized(hasDashboardAccess(allowed));
             return;
         }
 
-        if (!bestMatch) {
-            setIsAuthorized(true);
-        } else {
-            let isAllowed = allowed.includes(bestMatch.id.toLowerCase());
-            if (!isAllowed) {
-                const parent = SERVER_MENUS.find(parentItem => 
-                    parentItem.items?.some(child => child.id === bestMatch.id)
-                );
-                if (parent && parent.id) {
-                    isAllowed = allowed.includes(parent.id.toLowerCase());
-                }
-            }
-            setIsAuthorized(isAllowed);
+        if (pathname.endsWith("/draft")) {
+            const moduleSegment = pathname.split("/").at(-2) ?? "";
+            const defaultDocTypes: Record<string, string> = {
+                sales: "17",
+                purchase: "54",
+                inventory: "67",
+                production: "202",
+            };
+            const docType = docTypeParam || defaultDocTypes[moduleSegment.toLowerCase()];
+            setIsAuthorized(Boolean(
+                docType && isDocumentTypeAllowed(docType, `/dashboard/${moduleSegment}/`, allowed)
+            ));
+            return;
         }
-    }, [pathname, user, isPermissionsLoading]);
+
+        const documentMenuItem = findMenuItemByPath(pathname);
+        if (documentMenuItem || bestMatch) {
+            setIsAuthorized(isRouteAllowed(pathname, allowed));
+        } else {
+            const isDocumentModuleRoute = /^\/dashboard\/(sales|purchase|inventory|production)(\/|$)/i.test(pathname);
+            setIsAuthorized(!isDocumentModuleRoute);
+        }
+    }, [pathname, docTypeParam, user, isPermissionsLoading]);
 
     if (!user) return null;
 
