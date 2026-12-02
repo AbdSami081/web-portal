@@ -55,17 +55,18 @@ export const postGoodReceipt = async (payload: any) => {
 }
 
 export const patchGoodReceipt = async (docEntry: number, payload: any) => {
-    const response = await apiClient.patch(`api/Inventory/GoodReciept/${docEntry}`, payload);
+    const response = await apiClient.patch(`${GOOD_RECEIPT_ENDPOINT}/${docEntry}`, payload);
     return response.data;
 };
 
 export const getGoodReceipt = async (docNum: number) => {
     const response = await apiClient.get(`${GOOD_RECEIPT_ENDPOINT}?docNum=${docNum}`);
     return response.data;
+    
 };
 
 export const getGoodReceiptList = async (skip = 0, top = 20, search = "") => {
-    const response = await apiClient.get(`${GOOD_RECEIPT_ENDPOINT}List`, {
+    const response = await apiClient.get("api/Documents/getAll/InventoryGenEntries", {
         params: { skip, top, search: search || undefined },
     });
     const data = typeof response.data === "string" ? JSON.parse(response.data) : response.data;
@@ -100,6 +101,27 @@ export const getGoodIssue = async (docNum: number) => {
     return response.data;
 };
 
+export const getGoodIssueList = async (skip = 0, top = 20, search = "") => {
+    const response = await apiClient.get("api/Documents/getAll/InventoryGenExits", {
+        params: { skip, top, search: search || undefined },
+    });
+    const data = typeof response.data === "string" ? JSON.parse(response.data) : response.data;
+    const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.value)
+          ? data.value
+          : Array.isArray(data?.data)
+            ? data.data
+            : null;
+
+    if (!list) {
+        throw new Error("Unexpected Good Issue list response from the server.");
+    }
+
+    const hasMore = Boolean(data?.["@odata.nextLink"] || data?.hasMore) || list.length >= top;
+    return { value: list, hasMore };
+};
+
 export const getInventoryTransferRequestList = async (
     skip: number = 0,
     top: number = 20,
@@ -117,16 +139,6 @@ export const getInventoryTransferRequestList = async (
         value: list,
         hasMore: hasMore
     };
-};
-
-export const getGoodIssueList = async (skip = 0, top = 20, search = "") => {
-    const response = await apiClient.get(`api/Inventory/GoodIssueList`, {
-        params: { skip, top, search: search || undefined },
-    });
-    const data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-    const list = data.value || [];
-    const hasMore = !!data["@odata.nextLink"] || list.length >= top;
-    return { value: list, hasMore };
 };
 
 export const patchInventoryTransferRequest = async (docEntry: number, payload: any) => {

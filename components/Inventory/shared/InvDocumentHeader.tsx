@@ -29,6 +29,7 @@ import {
   getGoodIssue,
   getGoodIssueList,
   getGoodReceipt,
+  getGoodReceiptList,
   getInventoryTransfer,
   getInventoryTransferRequest,
   closeInventoryTransferRequest,
@@ -48,7 +49,6 @@ import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
-import { getPriceLists, type PriceList } from "@/api+/sap/master-data/price-lists";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -128,33 +128,6 @@ export function InvDocumentHeader() {
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
   const { multiBranchEnabled } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
-  const watchedPriceList = watch("PriceList");
-  const [priceLists, setPriceLists] = useState<PriceList[]>([]);
-  const [isLoadingPriceLists, setIsLoadingPriceLists] = useState(false);
-
-  useEffect(() => {
-    if (config.type !== DocumentType.GoodsReceipt) return;
-
-    let isActive = true;
-    setIsLoadingPriceLists(true);
-    getPriceLists()
-      .then((lists) => {
-        if (isActive) setPriceLists(lists);
-      })
-      .catch((error) => {
-        if (isActive) {
-          toast.error(getSapErrorMessage(error) || "Failed to load price lists.");
-        }
-      })
-      .finally(() => {
-        if (isActive) setIsLoadingPriceLists(false);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [config.type]);
-
   useEffect(() => {
     const branchWhs = toWarehouse || fromWarehouse;
     const derivedBranch = warehouses.find(
@@ -330,9 +303,9 @@ export function InvDocumentHeader() {
       case DocumentType.InvTransferReq:
         return "InventoryTransferRequests";
       case DocumentType.GoodIssue:
-        return "GoodIssues";
+        return "InventoryGenExits";
       case DocumentType.GoodsReceipt:
-        return "Good Receipt";
+        return "InventoryGenEntries";
       default:
         return "";
     }
@@ -358,25 +331,25 @@ export function InvDocumentHeader() {
         setListSkip(0);
         listSkipRef.current = 0;
       }
-      let rawList: any[] = [];
-      let hasMore = false;
+      let rawList: any[];
+      let hasMore: boolean;
 
       if (config.type === DocumentType.GoodIssue) {
-        const page = await getGoodIssueList(
+        const result = await getGoodIssueList(
           currentSkip,
           LIST_PAGE_SIZE,
           searchText,
         );
-        rawList = page.value;
-        hasMore = page.hasMore;
+        rawList = result.value;
+        hasMore = result.hasMore;
       } else if (config.type === DocumentType.GoodsReceipt) {
-        rawList = await getDocumentsList(
-          "InventoryGenEntries",
+        const result = await getGoodReceiptList(
           currentSkip,
           LIST_PAGE_SIZE,
           searchText,
         );
-        hasMore = rawList.length === LIST_PAGE_SIZE;
+        rawList = result.value;
+        hasMore = result.hasMore;
       } else {
         rawList = await getDocumentsList(
           resourceName,
@@ -481,6 +454,7 @@ export function InvDocumentHeader() {
       } else if (config.type === DocumentType.GoodsReceipt) {
         documentData = await getGoodReceipt(docNumInt);
       }
+
       if (documentData) {
         const returnedDocNum = documentData.DocNum ?? documentData.DocumentNumber;
         if (
@@ -537,9 +511,20 @@ export function InvDocumentHeader() {
       );
   }, [config.type, fetchDocument]);
 
-  const applyDocumentData = (documentData: any, type: number) => {
+  const applyDocumentData = (
+    documentData: any,
+    type: number,
+    fallbackDocNum?: number,
+  ) => {
     setValue("DocEntry", documentData.DocEntry || 0);
-    setValue("DocNum", documentData.DocNum || 0);
+    setValue(
+      "DocNum",
+      documentData.DocNum ??
+        documentData.DocumentNumber ??
+        documentData.docNum ??
+        fallbackDocNum ??
+        0,
+    );
     const dateStr = documentData.TaxDate
       ? documentData.TaxDate.split("T")[0]
       : "";
@@ -663,33 +648,6 @@ export function InvDocumentHeader() {
               />
             </div>
           )}
-
-        {config.type === DocumentType.GoodsReceipt && (
-          <div className="flex items-center gap-3 w-full">
-            <AppLabel className="w-28 shrink-0">Price List</AppLabel>
-            <Select
-              value={watchedPriceList ? String(watchedPriceList) : ""}
-              onValueChange={(value) =>
-                setValue("PriceList", value, { shouldDirty: true })
-              }
-              disabled={isHeaderDisabled || isLoadingPriceLists}
-            >
-              <SelectTrigger className="h-8 w-56">
-                <SelectValue placeholder="Select price list" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>Price Lists</SelectLabel>
-                  {priceLists.map((priceList) => (
-                    <SelectItem key={priceList.id} value={String(priceList.id)}>
-                      {priceList.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
 
         {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
           <div className="flex items-center gap-3 w-full">
