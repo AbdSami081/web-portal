@@ -2,7 +2,8 @@
 import { KeyboardEvent, useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Trash } from "lucide-react";
+import { Trash } from "lucide-react";
+import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
 import { useFormContext } from "react-hook-form";
 import { InventoryDocumentLine } from "@/types/inventory/inventory.type";
 import { useInventoryDocument } from "@/stores/inventory/useInventoryDocument";
@@ -21,6 +22,10 @@ import { DocumentType } from "@/types/master/DocumentType";
 import { usePositiveField } from "@/lib/validation/usePositiveField";
 import { useLineFmsAuto } from "@/hooks/useFMS";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
+import { GenericModal } from "@/modals/GenericModal";
+import { CopyDownField } from "@/components/shared/CopyDownField";
 
 interface Props {
   index: number;
@@ -30,8 +35,9 @@ interface Props {
 
 export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) {
   const { watch } = useFormContext();
-  const updateLine = useInventoryDocument((s) => s.updateLine);
+  const updateLineByIndex = useInventoryDocument((s) => s.updateLineByIndex);
   const removeLine = useInventoryDocument((s) => s.removeLine);
+  const copyFieldToLinesBelow = useInventoryDocument((s) => s.copyFieldToLinesBelow);
   const fieldAccess = useInventoryDocument((s) => s.fieldAccess);
   const isFieldVisible = (f: string) => fieldAccess.includes(f);
   const warehouses = useMasterDataStore((s) => s.warehouses);
@@ -43,6 +49,26 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const [isWhsModalOpen, setIsWhsModalOpen] = useState(false);
   const [whsMode, setWhsMode] = useState<"from" | "to">("from");
   const [uomDialogOpen, setUomDialogOpen] = useState(false);
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+
+  const loadProjects = async () => {
+    try {
+      setProjectsLoading(true);
+      const response = await getBusinessPartnerProjects();
+      setProjects(response);
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  const isProjectVisible =
+    isFieldVisible("Project") && getFieldSettings(invConfig.type, "linesFieds", "Project").visible !== false;
+  const isProjectEnabled = getFieldSettings(invConfig.type, "linesFieds", "Project").enable !== false;
   const fetchedItemRef = useRef<string | null>(null);
   const bplBackfilledRef = useRef(false);
 
@@ -50,7 +76,9 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const isClosed = docStatus === "bost_Close";
   const docEntry = watch("DocEntry");
   const isEditMode = Boolean(docEntry && Number(docEntry) > 0);
-  const isRowLocked = isClosed || (isGoodIssue && isEditMode);
+  const isPostedLineLocked =
+    isGoodIssue || invConfig.type === DocumentType.GoodsReceipt;
+  const isRowLocked = isClosed || (isPostedLineLocked && isEditMode);
 
   // Fetch QtyInWhs from Item API if not present on the line (e.g. when loading existing documents)
   useEffect(() => {
@@ -67,7 +95,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           (w: any) => (w.WarehouseCode || w.warehouseCode || w.WhsCode) === fromWhs
         );
         const onHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
-        updateLine(line.ItemCode, {
+        updateLineByIndex(index, {
           QtyInWhs: qtyInWhs,
           OnHand: onHand,
           ManSerNum: item.ManSerNum,
@@ -75,7 +103,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         });
       }
     });
-  }, [line.ItemCode, line.FromWhsCode, updateLine]);
+  }, [line.ItemCode, line.FromWhsCode, index, updateLineByIndex]);
 
   useEffect(() => {
     setDraftLine(line);
@@ -92,13 +120,13 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   ]);
 
   const saveRow = (updatedLine = draftLine) => {
-    updateLine(line.ItemCode, updatedLine);
+    updateLineByIndex(index, updatedLine);
   };
 
   const patchLine = (patch: Record<string, any>) => {
     const updated = { ...draftLine, ...patch };
     setDraftLine(updated as InventoryDocumentLine);
-    updateLine(line.ItemCode, updated);
+    updateLineByIndex(index, updated);
   };
   useLineFmsAuto(draftLine, patchLine, isClosed);
 
@@ -125,19 +153,21 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
     saveRow(updated);
   };
 
-  // Backfill BPLid from warehouse for lines that don't have a branch yet
   useEffect(() => {
     if (!bplBackfilledRef.current && line.ItemCode && line.WhsCode && line.BPLid === undefined && warehouses.length > 0) {
       const branchId = resolveBranchForWarehouse(line.WhsCode, warehouses);
       if (branchId !== undefined) {
         bplBackfilledRef.current = true;
-        updateLine(line.ItemCode, { BPLid: branchId });
+        updateLineByIndex(index, { BPLid: branchId });
       }
     }
-  }, [line.ItemCode, line.WhsCode, line.BPLid, warehouses, updateLine]);
+  }, [line.ItemCode, line.WhsCode, line.BPLid, warehouses, index, updateLineByIndex]);
 
   return (
     <>
+      <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[48px]">
+        {index + 1}
+      </td>
       <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[60px]">
         <Button
           type="button"
@@ -174,52 +204,62 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
       {/* From Warehouse */}
       {!isGoodIssue && isFieldVisible("FromWhsCode") && (
         <td className="py-2 px-4">
-          <div className="flex items-center gap-1 w-full">
-            <Input
-              className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
-              value={draftLine.FromWhsCode || ""}
-              disabled
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 shrink-0"
-              onClick={() => {
-                setWhsMode("from");
-                setIsWhsModalOpen(true);
-              }}
-              disabled={isRowLocked}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-          </div>
+          <CopyDownField
+            disabled={isRowLocked}
+            onCopyDown={() => copyFieldToLinesBelow(index, "FromWhsCode", draftLine.FromWhsCode)}
+          >
+            <div className="flex items-center gap-1 w-full">
+              <Input
+                className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+                value={draftLine.FromWhsCode || ""}
+                disabled
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.FromWhsCode)}
+                onSearch={() => {
+                  setWhsMode("from");
+                  setIsWhsModalOpen(true);
+                }}
+                onClear={() => {
+                  const updated = { ...draftLine, FromWhsCode: "", OnHand: 0 };
+                  setDraftLine(updated);
+                  saveRow(updated);
+                }}
+                disabled={isRowLocked}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
       {/* Warehouse (To Warehouse for transfers; single warehouse for Good Issue) */}
       {isFieldVisible("WhsCode") && (
       <td className="py-2 px-4">
-        <div className="flex items-center gap-1 w-full">
-          <Input
-            className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
-            value={draftLine.WhsCode || ""}
-            disabled
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 shrink-0"
-            onClick={() => {
-              setWhsMode("to");
-              setIsWhsModalOpen(true);
-            }}
-            disabled={isRowLocked}
-          >
-            <Search className="h-4 w-4" />
-          </Button>
-        </div>
+        <CopyDownField
+          disabled={isRowLocked}
+          onCopyDown={() => copyFieldToLinesBelow(index, "WhsCode", draftLine.WhsCode)}
+        >
+          <div className="flex items-center gap-1 w-full">
+            <Input
+              className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+              value={draftLine.WhsCode || ""}
+              disabled
+            />
+            <FieldLookupButton
+              hasValue={Boolean(draftLine.WhsCode)}
+              onSearch={() => {
+                setWhsMode("to");
+                setIsWhsModalOpen(true);
+              }}
+              onClear={() => {
+                const updated = { ...draftLine, WhsCode: "", BPLid: undefined };
+                setDraftLine(updated);
+                saveRow(updated);
+              }}
+              disabled={isRowLocked}
+            />
+          </div>
+        </CopyDownField>
       </td>
       )}
 
@@ -252,7 +292,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
               qtyGuard.track(numericVal);
               const updatedLine = { ...draftLine, Quantity: numericVal };
               setDraftLine(updatedLine);
-              updateLine(line.ItemCode, updatedLine);
+              updateLineByIndex(index, updatedLine);
             }
           }}
           onBlur={(e) => {
@@ -297,26 +337,28 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
       {/* UoM Code*/}
       {isFieldVisible("UoMCode") && (
       <td className="py-2 px-4">
-        <div className="flex items-center gap-1">
-          <Input
-            className="h-6 w-full bg-slate-50 cursor-not-allowed"
-            value={normalizeInventoryUom(draftLine.UoMCode)}
-            disabled
-            readOnly
-          />
-          {!isManualUom(draftLine.UoMCode) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 shrink-0"
-              onClick={() => setUomDialogOpen(true)}
-              disabled={isRowLocked}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+        <CopyDownField
+          disabled={isRowLocked}
+          onCopyDown={() => copyFieldToLinesBelow(index, "UoMCode", draftLine.UoMCode)}
+        >
+          <div className="flex items-center gap-1">
+            <Input
+              className="h-6 w-full bg-slate-50 cursor-not-allowed"
+              value={normalizeInventoryUom(draftLine.UoMCode)}
+              disabled
+              readOnly
+            />
+            {/* {!isManualUom(draftLine.UoMCode) && ( */}
+            {!isManualUom(draftLine.UoMCode, draftLine.UgpEntry) && (
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.UoMCode)}
+                onSearch={() => setUomDialogOpen(true)}
+                onClear={() => patchLine({ UoMCode: "", MeasureUnit: "" })}
+                disabled={isRowLocked}
+              />
+            )}
+          </div>
+        </CopyDownField>
       </td>
       )}
 
@@ -330,6 +372,33 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           readOnly
         />
       </td>
+      )}
+
+      {isProjectVisible && (
+        <td className="py-2 px-4">
+          <CopyDownField
+            disabled={isRowLocked || !isProjectEnabled}
+            onCopyDown={() => copyFieldToLinesBelow(index, "Project", draftLine.Project)}
+          >
+            <div className="flex items-center gap-1 w-full">
+              <Input
+                className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+                value={draftLine.Project || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.Project)}
+                onSearch={() => {
+                  loadProjects();
+                  setProjectModalOpen(true);
+                }}
+                onClear={() => patchLine({ Project: "" })}
+                disabled={isRowLocked || !isProjectEnabled}
+              />
+            </div>
+          </CopyDownField>
+        </td>
       )}
 
       <LineUDFCells
@@ -359,6 +428,31 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         onSelect={(uom) => {
           patchLine({ UoMCode: uom.Code, MeasureUnit: uom.Name });
         }}
+        ugpEntry={draftLine.UgpEntry}
+      />
+
+      <GenericModal
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        data={projects}
+        isLoading={projectsLoading}
+        onSelect={(value) => {
+          const selectedProject = projects.find(
+            (project: any) => project.Code === value || project.code === value
+          );
+          if (!selectedProject) return;
+
+          patchLine({
+            Project: selectedProject.Code || selectedProject.code || value,
+          });
+          setProjectModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "Project Code" },
+          { key: "Name", label: "Project Name" },
+        ]}
+        title="Select Project"
+        getSelectValue={(item: any) => item.Code || item.code}
       />
     </>
   );

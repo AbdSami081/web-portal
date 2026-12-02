@@ -22,6 +22,7 @@ export interface BaseProductionDocument {
 export interface PRDDocumentLine {
     ItemNo: string;
     ItemName?: string;
+    Project?: string;
     PlannedQuantity: number;
     OriginalPlannedQuantity?: number;
     Warehouse?: string;
@@ -32,6 +33,7 @@ export interface PRDDocumentLine {
     IssuedQuantity?: number;
     OnHand?: number;
     UoMCode?: string;
+    UgpEntry?: number;
     MeasureUnit?: string;
     ProductionOrderIssueType?: "im_Manual" | "im_Backflush";
     OrderNumber?: number;

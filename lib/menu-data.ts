@@ -55,7 +55,7 @@ export const SERVER_MENUS: MenuItem[] = [
         title: "Business Partner",
         url: "#",
         isMain: true,
-        iconName: "ShieldCheck",
+        iconName: "Users",
         items: [
             {
                 id: "f34ea5e6-41a9-438f-93ec-ef1faeab13b8",
@@ -151,7 +151,7 @@ export const SERVER_MENUS: MenuItem[] = [
     },
     {
         id: "b7cf9fca-1d1d-4ce5-8ae6-09a7bafd13ce",
-        title: "Purchasing",
+        title: "Purchase",
         url: "#",
         iconName: "ShoppingCart",
         isActive: true,
@@ -162,7 +162,7 @@ export const SERVER_MENUS: MenuItem[] = [
                 url: "/dashboard/purchase/request/new",
                 objectCode: 1470000113,
                 isReporting: true,
-                 allowFieldsAuth :true
+                allowFieldsAuth :true
             },
             {
                 id: "8a4b1eed-bb98-4ce2-ade2-63cf9f77ec37",
@@ -186,7 +186,7 @@ export const SERVER_MENUS: MenuItem[] = [
                 url: "/dashboard/purchase/grpo/new",
                 objectCode: 20,
                 isReporting: true,
-                 allowFieldsAuth :true
+                allowFieldsAuth :true
             },
             {
                 id: "e9abfe0b-c738-4942-a643-3e3ca2db5016",
@@ -278,6 +278,14 @@ export const SERVER_MENUS: MenuItem[] = [
                  allowFieldsAuth :true
             },
             {
+                id: "168d88c9-9aef-4402-a7fd-f6eb46f2dd48",
+                title: "Good Receipt",
+                url: "/dashboard/inventory/good_receipt",
+                objectCode: 59,
+                isReporting:true,
+                allowFieldsAuth:true,
+            },
+            {
                 id: "d159c928-1124-4a49-a9cb-fe3fc928b6e1",
                 title: "Item Master Data",
                 url: "/dashboard/inventory/item_master",
@@ -317,7 +325,7 @@ export const SERVER_MENUS: MenuItem[] = [
                 objectCode: 59,
                 isReporting: true,
                 allowFieldsAuth: true,
-            },
+            }
         ],
     },
 
@@ -343,7 +351,7 @@ export const SERVER_MENUS: MenuItem[] = [
                         id: "3351796e-25ad-4bc1-8e47-28a47c19bceb",
                         title: "Update Report",
                         url: "/dashboard/reports/update",
-                    },
+                    }
                 ],
             },
             {
@@ -351,6 +359,11 @@ export const SERVER_MENUS: MenuItem[] = [
                 title: "Report Generate",
                 url: "/dashboard/reports/generate",
             },
+             {
+                        id: "d3b333dc-99af-4c84-800b-ab8c35e64828",
+                        title: "Document Drafts Report",
+                        url: "/dashboard/reports/documentdrafts",
+                    },
         ],
     },
 
@@ -376,11 +389,46 @@ export const SERVER_MENUS: MenuItem[] = [
                 title: "User Access Fields",
                 url: "/dashboard/administration/fields-access",
             },
+            {
+                id: "74cf2d00-c5ce-465b-a34c-1135422a5909",
+                title: "General Authorization",
+                url: "/dashboard/administration/general-authorization",
+            },
+            {
+                id: "67ac6341-a12b-4308-b974-003402d1cec5",
+                title: "Query Manager",
+                url: "/dashboard/administration/approval-template",
+            },
+            {
+                id: "e7f8a9b0-c1d2-4e3f-8a9b-0c1d2e3f4a5b",
+                title: "User-Defined Values",
+                url: "/dashboard/administration/user-defined-fields",
+            },
+        ],
+    },
+
+    {
+        id: "b8c9d0e1-f2a3-4b5c-9d0e-1f2a3b4c5d6e",
+        title: "WP Approval Process",
+        url: "#",
+        isMain: true,
+        iconName: "ShieldCheck",
+        items: [
+            {
+                id: "c1d2e3f4-a5b6-4789-9012-3456789abcde",
+                title: "Templates",
+                url: "/dashboard/wp-approval-process/templates",
+            },
+            {
+                id: "d2e3f4a5-b6c7-4890-a123-456789abcdef0",
+                title: "Stages",
+                url: "/dashboard/wp-approval-process/stages",
+            },
         ],
     },
 ];
 
-const collectLeafItems = (items: MenuItem[]): MenuItem[] => {
+export const collectLeafItems = (items: MenuItem[]): MenuItem[] => {
     const leaves: MenuItem[] = [];
     const walk = (nodes: MenuItem[]) => {
         nodes.forEach((node) => {

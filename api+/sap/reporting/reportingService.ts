@@ -1,10 +1,49 @@
 import apiClient, { reportingApiClient } from "@/lib/apiClient";
 import axios from "axios";
 
+export interface ReportParameterValue {
+  Value: string;
+  Description?: string;
+}
+
+// Shape of a parameter as PERSISTED by SAP_BUSINESS_ONE_WEB_API (the
+// @REPORTS_PARAMETERS UDT) and returned by GetReports/GetAuthorizedReports — used for
+// ReportData.Parameters below and by ReportParameterModal.tsx.
 export interface ReportParameter {
   U_ParamName: string;
   U_ComponentType: string;
   U_ParamType: string;
+  U_ParamValues?: ReportParameterValue[];
+  // True when U_ParamValues is only a capped first page from CrystalReportService's
+  // SQL-literal resolver (a parameter named e.g. "@Select * From OITM") rather than a
+  // small, fixed, authored list — ReportParameterModal uses this to decide whether to
+  // offer search + "Next" (via searchParameterValues) instead of a plain closed list.
+  Searchable?: boolean;
+}
+
+// Shape of a parameter as returned LIVE by CrystalReportingAPI's
+// GetReportParametersWithValues endpoint (lowercase keys — see
+// Models/ReportParameterInfo.cs in that project). Distinct from ReportParameter
+// above: this is what you get straight from Crystal, before it's been imported/
+// persisted into the UDT.
+export interface LiveReportParameterValue {
+  value: string;
+  description?: string;
+}
+
+export interface LiveReportParameter {
+  name: string;
+  type: string;
+  componentType: string;
+  values?: LiveReportParameterValue[];
+  searchable?: boolean;
+}
+
+// One page of a searchable dropdown parameter's values (CrystalReportingAPI's
+// SearchParameterValues) — hasMore tells the modal whether to keep showing "Next".
+export interface ReportParameterSearchResult {
+  values: ReportParameterValue[];
+  hasMore: boolean;
 }
 
 export interface ReportData {
@@ -52,9 +91,78 @@ export interface ReportAccessPayload {
   reportCodes: string[];
 }
 
-export const getReportParameters = async (filePath: string) => {
+
+
+
+
+
+export const isEmbeddedQueryParam = (paramName: string): boolean =>
+  /^@?\s*select\s+/i.test(paramName || "");
+
+/** Main-report keys filled automatically from company DB / document context. */
+export const SYSTEM_REPORT_PARAM_NAMES = new Set([
+  "schema@",
+  "schema",
+  "dockey@",
+  "dockey",
+  "objectid@",
+  "objectid",
+]);
+
+export const isSystemReportParameter = (paramName: string): boolean =>
+  SYSTEM_REPORT_PARAM_NAMES.has((paramName || "").trim().toLowerCase());
+
+/**
+ * SAP B1 Crystal layouts expose many subreport/formula parameters (Pm-@TotalBeforeTax,
+ * Pm-OQUT.DocEntry, …). They are not user prompts — Crystal fills them from main keys.
+ */
+export const isSapInternalReportParameter = (paramName: string): boolean =>
+  /^pm-/i.test((paramName || "").trim());
+
+/** Parameters the portal should show or persist (excludes system + internal Pm-*). */
+export const isUserPromptReportParameter = (paramName: string): boolean =>
+  !isSystemReportParameter(paramName) && !isSapInternalReportParameter(paramName);
+
+export const filterUserPromptReportParameters = <T extends { U_ParamName: string }>(
+  parameters: T[] | undefined | null
+): T[] => (parameters || []).filter((p) => isUserPromptReportParameter(p.U_ParamName));
+
+export const getReportParameters = async (
+  filePath: string,
+  database?: string
+): Promise<LiveReportParameter[]> => {
+  const params = new URLSearchParams({ filePath });
+  if (database) params.append("database", database);
+
   const response = await reportingApiClient.get(
-    `api/reports/GetReportParameters?filePath=${encodeURIComponent(filePath)}`
+    `api/reports/GetReportParametersWithValues?${params.toString()}`
+  );
+  return response.data;
+};
+
+// Pages/searches a single Searchable dropdown parameter (CrystalReportingAPI's
+// SearchParameterValues) — paramName must be passed back exactly as returned by
+// getReportParameters/the persisted catalog so it still matches the "@Select Col
+// From Table" pattern server-side.
+export const searchParameterValues = async (
+  filePath: string,
+  paramName: string,
+  database: string | undefined,
+  search: string,
+  offset: number,
+  limit = 20
+): Promise<ReportParameterSearchResult> => {
+  const params = new URLSearchParams({
+    filePath,
+    paramName,
+    offset: String(offset),
+    limit: String(limit),
+  });
+  if (database) params.append("database", database);
+  if (search) params.append("search", search);
+
+  const response = await reportingApiClient.get(
+    `api/reports/SearchParameterValues?${params.toString()}`
   );
   return response.data;
 };
@@ -132,7 +240,7 @@ export const downloadReport = async (payload: any) => {
     parameters: payload?.parameters ?? payload?.Parameters ?? {},
   };
 
-  
+
   const response = await reportingApiClient.post(
     "api/reports/render",
     normalized,

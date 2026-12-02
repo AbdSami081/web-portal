@@ -40,7 +40,7 @@ export async function getFilteredMenu(accessToken: string, allowedIds?: string[]
 
     const canAccessCRM = hasCRMAccess(allowed);
 
-    const alwaysShowBranches = new Set(["reporting", "manage reports", "administration"]);
+    const alwaysShowBranches = new Set(["reporting", "manage reports", "administration", "wp approval process"]);
 
     const filterRecursive = (items: MenuItem[]): MenuItem[] => {
         return items

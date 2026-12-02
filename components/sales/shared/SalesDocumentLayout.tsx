@@ -17,6 +17,10 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
 import { toast } from "sonner";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { WithholdingTaxMenu } from "@/components/shared/withholdingTax/WithholdingTaxMenu";
+import { WithholdingTaxTableModal } from "@/components/shared/withholdingTax/WithholdingTaxTableModal";
 import { GenericModal } from "@/modals/GenericModal";
 import { getQuotationByBP, getSalesOrderByBP, getSalesDeliveryByBP, getQuotationDocument, getSalesOrderDocument, getSalesDeliveryDocument, getARInvoiceByBP, getSalesReturnRequestByBP, getARInvoiceDocument, getSalesReturnRequestDocument } from "@/api+/sap/sales/salesService";
 import { FilePlus2, Loader2, Keyboard, Circle, ChevronDown } from "lucide-react";
@@ -27,16 +31,20 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { DocumentType, DRAFT_OBJECT_TYPES } from "@/types/master/DocumentType";
 import { useUDFStore } from "@/stores/useUDFStore";
 import { DocumentHeader } from "./DocumentHeader";
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { UDFLayout } from "@/components/shared/UDFSheet";
 import { SerialNumberSelectionDialog } from "@/modals/SerialNumberSelectionDialog";
 import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog";
 import HeaderActions from "@/components/Custom/HeaderAction";
-import { useDocumentRights } from "@/hooks/useDocumentRights";
+import { useDocumentRights, useGlobalRights } from "@/hooks/useDocumentRights";
 
-import { getCurrentUserApprovalTemplates, getApprovalDocumentType, submitApprovalRequest, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
+import { planDocumentApproval, submitApprovalRequest, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
+import { isCustomApprovalEngineResult } from "@/lib/approval/postSubmitApproval";
 import { APPROVED_DOC_EDIT_BLOCKED_MSG, REJECTED_DOC_EDIT_BLOCKED_MSG } from "@/lib/approval/approvalCondition";
 import { runReopenApproval } from "@/lib/approval/reopenApproval";
-import { resolveApprovalHeaderBadges, mapAuthorizationStatus, isAuthorizationWithout } from "@/lib/approval/approvalHeaderBadge";
+import { resolveApprovalHeaderBadges, mapAuthorizationStatus, isAuthorizationWithout, resolveLiveApprovalStatus, approvalFlagsFromStatus, resolveWorkflowHeaderBadges, isWpGeneratedStatus } from "@/lib/approval/approvalHeaderBadge";
+import { finishDraftSubmitNavigation, isDraftModulePath } from "@/lib/draftNavigation";
+import { WpDraftApprovalActions } from "@/components/approval/WpDraftApprovalActions";
 import { useUserHasApprovalTemplate } from "@/hooks/useApprovalDocuments";
 import { RequestDocumentGenerationModal } from "@/modals/RequestDocumentGenerationModal";
 import { ApprovalTemplate } from "@/types/template.type";
@@ -53,8 +61,8 @@ import { useFMS, FmsProvider } from "@/hooks/useFMS";
 import FMSSelectionModal from "@/modals/FMSSelectionModal";
 import { FmsKeyboardBridge } from "@/components/Custom/FmsKeyboardBridge";
 import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
-import { getAllFields } from "@/api+/sap/administration/administrationService";
-import { resolveFieldAuthDocType, findMenuItemByPath, isRouteAllowed } from "@/lib/menu-data";
+import { useDocumentFieldAccess } from "@/hooks/useDocumentFieldAccess";
+import { isRouteAllowed } from "@/lib/menu-data";
 import { useAuth } from "@/context/authContext";
 
 
@@ -93,30 +101,11 @@ export function SalesDocumentLayout<T extends FieldValues>({
 
   const config = React.useMemo(() => getDocumentConfig(docType), [docType]);
   const { allowedActions, menuId } = useDocumentRights(docType);
+  const { allowedActions: globalAllowedActions } = useGlobalRights();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const docNav = useMemo(() => resolveDocNavParams(searchParams, pathname), [searchParams, pathname]);
+  const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
-  const statusStr = (docNav.approvalStatus || "").trim().toLowerCase();
-  const isApprovedDraft = statusStr === "arsapproved" || statusStr === "ardapproved" || statusStr === "approved";
-  const isRejectedApproval =
-    statusStr === "arsrejected" ||
-    statusStr === "ardrejected" ||
-    statusStr === "arsnotapproved" ||
-    statusStr === "ardnotapproved" ||
-    statusStr === "rejected" ||
-    statusStr === "notapproved" ||
-    statusStr === "arscancelled" ||
-    statusStr === "arscanceled" ||
-    statusStr === "ardcancelled" ||
-    statusStr === "ardcanceled" ||
-    statusStr === "arscomplete";
-  const isPendingApproval =
-    (statusStr === "arspending" ||
-      statusStr === "ardpending" ||
-      statusStr === "pending" ||
-      (!statusStr && !!docNav.approvalRequestCode && !!docNav.draftEntry)) &&
-    !!docNav.draftEntry;
 
   const [badgeState, setBadgeState] = useState<"draft" | "approved" | null>(() => {
     const draftEntryParam = docNav.draftEntry;
@@ -149,18 +138,56 @@ export function SalesDocumentLayout<T extends FieldValues>({
   const { reset: lineReset, customer, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, lines, loadedDraftData } = useSalesDocument();
 
   const authStatus = watch("AuthorizationStatus" as any);
+  const wpApprStatus = watch("U_WP_ApprStatus" as any);
+
+  // Withholding Tax right-click menu, wrapped around the whole document (header +
+  // items + footer) rather than just the header fields, so it fires anywhere on the
+  // document per spec §2 ("document header area" meant broadly - confirmed with the
+  // user that a narrower header-only wrap left most of the page unresponsive).
+  const { SHandleWT, loaded: wtaxApprovalSettingsLoaded } = useApprovalSettings();
+  const wtaxBpSubject = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const [wtaxTableOpen, setWtaxTableOpen] = useState(false);
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    (wtaxApprovalSettingsLoaded && SHandleWT !== "tNO" && wtaxBpSubject === "boYES") ||
+    wtaxRowCount > 0;
+  const wtaxDocEntry = watch("DocEntry" as any);
+  // AR Invoice/Credit Memo lock everything but Comments/Attachments once posted
+  // (PostedDocumentUpdateDto) - the WTax table is view-only there on reopen.
+  const isWTaxReadOnly =
+    !!wtaxDocEntry &&
+    Number(wtaxDocEntry) > 0 &&
+    (docType === DocumentType.ARInvoice || docType === DocumentType.CreditMemo);
+  const liveApproval = approvalFlagsFromStatus(
+    resolveLiveApprovalStatus(docNav.approvalStatus, authStatus),
+    !!docNav.draftEntry,
+    !!docNav.approvalRequestCode
+  );
+  const wpGenerated = isWpGeneratedStatus(authStatus, wpApprStatus);
+  const isApprovedDraft = !wpGenerated && liveApproval.isApprovedDraft;
+  const isRejectedApproval = liveApproval.isRejectedApproval;
+  const isPendingApproval = liveApproval.isPendingApproval;
   const authWithout = isAuthorizationWithout(authStatus);
   const authBadge = mapAuthorizationStatus(authStatus);
   const hasNavApproval = !!docNav.approvalStatus || !!docNav.approvalRequestCode;
   const approvalApplies = useUserHasApprovalTemplate(docType);
   const isPostedLoaded = Number(DocEntry) > 0 && !loadedDraftData && !docNav.draftEntry;
-  const draftBadgeVisible =
-    !authWithout && !isPostedLoaded &&
-    (approvalApplies || hasNavApproval || !!loadedDraftData || badgeState === "draft" || headerBadges.showDraft);
   const documentLoaded = Number(DocEntry) > 0 || !!loadedDraftData;
-  const statusBadge = authWithout || !documentLoaded
-    ? null
-    : (authBadge ?? headerBadges.status ?? (badgeState === "approved" && !draftBadgeVisible ? "approved" : null));
+  const { draftBadgeVisible, statusBadge } = resolveWorkflowHeaderBadges({
+    authWithout,
+    documentLoaded,
+    authBadge,
+    headerBadges,
+    wpApprStatus,
+    authorizationStatus: authStatus,
+    approvalApplies,
+    hasNavApproval,
+    loadedDraftData,
+    isPostedLoaded,
+  });
 
   useEffect(() => {
     console.log("[SQ draft/badge]", {
@@ -233,33 +260,7 @@ const setFieldAccess = useSalesDocument(
 );
 const fieldAccess = useSalesDocument((state) => state.fieldAccess);
 
-useEffect(() => {
-  let cancelled = false;
-  const loadAccess = async () => {
-    if (!user?.empId) return;
-
-    const menuItem = findMenuItemByPath(pathname);
-    const fieldAuthDocType = menuItem ? resolveFieldAuthDocType(menuItem) : String(docType);
-
-    const fields = await getAllFields(
-      user.empId,
-      fieldAuthDocType
-    );
-
-    if (cancelled) return;
-
-    const allowed = fields
-      .filter((x: any) => x.Enabled === "Y")
-      .map((x: any) => x.U_FieldName);
-
-    setFieldAccess(allowed);
-  };
-
-  loadAccess();
-  return () => {
-    cancelled = true;
-  };
-}, [user?.empId, pathname, docType]);
+useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
 
 
 
@@ -330,7 +331,7 @@ useEffect(() => {
       }
 
       if (doc && copyFromType) {
-        const openLines = openLinesForCopyFrom(doc.DocumentLines);
+        const openLines = openLinesForCopyFrom(doc.DocumentLines, doc.DocType === "dDocument_Service");
         if ((doc.DocumentLines || []).length > 0 && openLines.length === 0) {
           toast.warning("This document has no remaining open quantity to copy.");
           return;
@@ -430,7 +431,7 @@ useEffect(() => {
   ) => {
     const mode = submitModeRef.current;
     submitModeRef.current = "default";
-    if (mode === "view") {
+    if (mode === "view" && !isDraftModulePath(pathname)) {
       const wasEditMode = Number((data as any).DocEntry) > 0;
       const docNumForView = wasEditMode
         ? (data as any).DocNum
@@ -443,6 +444,9 @@ useEffect(() => {
           console.error("Submit & View: failed to reload document, falling back to reset", err);
         }
       }
+    }
+    if (finishDraftSubmitNavigation(pathname, router, docType, result, ResetForm)) {
+      return;
     }
     finishAndReset();
   };
@@ -468,6 +472,11 @@ useEffect(() => {
     if (isEditMode) return "Update";
 
     return "Submit";
+  };
+
+  const getSubmitAndViewButtonText = () => {
+    if (isApprovalDraftContext) return "Create & View";
+    return isEditMode ? "Update & View" : "Submit & View";
   };
 
   const copyToOptions = (() => {
@@ -523,6 +532,7 @@ useEffect(() => {
     }
     
     setIsLoadingCopyTo(true);
+    clearDocNavParams();
 
     const state = useSalesDocument.getState();
     const sourceDocNum = state.DocNum;
@@ -530,7 +540,7 @@ useEffect(() => {
     const copyToText = `Copy To Based on ${config.title} ${sourceDocNum}`;
     const updatedComments = existingComments ? `${existingComments}\n${copyToText}` : copyToText;
 
-    const openLines = openLinesForCopyFrom(state.lines as any[]);
+    const openLines = openLinesForCopyFrom(state.lines as any[], state.documentMode === "service");
     if (state.lines.length > 0 && openLines.length === 0) {
       setIsLoadingCopyTo(false);
       toast.warning("This document has no remaining open quantity to copy.");
@@ -580,13 +590,21 @@ const documentMode = useSalesDocument(
           onSubmit={handleSubmit(async (data) => {
 
           const state = useSalesDocument.getState();
+          const isServiceDoc = state.documentMode === "service";
           const finalData = {
             ...data,
+            DocType: isServiceDoc ? "dDocument_Service" : "dDocument_Items",
+            ItemType: isServiceDoc ? "dit_Service" : "dit_Item",
+            documentMode: state.documentMode,
+            DocTotal: state.DocTotal,
+            TotalBeforeDiscount: state.TotalBeforeDiscount,
             DocumentReferences:
               getValues("DocumentReferences" as any) ??
               (data as any).DocumentReferences ??
               [],
-            DocumentLines: state.lines,
+            DocumentLines: state.lines.map((line) => isServiceDoc
+              ? { ...line, Quantity: undefined, LineTotal: Number(line.LineTotal) || 0, UnitPrice: Number(line.LineTotal) || Number(line.Price) || 0, ItemType: "dit_Service" }
+              : { ...line, ItemType: "dit_Item" }),
           } as unknown as T;
 
           const renderedFields = Array.from(
@@ -626,8 +644,12 @@ const documentMode = useSalesDocument(
             toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
             return;
           }
-          if (linesHaveInvalidPrice(state.lines) && documentMode == "items") {
-            toast.error("One or more items have a price of 0 or less. Please set a valid price before submitting.");
+          if (
+            linesHaveInvalidPrice(state.lines) &&
+            documentMode == "items" &&
+            !globalAllowedActions.includes("ZeroPriceDocument")
+          ) {
+            toast.error("You don't have rights to save document with zero price. Contact your administrator.");
             return;
           }
           if (isBranchMissing((data as any).BPL_IDAssignedToInvoice)) {
@@ -700,9 +722,12 @@ const documentMode = useSalesDocument(
           if (currentUserId) {
             setIsCheckingApproval(true);
             try {
-              const docTypeStr = getApprovalDocumentType(docType);
-              const activeTemplates = await getCurrentUserApprovalTemplates(currentUserId, docTypeStr);
-              console.log("[SQ submit] new-doc approval check", { docTypeStr, templatesFound: activeTemplates?.length ?? 0 });
+              const activeTemplates = await planDocumentApproval(
+                currentUserId,
+                docType,
+                finalData as unknown as Record<string, unknown>
+              );
+              console.log("[SQ submit] new-doc approval check", { templatesFound: activeTemplates?.length ?? 0 });
               if (activeTemplates && activeTemplates.length > 0) {
                 setApprovalTemplates(activeTemplates);
                 setPendingReApproval(null);
@@ -711,8 +736,10 @@ const documentMode = useSalesDocument(
                 setIsCheckingApproval(false);
                 return;
               }
-            } catch (err) {
-              console.error("Failed to check approval templates:", err);
+            } catch (err: any) {
+              const message = err?.response?.data?.Message || err?.response?.data?.message;
+              toast.error(message || "The approval query could not be checked. The document was not saved.");
+              return;
             } finally {
               setIsCheckingApproval(false);
             }
@@ -769,6 +796,16 @@ const documentMode = useSalesDocument(
                     Generated
                   </span>
                 )}
+                {statusBadge === "canceled" && (
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 bg-slate-50 border border-slate-200/60 rounded px-1.5 py-0.5">
+                    Canceled
+                  </span>
+                )}
+                <WpDraftApprovalActions
+                  engine={String(watch("U_WP_ApprEngine" as never) || "")}
+                  status={statusBadge}
+                  draftEntry={Number(docNav.draftEntry) || undefined}
+                />
               </h1>
             </div>
             {actions && <div>{actions}</div>}
@@ -785,14 +822,25 @@ const documentMode = useSalesDocument(
               />
             ) : (
               <HeaderFetchContext.Provider value={headerFetchRef}>
-                {children}
+                <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
+                  <div>{children}</div>
+                </WithholdingTaxMenu>
               </HeaderFetchContext.Provider>
             )}
           </div>
 
+          <WithholdingTaxTableModal
+            open={wtaxTableOpen}
+            onClose={() => setWtaxTableOpen(false)}
+            postingDate={watch("DocDate" as any)}
+            lines={lines}
+            readOnly={isWTaxReadOnly}
+          />
+
           {!shouldHideSubmit && !relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
               <div className="flex items-center gap-3">
+                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
                 <Select
                   value={selectedCopyFrom}
                   disabled={!customer?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
@@ -826,7 +874,9 @@ const documentMode = useSalesDocument(
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                )}
 
+                {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
                 <Select
                   value={selectedCopyTo}
                   disabled={allowedCopyToOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom || isLoadingCopyTo}
@@ -884,6 +934,7 @@ const documentMode = useSalesDocument(
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                )}
 
                 <ButtonGroup>
                   <Button
@@ -914,7 +965,7 @@ const documentMode = useSalesDocument(
                           formRef.current?.requestSubmit();
                         }}
                       >
-                        {isEditMode ? "Update & View" : "Submit & View"}
+                        {getSubmitAndViewButtonText()}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -1023,7 +1074,12 @@ const documentMode = useSalesDocument(
               const result = await onSubmit(finalData);
               setPendingFinalData(null);
 
-              if (result && (result as any).IsDraft && (result as any).DocEntry) {
+              if (
+                result &&
+                (result as any).IsDraft &&
+                (result as any).DocEntry &&
+                !isCustomApprovalEngineResult(result)
+              ) {
                 const tpl = approvalTemplates[0];
                 const remarks = tpl ? (remarksMap[tpl.Code] ?? "").trim() : "";
                 if (remarks) {

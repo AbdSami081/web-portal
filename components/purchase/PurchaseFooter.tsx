@@ -9,6 +9,9 @@ import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
 import { useFmsContext } from "@/hooks/useFMS";
 import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
 import { usePurchaseDocConfig } from "./PurchaseDocumentLayout";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { sumFooterWTax, sumInvoiceCategoryWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 import { useSalesPersonsStore } from "@/stores/useSalesPersonsStore";
 import { DocumentType } from "@/types/master/DocumentType";
 import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
@@ -60,6 +63,23 @@ export function PurchaseFooter() {
   const docEntry = watch("DocEntry");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isFooterDisabled = isLoadedDocument && docStatus === "bost_Close";
+
+  const { WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRows = useWithholdingTaxStore((s) => s.rows);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    ((approvalSettingsLoaded && WithholdingTaxPHandle === "Y" && bpSubjectToWithholdingTax === "boYES") ||
+      wtaxRows.length > 0);
+  const wtaxFooterAmount = sumFooterWTax(wtaxRows);
+  const wtaxInvoiceAmount = sumInvoiceCategoryWTax(wtaxRows);
 
   return (
     <>
@@ -228,6 +248,36 @@ export function PurchaseFooter() {
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
             </div>
           </div>
+          )}
+
+          {isWTaxUiEnabled && (
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel>WTax Amount</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-6 text-right bg-slate-200 pr-10"
+                  value={wtaxFooterAmount.toFixed(2)}
+                  disabled
+                  readOnly
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              </div>
+            </div>
+          )}
+
+          {isWTaxUiEnabled && (
+            <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
+              <AppLabel className="font-bold text-sm">Total Payment Due</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                  value={(Number(DocTotal) - wtaxInvoiceAmount).toFixed(2)}
+                  disabled
+                  readOnly
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
+              </div>
+            </div>
           )}
         </div>
       </div>

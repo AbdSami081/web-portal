@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, Trash, Search } from "lucide-react";
+import { Settings, Trash } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
@@ -17,11 +17,9 @@ import { WarehouseSelectorDialog } from "@/modals/WarehouseSelectorDialog";
 import { UoMSelectorDialog } from "@/modals/UoMSelectorDialog";
 import { GenericModal } from "@/modals/GenericModal";
 import { fetchItemByCode } from "@/lib/sap/helpers/itemCacheHelper";
-import {
-  distribtionLstOCRCO2,
-  distribtionLstOCRCO3,
-  distribtionLstOCRCO4,
-} from "@/app/data/cogsData";
+import { costingCodeField, cogsCostingCodeField } from "@/lib/sap/helpers/distributionHelper";
+import { getDistributionRulesCached, type DistributionRule } from "@/api+/sap/master-data/distribution/distributionService";
+import { useActiveDimensions } from "@/hooks/useActiveDimensions";
 import {
   calculateFreightTax,
   calculateLineTax,
@@ -44,15 +42,15 @@ import { usePositiveField } from "@/lib/validation/usePositiveField";
 import { useLineFmsAuto } from "@/hooks/useFMS";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
+import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
+import { CopyDownField } from "@/components/shared/CopyDownField";
+import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 interface Props {
   index: number;
   line: SalesDocumentLine;
   documentMode?: "items" | "service";
-}
-
-interface Record {
-  Code: string;
-  Name: string;
 }
 
 export function DocumentLineRow({
@@ -67,6 +65,7 @@ export function DocumentLineRow({
 );
   const chartOfAccountsHasMore = useChartOfAccountsStore((state) => state.hasMore);
   const chartOfAccountsLoading = useChartOfAccountsStore((state) => state.isLoading);
+  const loadChartOfAccounts = useChartOfAccountsStore((state) => state.loadChartOfAccounts);
   const loadMoreChartOfAccounts = useChartOfAccountsStore((state) => state.loadMoreChartOfAccounts);
 
   const isService = documentMode === "service";
@@ -113,7 +112,7 @@ export function DocumentLineRow({
   const isCellEditable = (fieldName: string) =>
     isFieldEnabled(fieldName) && !isLineDisabled;
 
-  const { updateLine, removeLine } = useSalesDocument();
+  const { updateLineByIndex, removeLineByIndex, copyFieldToLinesBelow } = useSalesDocument();
 
   const {
     freightsWithCharges,
@@ -132,33 +131,46 @@ export function DocumentLineRow({
   const [uomDialogOpen, setUomDialogOpen] =
     useState(false);
 
-  const [cogsModalOpen, setCogsModalOpen] =
+  const [distModalOpen, setDistModalOpen] =
     useState(false);
     const [glAccountModalOpen, setGlAccountModalOpen] = useState(false);
 
-  const [
-    activeField,
-    setActiveField,
-  ] = useState<
-    "CogsOcrCo2" | "CogsOcrCo3" | "CogsOcrCo4"
-  >("CogsOcrCo2");
+    useEffect(() => {
+      if (!glAccountModalOpen) return;
+      const state = useChartOfAccountsStore.getState();
+      if (state.chartOfAccounts.length === 0 && !state.isLoading) {
+        void loadChartOfAccounts();
+      }
+    }, [glAccountModalOpen, loadChartOfAccounts]);
 
-  const [cogsData, setCogsData] =
-    useState<Record[]>([]);
+  const [activeDistField, setActiveDistField] = useState("");
+  const [distRuleOptions, setDistRuleOptions] = useState<DistributionRule[]>([]);
+  const [distRulesLoading, setDistRulesLoading] = useState(false);
+  const activeDimensions = useActiveDimensions();
 
-  const { multiBranchEnabled } =
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } =
     useApprovalSettings();
+
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+
+  const loadProjects = async () => {
+    try {
+      setProjectsLoading(true);
+      const response = await getBusinessPartnerProjects();
+      setProjects(response);
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
 
   const qtyGuard = usePositiveField(
     "Quantity",
     line.Quantity
-  );
-
-  const priceGuard = usePositiveField(
-    isService ? "UnitPrice" : "Price",
-    isService
-      ? line.UnitPrice
-      : line.Price
   );
 
   useLineFmsAuto(
@@ -169,8 +181,8 @@ export function DocumentLineRow({
         ...patch,
       }));
 
-      updateLine(
-        line.ItemCode,
+      updateLineByIndex(
+        index,
         patch as any
       );
     },
@@ -187,10 +199,20 @@ export function DocumentLineRow({
 
     setDraftLine(updated);
 
-    updateLine(
-      line.ItemCode,
+    updateLineByIndex(
+      index,
       patch as any
     );
+  };
+
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const isWTaxUiEnabled =
+    approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES";
+
+  // patchLine -> updateLineByIndex -> calculateTotals(), which itself re-syncs the
+  // Withholding Tax Table's Base Amount for every row, so no separate recalc call is needed.
+  const handleWTLiableChange = (checked: boolean) => {
+    patchLine({ WTLiable: checked });
   };
 
   useEffect(() => {
@@ -224,8 +246,8 @@ export function DocumentLineRow({
                 0
               : 0;
 
-            updateLine(
-              line.ItemCode,
+            updateLineByIndex(
+              index,
               {
                 QtyInWhs: qtyInWhs,
                 OnHand: onHand,
@@ -288,8 +310,8 @@ export function DocumentLineRow({
         );
 
       if (branchId !== undefined) {
-        updateLine(
-          line.ItemCode,
+        updateLineByIndex(
+          index,
           {
             BPLid: branchId,
           }
@@ -433,8 +455,8 @@ useEffect(() => {
 
     setDraftLine(updatedLine);
 
-    updateLine(
-      line.ItemCode,
+    updateLineByIndex(
+      index,
       updatedLine
     );
 
@@ -478,41 +500,36 @@ useEffect(() => {
     Freight3TaxLCAmount: f3.taxAmount,
   };
 
-  updateLine(
-    line.ItemCode,
+  updateLineByIndex(
+    index,
     updatedLine
   );
 };
 
-  const openCogsModal = (
-    field:
-      | "CogsOcrCo2"
-      | "CogsOcrCo3"
-      | "CogsOcrCo4"
-  ) => {
-    setActiveField(field);
-
-    setCogsData(
-      field === "CogsOcrCo2"
-        ? distribtionLstOCRCO2
-        : field === "CogsOcrCo3"
-        ? distribtionLstOCRCO3
-        : distribtionLstOCRCO4
-    );
-
-    setCogsModalOpen(true);
+  const openDistModal = async (field: string, dimension: number) => {
+    setActiveDistField(field);
+    setDistModalOpen(true);
+    setDistRulesLoading(true);
+    try {
+      const rules = await getDistributionRulesCached(dimension);
+      setDistRuleOptions(rules);
+    } finally {
+      setDistRulesLoading(false);
+    }
   };
 
 if (isService) {
   return (
     <>
-      {}
+      <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[48px]">
+        {index + 1}
+      </td>
       <td className="py-2 px-2 border-r border-neutral-100/10 text-center">
         <Button
           type="button"
           variant="ghost"
           className="h-6 w-6 p-0 hover:bg-red-100/10"
-          onClick={() => removeLine(line.ItemCode)}
+          onClick={() => removeLineByIndex(index)}
           disabled={isLineDisabled}
           title="Remove service"
         >
@@ -536,16 +553,13 @@ if (isService) {
         disabled
         readOnly
       />
-      <Button
-        type="button"
+      <FieldLookupButton
+        hasValue={Boolean(draftLine.AccountCode)}
         variant="outline"
-        size="icon"
         className="h-8 w-8 shrink-0"
-        
-  onClick={() => setGlAccountModalOpen(true)}
-      >
-        <Search className="h-4 w-4" />
-      </Button>
+        onSearch={() => setGlAccountModalOpen(true)}
+        onClear={() => patchLine({ AccountCode: "", AccountName: "", ItemCode: "", ItemName: "" })}
+      />
 
     </div>
   </td>
@@ -631,48 +645,53 @@ if (isService) {
       )}
  {isFieldVisible("TaxCode") && (
         <td className="py-2 px-2">
-          <div className="flex items-center gap-1">
-            <Select
-              value={draftLine.TaxCode || ""}
-              disabled={!isCellEditable("TaxCode")}
-              onValueChange={(val) =>
-                patchLine({
-                  TaxCode: val,
-                })
-              }
-            >
-              <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
-                <SelectValue placeholder="Select Tax" />
-              </SelectTrigger>
+          <CopyDownField
+            disabled={!isCellEditable("TaxCode")}
+            onCopyDown={() => copyFieldToLinesBelow(index, "TaxCode", draftLine.TaxCode)}
+          >
+            <div className="flex items-center gap-1">
+              <Select
+                value={draftLine.TaxCode || ""}
+                disabled={!isCellEditable("TaxCode")}
+                onValueChange={(val) =>
+                  patchLine({
+                    TaxCode: val,
+                  })
+                }
+              >
+                <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+                  <SelectValue placeholder="Select Tax" />
+                </SelectTrigger>
 
-              <SelectContent>
-                {freightsWithCharges?.map((grp: any) => {
-                  const code =
-                    grp.Code || grp.code;
+                <SelectContent>
+                  {freightsWithCharges?.map((grp: any) => {
+                    const code =
+                      grp.Code || grp.code;
 
-                  const name =
-                    grp.Name || grp.name;
+                    const name =
+                      grp.Name || grp.name;
 
-                  return (
-                    <SelectItem
-                      key={code}
-                      value={code}
-                      className="text-xs"
-                    >
-                      {code} - {name || code}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+                    return (
+                      <SelectItem
+                        key={code}
+                        value={code}
+                        className="text-xs"
+                      >
+                        {code} - {name || code}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
 
-            <LineCellFms
-              field="TaxCode"
-              line={draftLine}
-              onPatch={patchLine}
-              disabled={!isCellEditable("TaxCode")}
-            />
-          </div>
+              <LineCellFms
+                field="TaxCode"
+                line={draftLine}
+                onPatch={patchLine}
+                disabled={!isCellEditable("TaxCode")}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -714,6 +733,33 @@ if (isService) {
             disabled
             readOnly
           />
+        </td>
+      )}
+
+      {isFieldVisible("Project") && (
+        <td className="w-[140px]">
+          <CopyDownField
+            disabled={!isCellEditable("Project")}
+            onCopyDown={() => copyFieldToLinesBelow(index, "Project", draftLine.Project)}
+          >
+            <div className="flex items-center gap-1">
+              <Input
+                className="h-6 w-full bg-gray-100 text-left text-xs"
+                value={draftLine.Project || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.Project)}
+                onSearch={() => {
+                  loadProjects();
+                  setProjectModalOpen(true);
+                }}
+                onClear={() => patchLine({ Project: "" })}
+                disabled={!isCellEditable("Project")}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -1053,6 +1099,71 @@ if (isService) {
         </td>
       )}
 
+      {activeDimensions.flatMap((n) => {
+        const costingField = costingCodeField(n);
+        const cogsField = cogsCostingCodeField(n);
+        return [
+          isFieldVisible(costingField) && (
+            <td className="py-2 px-2 w-[160px]" key={costingField}>
+              <CopyDownField
+                onCopyDown={() =>
+                  copyFieldToLinesBelow(index, costingField as any, (draftLine as any)[costingField])
+                }
+              >
+                <div className="flex items-center gap-1">
+                  <Input
+                    className="h-6 w-full bg-gray-100 text-left text-xs"
+                    value={(draftLine as any)[costingField] || ""}
+                    disabled
+                    readOnly
+                  />
+                  <FieldLookupButton
+                    hasValue={Boolean((draftLine as any)[costingField])}
+                    className="h-6 w-6"
+                    onSearch={() => openDistModal(costingField, n)}
+                    onClear={() => patchLine({ [costingField]: "" })}
+                  />
+                </div>
+              </CopyDownField>
+            </td>
+          ),
+          isFieldVisible(cogsField) && (
+            <td className="py-2 px-2 w-[160px]" key={cogsField}>
+              <CopyDownField
+                onCopyDown={() =>
+                  copyFieldToLinesBelow(index, cogsField as any, (draftLine as any)[cogsField])
+                }
+              >
+                <div className="flex items-center gap-1">
+                  <Input
+                    className="h-6 w-full bg-gray-100 text-left text-xs"
+                    value={(draftLine as any)[cogsField] || ""}
+                    disabled
+                    readOnly
+                  />
+                  <FieldLookupButton
+                    hasValue={Boolean((draftLine as any)[cogsField])}
+                    className="h-6 w-6"
+                    onSearch={() => openDistModal(cogsField, n)}
+                    onClear={() => patchLine({ [cogsField]: "" })}
+                  />
+                </div>
+              </CopyDownField>
+            </td>
+          ),
+        ];
+      })}
+
+      {isWTaxUiEnabled && (
+        <td className="py-2 px-2 text-center">
+          <Checkbox
+            checked={draftLine.WTLiable !== false}
+            onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+            disabled={isLineDisabled}
+          />
+        </td>
+      )}
+
       <LineUDFCells
         docType={config.type}
         line={draftLine}
@@ -1079,13 +1190,32 @@ if (isService) {
 
           setDraftLine(updated);
 
-          updateLine(
-            line.ItemCode,
+          updateLineByIndex(
+            index,
             updated
           );
         }}
       />
-      
+
+      <GenericModal
+        open={distModalOpen}
+        onClose={() => setDistModalOpen(false)}
+        onSelect={(val) => {
+          patchLine({
+            [activeDistField]: val,
+          });
+          setDistModalOpen(false);
+        }}
+        data={distRuleOptions}
+        isLoading={distRulesLoading}
+        columns={[
+          { key: "Code", label: "Code" },
+          { key: "Name", label: "Name" },
+        ]}
+        title="Select Distribution Rule"
+        getSelectValue={(item) => item.Code}
+      />
+
 <GenericModal
   open={glAccountModalOpen}
   onClose={() => setGlAccountModalOpen(false)}
@@ -1112,22 +1242,47 @@ if (isService) {
   onLoadMore={loadMoreChartOfAccounts}
   hasMore={chartOfAccountsHasMore}
   isLoading={chartOfAccountsLoading}
+  onRetry={loadChartOfAccounts}
 />
+
+      <GenericModal
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        data={projects}
+        onSelect={(value) => {
+          const selectedProject = projects.find(
+            (project: any) => project.Code === value || project.code === value
+          );
+          if (!selectedProject) return;
+
+          patchLine({
+            Project: selectedProject.Code || selectedProject.code || value,
+          });
+          setProjectModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "Project Code" },
+          { key: "Name", label: "Project Name" },
+        ]}
+        title="Select Project"
+        getSelectValue={(item: any) => item.Code || item.code}
+      />
     </>
   );
 }
 
   return (
     <>
+      <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[48px]">
+        {index + 1}
+      </td>
       <td className="py-2 px-2 border-r border-neutral-100/10 text-center">
         <Button
           type="button"
           variant="ghost"
           className="h-6 w-6 p-0 hover:bg-red-100/10"
           onClick={() =>
-            removeLine(
-              line.ItemCode
-            )
+            removeLineByIndex(index)
           }
           disabled={isLineDisabled}
           title={
@@ -1280,33 +1435,10 @@ if (isService) {
                     e.target.value
                   );
 
-                priceGuard.track(
-                  val
-                );
-
                 setDraftLine({
                   ...draftLine,
                   Price: val,
                 });
-              }}
-              onBlur={(e) => {
-                const {
-                  ok,
-                  value,
-                } =
-                  priceGuard.resolve(
-                    e.target.value
-                  );
-
-                if (!ok) {
-                  setDraftLine(
-                    (prev) => ({
-                      ...prev,
-                      Price:
-                        value,
-                    })
-                  );
-                }
               }}
             />
 
@@ -1384,65 +1516,70 @@ if (isService) {
         "TaxCode"
       ) && (
         <td className="py-2 px-2">
-          <div className="flex items-center gap-1">
-            <Select
-              value={
-                draftLine.TaxCode ||
-                ""
-              }
-              disabled={
-                !isCellEditable(
-                  "TaxCode"
-                )
-              }
-              onValueChange={(val) =>
-                patchLine({
-                  TaxCode: val,
-                })
-              }
-            >
-              <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
-                <SelectValue placeholder="Select Tax" />
-              </SelectTrigger>
+          <CopyDownField
+            disabled={!isCellEditable("TaxCode")}
+            onCopyDown={() => copyFieldToLinesBelow(index, "TaxCode", draftLine.TaxCode)}
+          >
+            <div className="flex items-center gap-1">
+              <Select
+                value={
+                  draftLine.TaxCode ||
+                  ""
+                }
+                disabled={
+                  !isCellEditable(
+                    "TaxCode"
+                  )
+                }
+                onValueChange={(val) =>
+                  patchLine({
+                    TaxCode: val,
+                  })
+                }
+              >
+                <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+                  <SelectValue placeholder="Select Tax" />
+                </SelectTrigger>
 
-              <SelectContent>
-                {freightsWithCharges?.map(
-                  (grp: any) => {
-                    const code =
-                      grp.Code ||
-                      grp.code;
+                <SelectContent>
+                  {freightsWithCharges?.map(
+                    (grp: any) => {
+                      const code =
+                        grp.Code ||
+                        grp.code;
 
-                    const name =
-                      grp.Name ||
-                      grp.name;
+                      const name =
+                        grp.Name ||
+                        grp.name;
 
-                    return (
-                      <SelectItem
-                        key={code}
-                        value={code}
-                        className="text-xs"
-                      >
-                        {code} -{" "}
-                        {name ||
-                          code}
-                      </SelectItem>
-                    );
-                  }
-                )}
-              </SelectContent>
-            </Select>
+                      return (
+                        <SelectItem
+                          key={code}
+                          value={code}
+                          className="text-xs"
+                        >
+                          {code} -{" "}
+                          {name ||
+                            code}
+                        </SelectItem>
+                      );
+                    }
+                  )}
+                </SelectContent>
+              </Select>
 
-            <LineCellFms
-              field="TaxCode"
-              line={draftLine}
-              onPatch={patchLine}
-              disabled={
-                !isCellEditable(
-                  "TaxCode"
-                )
-              }
-            />
-          </div>
+              <LineCellFms
+                field="TaxCode"
+                line={draftLine}
+                onPatch={patchLine}
+                disabled={
+                  !isCellEditable(
+                    "TaxCode"
+                  )
+                }
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -1476,47 +1613,42 @@ if (isService) {
         "WarehouseCode"
       ) && (
         <td className="py-2 px-2">
-          <div className="flex items-center gap-1 w-full justify-center">
-            <Input
-              className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed text-center text-[10px]"
-              value={
-                draftLine.WarehouseCode ||
-                ""
-              }
-              disabled
-              readOnly
-            />
+          <CopyDownField
+            disabled={!isCellEditable("WarehouseCode")}
+            onCopyDown={() =>
+              copyFieldToLinesBelow(index, "WarehouseCode", draftLine.WarehouseCode)
+            }
+          >
+            <div className="flex items-center gap-1 w-full justify-center">
+              <Input
+                className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed text-center text-[10px]"
+                value={
+                  draftLine.WarehouseCode ||
+                  ""
+                }
+                disabled
+                readOnly
+              />
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 shrink-0"
-              onClick={() =>
-                setWhDialogOpen(
-                  true
-                )
-              }
-              disabled={
-                !isCellEditable(
-                  "WarehouseCode"
-                )
-              }
-            >
-              <Search className="h-4 w-4" />
-            </Button>
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.WarehouseCode)}
+                onSearch={() => setWhDialogOpen(true)}
+                onClear={() => patchLine({ WarehouseCode: "", BPLid: undefined, OnHand: 0 })}
+                disabled={!isCellEditable("WarehouseCode")}
+              />
 
-            <LineCellFms
-              field="WarehouseCode"
-              line={draftLine}
-              onPatch={patchLine}
-              disabled={
-                !isCellEditable(
-                  "WarehouseCode"
-                )
-              }
-            />
-          </div>
+              <LineCellFms
+                field="WarehouseCode"
+                line={draftLine}
+                onPatch={patchLine}
+                disabled={
+                  !isCellEditable(
+                    "WarehouseCode"
+                  )
+                }
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -1541,51 +1673,45 @@ if (isService) {
         "UoMCode"
       ) && (
         <td className="py-2 px-2">
-          <div className="flex items-center gap-1">
-            <Input
-              className="h-6 w-full text-center bg-neutral-100"
-              value={
-                draftLine.UoMCode ||
-                ""
-              }
-              disabled
-              readOnly
-            />
-
-            {!isManualUom(
-              draftLine.UoMCode
-            ) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 shrink-0"
-                onClick={() =>
-                  setUomDialogOpen(
-                    true
-                  )
+          <CopyDownField
+            disabled={!isCellEditable("UoMCode")}
+            onCopyDown={() => copyFieldToLinesBelow(index, "UoMCode", draftLine.UoMCode)}
+          >
+            <div className="flex items-center gap-1">
+              <Input
+                className="h-6 w-full text-center bg-neutral-100"
+                value={
+                  draftLine.UoMCode ||
+                  ""
                 }
+                disabled
+                readOnly
+              />
+
+              {/* {!isManualUom(
+                draftLine.UoMCode
+              ) && ( */}
+              {!isManualUom(draftLine.UoMCode, draftLine.UgpEntry) && (
+                <FieldLookupButton
+                  hasValue={Boolean(draftLine.UoMCode)}
+                  onSearch={() => setUomDialogOpen(true)}
+                  onClear={() => patchLine({ UoMCode: "", MeasureUnit: "" })}
+                  disabled={!isCellEditable("UoMCode")}
+                />
+              )}
+
+              <LineCellFms
+                field="UoMCode"
+                line={draftLine}
+                onPatch={patchLine}
                 disabled={
                   !isCellEditable(
                     "UoMCode"
                   )
                 }
-              >
-                <Search className="h-4 w-4" />
-              </Button>
-            )}
-
-            <LineCellFms
-              field="UoMCode"
-              line={draftLine}
-              onPatch={patchLine}
-              disabled={
-                !isCellEditable(
-                  "UoMCode"
-                )
-              }
-            />
-          </div>
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -1625,6 +1751,45 @@ if (isService) {
             disabled
             readOnly
           />
+        </td>
+      )}
+
+      {isFieldVisible("FreeText") && (
+        <td className="w-[220px]">
+          <Input
+            className="h-6 w-full text-left"
+            value={draftLine.FreeText || ""}
+            onChange={(e) => setDraftLine({ ...draftLine, FreeText: e.target.value })}
+            onBlur={() => patchLine({ FreeText: draftLine.FreeText })}
+            disabled={!isCellEditable("FreeText")}
+          />
+        </td>
+      )}
+
+      {isFieldVisible("Project") && (
+        <td className="w-[140px]">
+          <CopyDownField
+            disabled={!isCellEditable("Project")}
+            onCopyDown={() => copyFieldToLinesBelow(index, "Project", draftLine.Project)}
+          >
+            <div className="flex items-center gap-1">
+              <Input
+                className="h-6 w-full bg-gray-100 text-left text-xs"
+                value={draftLine.Project || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.Project)}
+                onSearch={() => {
+                  loadProjects();
+                  setProjectModalOpen(true);
+                }}
+                onClear={() => patchLine({ Project: "" })}
+                disabled={!isCellEditable("Project")}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -1964,6 +2129,75 @@ if (isService) {
         </td>
       )}
 
+      {activeDimensions.flatMap((n) => {
+        const costingField = costingCodeField(n);
+        const cogsField = cogsCostingCodeField(n);
+        return [
+          isFieldVisible(costingField) && (
+            <td className="py-2 px-2 w-[160px]" key={costingField}>
+              <CopyDownField
+                disabled={!isCellEditable(costingField)}
+                onCopyDown={() =>
+                  copyFieldToLinesBelow(index, costingField as any, (draftLine as any)[costingField])
+                }
+              >
+                <div className="flex items-center gap-1">
+                  <Input
+                    className="h-6 w-full bg-gray-100 text-left text-xs"
+                    value={(draftLine as any)[costingField] || ""}
+                    disabled
+                    readOnly
+                  />
+                  <FieldLookupButton
+                    hasValue={Boolean((draftLine as any)[costingField])}
+                    className="h-6 w-6"
+                    onSearch={() => openDistModal(costingField, n)}
+                    onClear={() => patchLine({ [costingField]: "" })}
+                    disabled={!isCellEditable(costingField)}
+                  />
+                </div>
+              </CopyDownField>
+            </td>
+          ),
+          isFieldVisible(cogsField) && (
+            <td className="py-2 px-2 w-[160px]" key={cogsField}>
+              <CopyDownField
+                disabled={!isCellEditable(cogsField)}
+                onCopyDown={() =>
+                  copyFieldToLinesBelow(index, cogsField as any, (draftLine as any)[cogsField])
+                }
+              >
+                <div className="flex items-center gap-1">
+                  <Input
+                    className="h-6 w-full bg-gray-100 text-left text-xs"
+                    value={(draftLine as any)[cogsField] || ""}
+                    disabled
+                    readOnly
+                  />
+                  <FieldLookupButton
+                    hasValue={Boolean((draftLine as any)[cogsField])}
+                    className="h-6 w-6"
+                    onSearch={() => openDistModal(cogsField, n)}
+                    onClear={() => patchLine({ [cogsField]: "" })}
+                    disabled={!isCellEditable(cogsField)}
+                  />
+                </div>
+              </CopyDownField>
+            </td>
+          ),
+        ];
+      })}
+
+      {isWTaxUiEnabled && (
+        <td className="py-2 px-2 text-center">
+          <Checkbox
+            checked={draftLine.WTLiable !== false}
+            onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
+            disabled={isLineDisabled}
+          />
+        </td>
+      )}
+
       <LineUDFCells
         docType={config.type}
         line={draftLine}
@@ -2000,8 +2234,8 @@ if (isService) {
             updated
           );
 
-          updateLine(
-            line.ItemCode,
+          updateLineByIndex(
+            index,
             updated
           );
         }}
@@ -2048,8 +2282,8 @@ if (isService) {
             updated
           );
 
-          updateLine(
-            line.ItemCode,
+          updateLineByIndex(
+            index,
             updated
           );
         }}
@@ -2075,26 +2309,27 @@ if (isService) {
               uom.Name,
           });
         }}
+        ugpEntry={draftLine.UgpEntry}
       />
 
       <GenericModal
-        open={cogsModalOpen}
+        open={distModalOpen}
         onClose={() =>
-          setCogsModalOpen(
+          setDistModalOpen(
             false
           )
         }
         onSelect={(val) => {
-          setDraftLine({
-            ...draftLine,
-            [activeField]: val,
+          patchLine({
+            [activeDistField]: val,
           });
 
-          setCogsModalOpen(
+          setDistModalOpen(
             false
           );
         }}
-        data={cogsData}
+        data={distRuleOptions}
+        isLoading={distRulesLoading}
         columns={[
           {
             key: "Code",
@@ -2110,7 +2345,30 @@ if (isService) {
           item.Code
         }
       />
+
+      <GenericModal
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        data={projects}
+        isLoading={projectsLoading}
+        onSelect={(value) => {
+          const selectedProject = projects.find(
+            (project: any) => project.Code === value || project.code === value
+          );
+          if (!selectedProject) return;
+
+          patchLine({
+            Project: selectedProject.Code || selectedProject.code || value,
+          });
+          setProjectModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "Project Code" },
+          { key: "Name", label: "Project Name" },
+        ]}
+        title="Select Project"
+        getSelectValue={(item: any) => item.Code || item.code}
+      />
     </>
   );
 }
- 

@@ -31,15 +31,20 @@ import { GenericModal } from "@/modals/GenericModal";
 import { List } from "lucide-react";
 import { DocumentType } from "@/types/master/DocumentType";
 import { useUDFStore } from "@/stores/useUDFStore";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useDocNavParams } from "@/lib/docNavParams";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
-import { resolveDocAuthStatus } from "@/lib/approval/approvalHeaderBadge";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
+import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
+import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { findDraftByNumber } from "@/api+/sap/draft/draftService";
 import { useDocumentRights } from "@/hooks/useDocumentRights";
 import { mapSalesDocumentToTabFields } from "@/lib/sap/helpers/salesDocumentTabFields";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/master-data/withholdingTax/withholdingTaxService";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -87,11 +92,34 @@ export function DocumentHeader() {
 
   const isLoadedDocument = !!docEntry && Number(docEntry) > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  // AR Invoice/Credit Memo are locked to a Comments/Attachments-only update once posted
+  // (PostedDocumentUpdateDto on the backend - the Customer can never actually be changed
+  // on an existing one of these), so disable the picker once the document is loaded.
+  const isBpSelectionLocked =
+    isLoadedDocument &&
+    (config.type === DocumentType.ARInvoice || config.type === DocumentType.CreditMemo);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
+  const { SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
+
+  const watchedDocDate = watch("DocDate");
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const setBpWTaxInfo = useWithholdingTaxStore((s) => s.setBpInfo);
+  const clearWTaxRows = useWithholdingTaxStore((s) => s.clearRows);
+  const recalculateWTaxForPostingDateChange = useWithholdingTaxStore((s) => s.recalculateForPostingDateChange);
+  const wtaxRows = useWithholdingTaxStore((s) => s.rows);
+  const isWTaxUiEnabled =
+    approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES";
+
+  useEffect(() => {
+    if (isWTaxUiEnabled && watchedDocDate && wtaxRows.length > 0) {
+      recalculateWTaxForPostingDateChange(watchedDocDate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedDocDate]);
 
   useEffect(() => {
     if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
@@ -134,8 +162,11 @@ export function DocumentHeader() {
   };
   const canChangeStatus = isLoadedDocument && !isClosing && watchedStatus === "bost_Open";
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const docNav = useDocNavParams();
   const autoCreatedRef = React.useRef(false);
+  const lastAutoNavKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const draftParam = (docNav.draft ?? searchParams.get("draft")) === "1";
@@ -145,9 +176,13 @@ export function DocumentHeader() {
 
     if (!docEntryParam && !(draftParam && draftEntryParam)) return;
 
+    const navKey = `${draftParam ? "draft" : "doc"}:${draftParam ? draftEntryParam : docEntryParam}`;
+    if (lastAutoNavKeyRef.current === navKey) return;
+    lastAutoNavKeyRef.current = navKey;
+
     setSearchValue(docEntryParam);
     fetchDocument(docEntryParam, { isDraft: draftParam }, Number(draftEntryParam));
-  }, []);
+  }, [docNav.docEntry, docNav.draftEntry, docNav.draft, searchParams]);
 
   useEffect(() => {
     if (!watchedStatus && !isLoadedDocument) {
@@ -274,6 +309,19 @@ export function DocumentHeader() {
     }
 
     setModalOpen(false);
+
+    // Any existing WTax rows belonged to the previous BP - clear them immediately.
+    // Don't pre-clear bpSubjectToWithholdingTax/allowed codes here though: that would
+    // hide the footer/menu for a moment even when the newly selected BP also turns out
+    // to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite once
+    // the fetch resolves.
+    clearWTaxRows();
+    getBusinessPartnerFull(bp.CardCode).then((full) => {
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+      );
+    });
   };
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -361,8 +409,22 @@ export function DocumentHeader() {
           : `Document number ${docNum} not found.`
       );
     } else {
+      const resolvedDocument =
+        opts?.isDraft || resolvedAsDraft
+          ? await withResolvedPostedDocument(
+              documentData as Record<string, unknown>,
+              Number(documentData.DocEntry),
+            )
+          : (documentData as Record<string, unknown>);
+
       fetchUdfDefinitions(config.type, true);
       loadFromDocument(documentData, config.type);
+
+      void hydrateLineOnHand(useSalesDocument.getState().lines, (patch) => {
+        useSalesDocument.setState((s) => ({
+          lines: s.lines.map((line, idx) => patch.has(idx) ? { ...line, ...patch.get(idx) } : line),
+        }));
+      });
 
       // Pull batch/serial allocations from SAP (Service Layer GET omits them) so
       // re-opening a saved document shows the previously-selected batches/serials.
@@ -393,10 +455,33 @@ export function DocumentHeader() {
       setValue("DocEntry", documentData.DocEntry);
       setValue("DocNum", documentData.DocNum);
       setValue("DocumentReferences", documentData.DocumentReferences ?? []);
+      setValue("BranchRegNo", documentData.BranchRegNo ?? "");
       setValue("Comments", documentData.Comments);
       setComments(documentData.Comments || "");
       setValue("BPL_IDAssignedToInvoice", documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId);
       setValue("AuthorizationStatus", resolveDocAuthStatus(documentData));
+      setValue("U_WP_ApprEngine", (resolvedDocument as any).U_WP_ApprEngine || "");
+      setValue("U_WP_ApprStatus", resolveDocWpApprStatus(resolvedDocument, resolveDocAuthStatus(resolvedDocument)));
+
+      const cardCodeForWTax = String(resolvedDocument.CardCode || "");
+      if (cardCodeForWTax) {
+        getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
+          setBpWTaxInfo(full?.SubjectToWithholdingTax, (full?.BPWithholdingTaxCollection || []).map((row) => row.WTCode));
+          const savedRows = (resolvedDocument as any).WithholdingTaxDataCollection as
+            { WTCode: string; TaxableAmount: number; WTAmount: number }[] | undefined;
+          if (savedRows?.length) {
+            const codes = Array.from(new Set(savedRows.map((row) => row.WTCode)));
+            const definitions = await getWithholdingTaxCodes(codes);
+            const byCode = Object.fromEntries(definitions.map((definition) => [definition.WTCode, definition]));
+            useWithholdingTaxStore.getState().hydrateFromSaved(
+              savedRows,
+              byCode,
+              String(resolvedDocument.DocDate || "").split("T")[0],
+              useSalesDocument.getState().lines,
+            );
+          }
+        });
+      }
 
       if (config.type === DocumentType.ARInvoice) {
         setValue("FatherType", (documentData as any).FatherType || "");
@@ -407,8 +492,16 @@ export function DocumentHeader() {
       }
 
       if (resolvedAsDraft) {
-        useSalesDocument.getState().setLoadedDraftData(documentData);
+        useSalesDocument.getState().setLoadedDraftData(resolvedDocument);
       }
+
+      if (
+        (opts?.isDraft || resolvedAsDraft) &&
+        redirectIfWpGeneratedDraft(router, pathname, config.type, resolvedDocument)
+      ) {
+        return;
+      }
+      toast.success(`Document #${documentData.DocNum} loaded successfully.`);
     }
   } catch (error: any) {
     if (error.response?.status === 404) {
@@ -422,6 +515,24 @@ export function DocumentHeader() {
     setIsLoading(false);
   }
 };
+
+  useEffect(() => {
+    const handleDocumentNavigation = (event: Event) => {
+      const navigation = (event as CustomEvent<{
+        objectCode: number;
+        docNum: string;
+        handled: boolean;
+        onComplete: () => void;
+      }>).detail;
+      if (Number(navigation.objectCode) !== Number(config.type)) return;
+
+      navigation.handled = true;
+      void fetchDocument(navigation.docNum).finally(navigation.onComplete);
+    };
+
+    window.addEventListener("portal:document-navigation", handleDocumentNavigation);
+    return () => window.removeEventListener("portal:document-navigation", handleDocumentNavigation);
+  }, [config.type, fetchDocument]);
 
   const headerFetchRef = useHeaderFetchRef();
   if (headerFetchRef) headerFetchRef.current = fetchDocument;
@@ -473,7 +584,7 @@ export function DocumentHeader() {
                 onClick={() => {
                   setModalOpen(true);
                 }}
-                disabled={isHeaderDisabled || !isHeaderFieldEnabled("CardCode")}
+                disabled={isHeaderDisabled || isBpSelectionLocked || !isHeaderFieldEnabled("CardCode")}
               >
                 <Search className="h-5 w-5" />
               </Button>

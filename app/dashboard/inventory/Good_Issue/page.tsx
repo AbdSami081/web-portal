@@ -102,7 +102,13 @@ export default function InvTransferPage() {
         if (result?.IsDraft) {
           toast.success("Good Issue submitted for approval.");
         } else if (result?.DocEntry) {
-          toast.success(`Good Issue created! #${result.DocNum || result.DocEntry}`);
+          const createdDocNum =
+            result.DocNum ?? result.DocumentNumber ?? result.docNum;
+          toast.success(
+            createdDocNum
+              ? `Good Issue created! #${createdDocNum}`
+              : "Good Issue created!",
+          );
         }
       }
 

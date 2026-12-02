@@ -25,4 +25,6 @@ export type BusinessPartner = {
   BPAddresses?: Array<Record<string, unknown>>;
   Addresses?: Array<Record<string, unknown>>;
   ContactEmployees?: Array<Record<string, unknown>>;
+  SubjectToWithholdingTax?: string;
+  BPWithholdingTaxCollection?: { WTCode: string; BPCode: string }[];
 };

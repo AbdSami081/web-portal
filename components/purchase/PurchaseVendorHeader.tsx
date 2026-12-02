@@ -32,7 +32,6 @@ import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorD
 import { GenericModal } from "@/modals/GenericModal";
 import { ConfirmationModal } from "@/modals/ConfirmationModal";
 import { useDocumentRights } from "@/hooks/useDocumentRights";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import {
   Select,
   SelectContent,
@@ -47,15 +46,20 @@ import { usePurchaseDocConfig, useHeaderFetchRef } from "../purchase/PurchaseDoc
 import { toast } from "sonner";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { DocumentType } from "@/types/master/DocumentType";
+import { getDraftDocument, findDraftByNumber } from "@/api+/sap/draft/draftService";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useDocNavParams } from "@/lib/docNavParams";
+import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { useAuth } from "@/context/authContext";
 import { getAdminSettings } from "@/api+/sap/administration/administrationService";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
-import { resolveDocAuthStatus } from "@/lib/approval/approvalHeaderBadge";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
+import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/master-data/withholdingTax/withholdingTaxService";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -83,8 +87,6 @@ interface PurchaseVendorHeaderProps {
 const getResourceName = (type: number, pathname = "") => {
   const currentPath = pathname.toLowerCase();
 
-  // APDownPaymentRequest and PurchaseRequests share the same SAP object code
-  // (1470000113), so disambiguate by route path instead of by object code.
   if (currentPath.includes("apdownpaymentrequest")) return "PurchaseDownPayments";
   if (currentPath.includes("apdownpaymentinvoice")) return "PurchaseDownPayments";
   if (currentPath.includes("purchase/request")) return "PurchaseRequests";
@@ -113,25 +115,9 @@ const getResourceName = (type: number, pathname = "") => {
   }
 };
 
-// Field access catalog for this document's header — kept next to the
-// hasFieldAccess("...") calls below so the two never drift apart.
-// Consumed by lib/config/fieldManifest.ts to auto-sync @WP_FIELDS_CFG.
-export const PURCHASE_HEADER_FIELDS: FieldCatalogEntry[] = [
-  { key: "Requester", title: "Requester" },
-  { key: "CardCode", title: "Vendor Code" },
-  { key: "CardName", title: "Vendor Name" },
-  { key: "RequesterName", title: "Requester Name" },
-  { key: "BPL_IDAssignedToInvoice", title: "Branch" },
-  { key: "SendNotification", title: "Send Notification" },
-  { key: "RequesterEmail", title: "Requester Email" },
-  { key: "DocDate", title: "Posting Date" },
-  { key: "DocDueDate", title: "Due Date" },
-  { key: "TaxDate", title: "Tax Date" },
-  { key: "RequiredDate", title: "Required Date" },
-];
-
 export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const docNav = useDocNavParams();
   const {
     register,
@@ -153,6 +139,13 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const docNum = watch("DocNum");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  // AP Invoice/Credit Memo are locked to a Comments/Attachments-only update once posted
+  // (PostedDocumentUpdateDto on the backend - the Vendor can never actually be changed
+  // on an existing one of these), so disable the picker once the document is loaded.
+  const isBpSelectionLocked =
+    !!isLoadedDocument &&
+    ((config.type as number) === DocumentType.APInvoice ||
+      (config.type as number) === DocumentType.APCreditMemo);
 
   const { allowedActions } = useDocumentRights(config.type);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
@@ -196,8 +189,31 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   };
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
+
+  const watchedDocDate = watch("DocDate");
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const setBpWTaxInfo = useWithholdingTaxStore((s) => s.setBpInfo);
+  const clearWTaxRows = useWithholdingTaxStore((s) => s.clearRows);
+  const recalculateWTaxForPostingDateChange = useWithholdingTaxStore((s) => s.recalculateForPostingDateChange);
+  const wtaxRows = useWithholdingTaxStore((s) => s.rows);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    approvalSettingsLoaded &&
+    WithholdingTaxPHandle === "Y" &&
+    bpSubjectToWithholdingTax === "boYES";
+
+  useEffect(() => {
+    if (isWTaxUiEnabled && watchedDocDate && wtaxRows.length > 0) {
+      recalculateWTaxForPostingDateChange(watchedDocDate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedDocDate]);
 
   useEffect(() => {
     if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
@@ -231,8 +247,18 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     }
   }, [isPurchaseRequest]);
 
+  // Only default Requester/RequesterName to the current viewer when this is genuinely a
+  // brand-new, nothing-to-load request. "The field reads empty" alone isn't a safe signal -
+  // it's also true for the first render or two of an EXISTING document while fetchDocument's
+  // async load is still in flight (docEntry/docNav params not applied to the form yet), so
+  // without this guard, whoever happens to be viewing someone else's request/draft at that
+  // moment briefly - and in the approval flow, sometimes persistently - overwrites the real
+  // requester's identity with their own.
+  const isGenuinelyNewRequest =
+    !isLoadedDocument && !docNav.docEntry && !docNav.draftEntry && docNav.draft !== "1";
+
   useEffect(() => {
-    if (isPurchaseRequest && user) {
+    if (isPurchaseRequest && user && isGenuinelyNewRequest) {
       if (!watch("Requester")) {
         setValue("Requester", user.userName || user.empId || "");
       }
@@ -240,7 +266,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         setValue("RequesterName", user.fullName || user.userName || "");
       }
     }
-  }, [isPurchaseRequest, user, setValue, watch]);
+  }, [isPurchaseRequest, user, isGenuinelyNewRequest, setValue, watch]);
 
   const fetchDocumentsList = useCallback(
     async (isLoadMore = false, searchText?: string) => {
@@ -269,6 +295,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           DocumentStatus:
             d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
         }));
+        newDocs.sort((a: { DocNum?: number }, b: { DocNum?: number }) => Number(b.DocNum ?? 0) - Number(a.DocNum ?? 0));
 
         if (isLoadMore) {
           setDocumentsList((prev) => [...prev, ...newDocs]);
@@ -298,7 +325,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (docNum) setSearchValue(docNum.toString());
+    if (docNum && Number(docNum) > 0) setSearchValue(docNum.toString());
+    else setSearchValue("");
   }, [docNum]);
 
   useEffect(() => {
@@ -308,20 +336,34 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     }
   }, [requester, setValue, isPurchaseRequest]);
 
-  const navAutoLoadRef = useRef(false);
+  const lastAutoNavKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (navAutoLoadRef.current) return;
-    if (pathname.toLowerCase().includes("/purchase/draft")) return;
-    const isDraftNav = docNav.draft === "1" || !!docNav.draftEntry;
+    const draftEntryParam = (docNav.draftEntry ?? "").toString().trim();
     const docEntryParam = (docNav.docEntry ?? "").toString().trim();
-    if (isDraftNav || !docEntryParam || docEntryParam === "0") return;
-    navAutoLoadRef.current = true;
-    setSearchValue(docEntryParam);
-    fetchDocument(docEntryParam);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docNav.docEntry, docNav.draftEntry, docNav.draft]);
+    const isDraftNav = (docNav.draft ?? "") === "1" || pathname.toLowerCase().includes("/purchase/draft");
 
-  const fetchDocument = async (docNum: string) => {
+    if (isDraftNav && draftEntryParam && draftEntryParam !== "0") {
+      const navKey = `draft:${draftEntryParam}`;
+      if (lastAutoNavKeyRef.current === navKey) return;
+      lastAutoNavKeyRef.current = navKey;
+
+      setSearchValue(draftEntryParam);
+      fetchDocument(draftEntryParam, { isDraft: true });
+      return;
+    }
+
+    if (!docEntryParam || docEntryParam === "0") return;
+
+    const navKey = `doc:${docEntryParam}`;
+    if (lastAutoNavKeyRef.current === navKey) return;
+    lastAutoNavKeyRef.current = navKey;
+
+    setSearchValue(docEntryParam);
+    fetchDocument(docEntryParam, { byEntry: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docNav.docEntry, docNav.draftEntry, docNav.draft, pathname]);
+
+  const fetchDocument = async (docNum: string, opts?: { isDraft?: boolean; byEntry?: boolean }) => {
     let documentData;
     const docNumInt = parseInt(docNum);
 
@@ -334,35 +376,45 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
     try {
       const currentPath = pathname.toLowerCase();
+      const isDraftNavByEntry = opts?.isDraft === true;
+      const isDraftLookup = isDraftNavByEntry || currentPath.includes("/purchase/draft");
 
-      if (currentPath.includes("apdownpaymentrequest")) {
-        documentData = await getAPDownPaymentRequestDocument(docNumInt);
+      const byEntry = opts?.byEntry ?? false;
+      if (isDraftLookup) {
+        documentData = isDraftNavByEntry
+          ? await getDraftDocument(docNumInt)
+          : (await findDraftByNumber(docNumInt, config.type)) ?? (await getDraftDocument(docNumInt));
+      } else if (currentPath.includes("apdownpaymentrequest")) {
+        documentData = await getAPDownPaymentRequestDocument(docNumInt, byEntry);
       } else if (currentPath.includes("apdownpaymentinvoice")) {
-        documentData = await getAPDownPaymentInvoiceDocument(docNumInt);
+        documentData = await getAPDownPaymentInvoiceDocument(docNumInt, byEntry);
       } else if (currentPath.includes("purchase/request")) {
-        documentData = await getPurchaseRequestDocument(docNumInt);
+        documentData = await getPurchaseRequestDocument(docNumInt, byEntry);
       } else {
         switch (config.type) {
+          case DocumentType.PurchaseRequests:
+            documentData = await getPurchaseRequestDocument(docNumInt, byEntry);
+            break;
           case DocumentType.PurchaseOrder:
-            documentData = await getPurchaseOrderDocument(docNumInt);
+            documentData = await getPurchaseOrderDocument(docNumInt, byEntry);
             break;
           case DocumentType.GoodsReceiptPO:
-            documentData = await getPurchaseDeliveryDocument(docNumInt);
+            documentData = await getPurchaseDeliveryDocument(docNumInt, byEntry);
             break;
           case DocumentType.PurchaseQuotation:
-            documentData = await getPurchaseQuotationDocument(docNumInt);
+            documentData = await getPurchaseQuotationDocument(docNumInt, byEntry);
             break;
           case DocumentType.APInvoice: // covers APReserveInvoice too (same value=18)
-            documentData = await getAPInvoiceDocument(docNumInt);
+            documentData = await getAPInvoiceDocument(docNumInt, byEntry);
             break;
           case DocumentType.APCreditMemo:
-            documentData = await getAPCreditMemoDocument(docNumInt);
+            documentData = await getAPCreditMemoDocument(docNumInt, byEntry);
             break;
           case DocumentType.GoodsReturn:
-            documentData = await getGoodsReturnDocument(docNumInt);
+            documentData = await getGoodsReturnDocument(docNumInt, byEntry);
             break;
           case DocumentType.GoodsReturnRequest:
-            documentData = await getGoodsReturnRequestDocument(docNumInt);
+            documentData = await getGoodsReturnRequestDocument(docNumInt, byEntry);
             break;
           default:
             toast.error("Document type not supported.");
@@ -373,9 +425,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       if (documentData) {
         loadFromDocument(documentData, config.type);
 
-        // SAP Service Layer GET omits line SerialNumbers/BatchNumbers — pull the
-        // allocations from SAP so re-opening a saved document shows them.
-        if (Number(documentData.DocEntry) > 0) {
+        if (!isDraftLookup && Number(documentData.DocEntry) > 0) {
           void hydrateLineAllocations(
             config.type,
             Number(documentData.DocEntry),
@@ -391,72 +441,150 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           );
         }
 
-        usePurchaseDocument.getState().setLoadedDraftData(documentData);
-        setValue("DocDate", (documentData.DocDate || "").split("T")[0]);
-        setValue("DocDueDate", (documentData.DocDueDate || "").split("T")[0]);
-        setValue("TaxDate", (documentData.TaxDate || "").split("T")[0]);
+        // SAP's document GET never carries current warehouse stock on a line - re-run
+        // the same On Hand lookup the item picker does, so a reloaded document doesn't
+        // show "Qty In Whs" as blank/0 for every line.
+        void hydrateLineOnHand(usePurchaseDocument.getState().lines, (patch) => {
+          usePurchaseDocument.setState((s) => ({
+            lines: s.lines.map((line, idx) =>
+              patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+            ),
+          }));
+        });
+
+        const resolvedDocument = await withResolvedPostedDocument(
+          documentData as Record<string, unknown>,
+          Number(documentData.DocEntry)
+        );
+        if (isDraftLookup) {
+          usePurchaseDocument.getState().setLoadedDraftData(resolvedDocument);
+        } else {
+          usePurchaseDocument.getState().setLoadedDraftData(null);
+        }
+        setValue("DocDate", (resolvedDocument.DocDate as string || "").split("T")[0]);
+        setValue("DocDueDate", (resolvedDocument.DocDueDate as string || "").split("T")[0]);
+        setValue("TaxDate", (resolvedDocument.TaxDate as string || "").split("T")[0]);
         if (needsRequiredDate) {
-          const requiredDateValue = (documentData.RequriedDate || documentData.RequiredDate || "").split("T")[0];
+          const requiredDateValue = String(resolvedDocument.RequriedDate || resolvedDocument.RequiredDate || "").split("T")[0];
           setValue("RequiredDate", requiredDateValue);
           setRequiredDate(requiredDateValue);
         }
         setValue("Comments", documentData.Comments || "");
         setComments(documentData.Comments || "");
         if (config.type === DocumentType.PurchaseQuotation) {
-          setValue("ShipToCode", documentData.ShipToCode ?? "");
-          setValue("PayToCode", documentData.PayToCode ?? "");
-          setValue("ShipToAddress", documentData.Address2 ?? "");
-          setValue("BillToAddress", documentData.Address ?? "");
-          setValue("AddressExtension", documentData.AddressExtension ?? undefined);
-          setValue("TransportationCode", documentData.TransportationCode ?? "");
-          setValue("LanguageCode", documentData.LanguageCode ?? "");
-          setValue("CreateOnlineQuotation", sapYesNo(documentData.CreateOnlineQuotation));
-          setValue("Confirmed", sapYesNo(documentData.Confirmed));
-          setValue("SalesPersonCode", documentData.SalesPersonCode ?? -1);
-          setValue("JournalMemo", documentData.JournalMemo ?? "");
-          setValue("PaymentGroupCode", documentData.PaymentGroupCode ?? undefined);
-          setValue("PaymentMethod", documentData.PaymentMethod ?? "");
-          setValue("CentralBankIndicator", documentData.CentralBankIndicator ?? "");
-          setValue("ManualDueDate", documentData.ManualDueDate ?? documentData.DocDueDate ?? "");
-          setValue("ExtraMonth", documentData.ExtraMonth ?? 0);
-          setValue("ExtraDays", documentData.ExtraDays ?? 0);
-          setValue("PayDuMonth", documentData.PayDuMonth ?? "N");
-          setValue("CashDiscountDateOffset", documentData.CashDiscountDateOffset ?? "");
-          setValue("Project", documentData.Project ?? "");
-          setValue("QRCodeFrom", documentData.QRCodeFrom ?? "");
-          setValue("CancelDate", documentData.CancelDate ?? "");
-          setValue("Indicator", documentData.Indicator ?? "");
-          setValue("FederalTaxID", documentData.FederalTaxID ?? "");
-          setValue("NumAtCard", documentData.NumAtCard ?? "");
-          setValue("DocumentReferences", documentData.DocumentReferences ?? []);
+          setValue("ShipToCode", resolvedDocument.ShipToCode ?? "");
+          setValue("PayToCode", resolvedDocument.PayToCode ?? "");
+          setValue("ShipToAddress", resolvedDocument.Address2 ?? "");
+          setValue("BillToAddress", resolvedDocument.Address ?? "");
+          setValue("AddressExtension", resolvedDocument.AddressExtension ?? undefined);
+          setValue("TransportationCode", resolvedDocument.TransportationCode ?? "");
+          setValue("LanguageCode", resolvedDocument.LanguageCode ?? "");
+          setValue("CreateOnlineQuotation", sapYesNo(resolvedDocument.CreateOnlineQuotation));
+          setValue("Confirmed", sapYesNo(resolvedDocument.Confirmed));
+          setValue("SalesPersonCode", resolvedDocument.SalesPersonCode ?? -1);
+          setValue("JournalMemo", resolvedDocument.JournalMemo ?? "");
+          setValue("PaymentGroupCode", resolvedDocument.PaymentGroupCode ?? undefined);
+          setValue("PaymentMethod", resolvedDocument.PaymentMethod ?? "");
+          setValue("CentralBankIndicator", resolvedDocument.CentralBankIndicator ?? "");
+          setValue("ManualDueDate", resolvedDocument.ManualDueDate ?? resolvedDocument.DocDueDate ?? "");
+          setValue("ExtraMonth", resolvedDocument.ExtraMonth ?? 0);
+          setValue("ExtraDays", resolvedDocument.ExtraDays ?? 0);
+          setValue("PayDuMonth", resolvedDocument.PayDuMonth ?? "N");
+          setValue("CashDiscountDateOffset", resolvedDocument.CashDiscountDateOffset ?? "");
+          setValue("Project", resolvedDocument.Project ?? "");
+          setValue("QRCodeFrom", resolvedDocument.QRCodeFrom ?? "");
+          setValue("CancelDate", resolvedDocument.CancelDate ?? "");
+          setValue("Indicator", resolvedDocument.Indicator ?? "");
+          setValue("FederalTaxID", resolvedDocument.FederalTaxID ?? "");
+          setValue("NumAtCard", resolvedDocument.NumAtCard ?? "");
+          setValue("DocumentReferences", resolvedDocument.DocumentReferences ?? []);
         }
         setValue("DocStatus", documentData.DocumentStatus || documentData.DocStatus || "bost_Open");
         setValue("DocNum", documentData.DocNum);
         setValue("DocEntry", documentData.DocEntry);
         setValue("BPL_IDAssignedToInvoice", documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId);
-        setValue("AuthorizationStatus", resolveDocAuthStatus(documentData));
+        const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
+        setValue("AuthorizationStatus", resolvedAuth);
+        setValue("U_WP_ApprEngine", (resolvedDocument as any).U_WP_ApprEngine || "");
+        setValue("U_WP_ApprStatus", resolveDocWpApprStatus(resolvedDocument, resolvedAuth));
 
-        if (isPurchaseRequest) {
-          setValue("Requester", documentData.Requester || user?.userName || "");
-          setValue("RequesterName", documentData.RequesterName || user?.fullName || "");
-          setValue("RequesterEmail", documentData.RequesterEmail || "");
-          setValue("SendNotification", documentData.SendNotification || "tNO");
-        } else {
-          setValue("CardCode", documentData.CardCode || "");
-          setValue("CardName", documentData.CardName || "");
+        if (
+          redirectIfWpGeneratedDraft(router, pathname, config.type, resolvedDocument)
+        ) {
+          return;
         }
 
-        toast.success(`Document #${docNumInt} loaded successfully.`);
+        if (isPurchaseRequest) {
+          // Never fall back to the current viewer's identity here - this is loading an
+          // EXISTING document, so whatever it actually has (even blank) is the truth. Someone
+          // else approving/viewing Nadeem's request must never see their own name written
+          // over his.
+          setValue("Requester", (resolvedDocument.Requester as string) || "");
+          setValue("RequesterName", (resolvedDocument.RequesterName as string) || "");
+          setValue("RequesterEmail", (resolvedDocument.RequesterEmail as string) || "");
+          setValue("SendNotification", (resolvedDocument.SendNotification as string) || "tNO");
+        } else {
+          setValue("CardCode", (resolvedDocument.CardCode as string) || "");
+          setValue("CardName", (resolvedDocument.CardName as string) || "");
+
+          const cardCodeForWTax = String(resolvedDocument.CardCode || "");
+          if (cardCodeForWTax) {
+            getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
+              setBpWTaxInfo(
+                full?.SubjectToWithholdingTax,
+                (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+              );
+
+              const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
+                | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
+                | undefined;
+              if (savedWTax && savedWTax.length > 0) {
+                const codes = Array.from(new Set(savedWTax.map((r) => r.WTCode)));
+                const defs = await getWithholdingTaxCodes(codes);
+                const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
+                useWithholdingTaxStore.getState().hydrateFromSaved(
+                  savedWTax,
+                  defsByCode,
+                  String(resolvedDocument.DocDate || "").split("T")[0],
+                  usePurchaseDocument.getState().lines
+                );
+              }
+            });
+          }
+        }
+
+        const shownNumber = (resolvedDocument.DocNum as number) ?? docNumInt;
+        setSearchValue(String(shownNumber));
+        toast.success(`Document #${shownNumber} loaded successfully.`);
       } else {
         toast.error("Document not found.");
       }
     } catch (error) {
-      toast.error("Error fetching document.");
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      toast.error(status === 404 ? "Document not found." : "Error fetching document.");
       console.error(error);
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleDocumentNavigation = (event: Event) => {
+      const navigation = (event as CustomEvent<{
+        objectCode: number;
+        docNum: string;
+        handled: boolean;
+        onComplete: () => void;
+      }>).detail;
+      if (Number(navigation.objectCode) !== Number(config.type)) return;
+
+      navigation.handled = true;
+      void fetchDocument(navigation.docNum).finally(navigation.onComplete);
+    };
+
+    window.addEventListener("portal:document-navigation", handleDocumentNavigation);
+    return () => window.removeEventListener("portal:document-navigation", handleDocumentNavigation);
+  }, [config.type, fetchDocument]);
 
   const headerFetchRef = useHeaderFetchRef();
   if (headerFetchRef) headerFetchRef.current = fetchDocument;
@@ -480,6 +608,19 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       setValue("AddressExtension", undefined);
     }
     setModalOpen(false);
+
+    // Any existing WTax rows belonged to the previous vendor - clear them immediately.
+    // Don't pre-clear bpSubjectToWithholdingTax/allowed codes here though: that would
+    // hide the footer/menu for a moment even when the newly selected vendor also turns
+    // out to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite
+    // once the fetch resolves.
+    clearWTaxRows();
+    getBusinessPartnerFull(bp.CardCode).then((full) => {
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+      );
+    });
   };
 
   const handleManualSearch = () => {
@@ -541,7 +682,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
                     size="icon"
                     className="ml-2 h-8 w-8 cursor-pointer"
                     onClick={() => setModalOpen(true)}
-                    disabled={isHeaderDisabled}
+                    disabled={isHeaderDisabled || isBpSelectionLocked}
                   >
                     <Search className="h-5 w-5" />
                   </Button>
@@ -770,7 +911,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           open={docListModalOpen}
           onClose={() => setDocListModalOpen(false)}
           onSelect={(val) => {
-            fetchDocument(val.toString());
+            fetchDocument(val.toString(), { byEntry: false });
             setDocListModalOpen(false);
           }}
           data={documentsList}

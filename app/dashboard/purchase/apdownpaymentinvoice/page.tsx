@@ -9,6 +9,7 @@ import { PurchaseFooter } from "@/components/purchase/PurchaseFooter";
 import { PurchaseItems } from "@/components/purchase/PurchaseItems";
 import { PurchaseVendorHeader } from "@/components/purchase/PurchaseVendorHeader";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { applyDistributionFields } from "@/lib/sap/helpers/distributionHelper";
 import {
   APDownPaymentInoviceFormData,
   APDownPaymentInvoiceSchema,
@@ -17,6 +18,8 @@ import { usePurchaseDocument } from "@/stores/purchase/usePurchaseDocument";
 import { DocumentType } from "@/types/master/DocumentType";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 
 export default function APDownPaymentInvoicePage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
@@ -41,6 +44,16 @@ export default function APDownPaymentInvoicePage() {
       discountPercent,
       documentMode,
     } = usePurchaseDocument.getState();
+
+    const wtaxRows = useWithholdingTaxStore.getState().rows;
+    if (wtaxRows.length > 0) {
+      const maxBaseAmount = Math.max(...wtaxRows.map((r) => r.BaseAmount), 0);
+      const err = validateWithholdingTax(wtaxRows, maxBaseAmount);
+      if (err) {
+        toast.error(err);
+        return;
+      }
+    }
 
     const newAttachments = attachments.filter((att) => att.File);
     const existingAttachments = attachments.filter((att) => !att.File);
@@ -93,6 +106,8 @@ export default function APDownPaymentInvoicePage() {
                 VatGroup: line.TaxCode || "",
               }
             : { ...line };
+        lineData.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
+        applyDistributionFields(line, lineData);
 
         if (
           DocEntry &&
@@ -117,6 +132,11 @@ export default function APDownPaymentInvoicePage() {
         UserID: "1",
         FreeText: att.FreeText,
         CopyToTarget: att.CopyToTarget ? "tYES" : "tNO",
+      })),
+      WithholdingTaxDataCollection: wtaxRows.map((r) => ({
+        WTCode: r.WTCode,
+        TaxableAmount: r.TaxableAmount,
+        WTAmount: r.WTAmount,
       })),
     };
 

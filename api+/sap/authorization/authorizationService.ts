@@ -4,9 +4,11 @@ import { getCachedPermissions, setCachedPermissions } from "@/lib/api/permission
 
 export interface PortalUser {
   empId: string;
+  userCode?: string;
   firstName: string;
   lastName: string;
   fullName: string;
+  userId?: number;
 }
 
 export type OhemUser = PortalUser;
@@ -23,16 +25,11 @@ export interface UserAccessSavePayload {
 }
 
 export const getUsers = async (companyDB: string): Promise<PortalUser[]> => {
-  try {
-    const response = await cachedGet<{ success: boolean; data: PortalUser[] }>(
-      `api/Authorization/users`,
-      { params: { companyDB }, timeout: 10000 }
-    );
-    return response.data ?? [];
-  } catch (error) {
-    console.error("Failed to fetch users from SAP API:", error);
-    return [];
-  }
+  const response = await cachedGet<{ success: boolean; data: PortalUser[] }>(
+    `api/Authorization/users`,
+    { params: { companyDB }, timeout: 10000 }
+  );
+  return response.data ?? [];
 };
 
 export const getUserAccess = async (
@@ -80,15 +77,9 @@ export const getModules = async (companyDB: string): Promise<WebPortalConfigEntr
   return response.data ?? [];
 };
 
-export const DOCUMENT_SPECIAL_RIGHTS_ACTIONS = [
-  "Print",
-  "FMS",
-  "FieldInspector",
-  "RelationshipMap",
-  "CloseDocument",
-] as const;
-
-export type DocumentSpecialRightAction = (typeof DOCUMENT_SPECIAL_RIGHTS_ACTIONS)[number];
+export { DOCUMENT_SPECIAL_RIGHTS_ACTIONS, GLOBAL_RIGHTS_ACTIONS } from "@/lib/config/rightsConfig";
+export type DocumentSpecialRightAction = string;
+export type GlobalRightAction = string;
 
 export const getMyDocumentRights = async (menuId: string): Promise<string[]> => {
   try {

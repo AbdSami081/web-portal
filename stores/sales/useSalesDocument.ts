@@ -14,6 +14,7 @@ import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveSerialBatchFlags } from "@/lib/sap/helpers/serialBatchHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 interface SalesDocumentStore {
   docType: DocumentType;
@@ -82,6 +83,8 @@ interface SalesDocumentStore {
   addLine: (line: SalesDocumentLine) => void;
   addLines: (lines: SalesDocumentLine[]) => void;
   updateLine: (itemCode: string, updated: Partial<SalesDocumentLine>) => void;
+  updateLineByIndex: (index: number, updated: Partial<SalesDocumentLine>) => void;
+  copyFieldToLinesBelow: (fromIndex: number, field: keyof SalesDocumentLine, value: unknown) => void;
   setLineSerials: (
     itemCode: string,
     serials: { InternalSerialNumber: string }[],
@@ -91,6 +94,7 @@ interface SalesDocumentStore {
     batches: { BatchNumber: string; Quantity: number }[],
   ) => void;
   removeLine: (itemCode: string) => void;
+  removeLineByIndex: (index: number) => void;
 
   documentMode: "items" | "service";
   setDocumentMode: (mode: "items" | "service") => void;
@@ -206,9 +210,9 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     setTaxTotal: (tt) => set({ TaxTotal: parseSafe(tt) }),
 
     addLine: (line) => {
-      const existingLine = get().lines.find(
-        (l) => l.ItemCode === line.ItemCode,
-      );
+      const existingLine = line.ItemCode
+        ? get().lines.find((l) => l.ItemCode === line.ItemCode)
+        : undefined;
       if (existingLine) {
         get().updateLine(existingLine.ItemCode, {
           ...existingLine,
@@ -233,7 +237,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         lines.forEach((l, idx) => indexByItemCode.set(l.ItemCode, idx));
 
         for (const line of newLines) {
-          const existingIdx = indexByItemCode.get(line.ItemCode);
+          const existingIdx = line.ItemCode ? indexByItemCode.get(line.ItemCode) : undefined;
           if (existingIdx !== undefined) {
             const existing = lines[existingIdx];
             lines[existingIdx] = {
@@ -276,6 +280,35 @@ export const useSalesDocument = create<SalesDocumentStore>()(
       get().calculateTotals();
     },
 
+    updateLineByIndex: (index, updated) => {
+      set(
+        (s) => {
+          if (index < 0 || index >= s.lines.length) return s;
+          const lines = [...s.lines];
+          const updatedLine = { ...lines[index], ...updated };
+          if (get().documentMode === "items") {
+            const qty = parseSafe(updatedLine.Quantity);
+            const price = parseSafe(updatedLine.Price);
+            updatedLine.LineTotal = qty * price;
+          }
+          lines[index] = updatedLine;
+          return { lines };
+        },
+        false,
+        "updateLineByIndex",
+      );
+      get().calculateTotals();
+    },
+
+    copyFieldToLinesBelow: (fromIndex, field, value) => {
+      set((s) => ({
+        lines: s.lines.map((line, i) =>
+          i > fromIndex && line.IsClosed !== "tYES" ? { ...line, [field]: value } : line
+        ),
+      }));
+      get().calculateTotals();
+    },
+
     setLineSerials: (itemCode, serials) => {
       set(
         (s) => ({
@@ -312,6 +345,14 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         },
         false,
         "removeLine",
+      );
+      get().calculateTotals();
+    },
+    removeLineByIndex: (index) => {
+      set(
+        (s) => ({ lines: s.lines.filter((_, i) => i !== index) }),
+        false,
+        "removeLineByIndex",
       );
       get().calculateTotals();
     },
@@ -426,9 +467,14 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         discSum: calculatedDiscSum,
         DocTotal: parseSafe(finalDocTotal),
       });
+
+      if (useWithholdingTaxStore.getState().rows.length > 0) {
+        useWithholdingTaxStore.getState().recalculateForBaseAmount(processedLines);
+      }
     },
 
-    reset: () =>
+    reset: () => {
+      useWithholdingTaxStore.getState().reset();
       set({
         customer: null,
         lines: [],
@@ -458,7 +504,8 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         isCopying: false,
         loadedDraftData: null,
         documentMode: "items",
-      }),
+      });
+    },
 
     clearLines: () => {
       set(
@@ -475,6 +522,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
 
     loadFromDocument: (doc: any, type?: number, isCopy?: boolean) => {
       console.log("Loading document into store:", doc, "Type:", type, "IsCopy:", isCopy);
+      useWithholdingTaxStore.getState().reset();
       const rawLines = doc.DocumentLines || doc.lines || [];
       const uoms = useUoMStore.getState().uoms || [];
 
@@ -497,6 +545,18 @@ export const useSalesDocument = create<SalesDocumentStore>()(
           AccountCode: line.AccountCode || "",
           AccountName: line.AccountName || "",
           Description: line.Description || line.ItemDescription || "",
+          FreeText: line.FreeText || "",
+          Project: line.ProjectCode || line.Project || "",
+          CostingCode: line.CostingCode || "",
+          CostingCode2: line.CostingCode2 || "",
+          CostingCode3: line.CostingCode3 || "",
+          CostingCode4: line.CostingCode4 || "",
+          CostingCode5: line.CostingCode5 || "",
+          COGSCostingCode: line.COGSCostingCode || "",
+          COGSCostingCode2: line.COGSCostingCode2 || "",
+          COGSCostingCode3: line.COGSCostingCode3 || "",
+          COGSCostingCode4: line.COGSCostingCode4 || "",
+          COGSCostingCode5: line.COGSCostingCode5 || "",
 
           Quantity: qty,
           Price: price,

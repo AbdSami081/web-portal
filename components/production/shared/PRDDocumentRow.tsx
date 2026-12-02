@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
 import { GenericModal } from "@/modals/GenericModal";
 import { getwarehouses } from "@/api+/sap/master-data/warehouses";
 import { Warehouse } from "@/types/warehouse/warehouse";
@@ -29,10 +30,13 @@ import { LineUDFCells } from "@/components/shared/LineUDFCells";
 import { usePositiveField } from "@/lib/validation/usePositiveField";
 import { useLineFmsAuto } from "@/hooks/useFMS";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
+import { CopyDownField } from "@/components/shared/CopyDownField";
 
 export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
   const { watch } = useFormContext();
-  const { updateLine, removeLine, initialStatus, fieldAccess } = useIFPRDDocument();
+  const { updateLine, removeLine, initialStatus, fieldAccess, copyFieldToLinesBelow } = useIFPRDDocument();
   const { allBranches } = useBranchStore();
   const { multiBranchEnabled } = useApprovalSettings();
   const [draftLine, setDraftLine] = useState<PRDDocumentLine>(line);
@@ -43,6 +47,26 @@ export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
 
   const [warehouseModalOpen, setWarehouseModalOpen] = useState(false);
   const [uomDialogOpen, setUomDialogOpen] = useState(false);
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+
+  const loadProjects = async () => {
+    try {
+      setProjectsLoading(true);
+      const response = await getBusinessPartnerProjects();
+      setProjects(response);
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
+
+  const isProjectVisible =
+    fieldAccess.includes("Project") && getFieldSettings(config.type, "linesFieds", "Project").visible !== false;
+  const isProjectEnabled = getFieldSettings(config.type, "linesFieds", "Project").enable !== false;
 
   useEffect(() => {
     setDraftLine(line);
@@ -71,6 +95,9 @@ export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
 
   return (
     <>
+      <td className="w-[48px] text-center">
+        {index + 1}
+      </td>
       {config.itemColumns.actions && (
         <td className="w-[50px]">
           <Button
@@ -229,21 +256,22 @@ export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
 
       {config.itemColumns.uomCode && fieldAccess.includes("UoMCode") && (
         <td className="py-2 px-4 text-center text-gray-700">
-          <div className="flex items-center justify-center gap-1">
-            <span className="block truncate">{normalizeInventoryUom(line.UoMCode)}</span>
-            {!isManualUom(line.UoMCode) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 shrink-0"
-                onClick={() => setUomDialogOpen(true)}
-                disabled={initialStatus === "boposClosed"}
-              >
-                <Search className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
+          <CopyDownField
+            disabled={initialStatus === "boposClosed"}
+            onCopyDown={() => copyFieldToLinesBelow(index, "UoMCode", line.UoMCode)}
+          >
+            <div className="flex items-center justify-center gap-1">
+              <span className="block truncate">{normalizeInventoryUom(line.UoMCode)}</span>
+              {!isManualUom(line.UoMCode) && (
+                <FieldLookupButton
+                  hasValue={Boolean(line.UoMCode)}
+                  onSearch={() => setUomDialogOpen(true)}
+                  onClear={() => patchLine({ UoMCode: "", MeasureUnit: "" })}
+                  disabled={initialStatus === "boposClosed"}
+                />
+              )}
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -255,54 +283,92 @@ export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
 
       {config.itemColumns.warehouse && fieldAccess.includes("Warehouse") && (
         <td className="py-2 px-4 text-center text-gray-700">
-          <div className="flex w-full items-center gap-1">
-            <Input
-              className="h-7 min-w-0 flex-1 text-xs bg-gray-100 text-gray-500 cursor-not-allowed"
-              value={draftLine.Warehouse || ""}
-              disabled
-              readOnly
-            />
-            {multiBranchEnabled && draftLine.BPLid !== undefined && (
-              <span
-                className="h-7 shrink-0 flex items-center px-1.5 rounded bg-gray-100 text-gray-500 text-[10px]"
-                title="Branch (derived from warehouse)"
-              >
-                {resolveBranchName(draftLine.BPLid, allBranches)}
-              </span>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 cursor-pointer"
-              onClick={() => setWarehouseModalOpen(true)}
-              disabled={initialStatus === "boposClosed"}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-          </div>
+          <CopyDownField
+            disabled={initialStatus === "boposClosed"}
+            onCopyDown={() => copyFieldToLinesBelow(index, "Warehouse", draftLine.Warehouse)}
+          >
+            <div className="flex w-full items-center gap-1">
+              <Input
+                className="h-7 min-w-0 flex-1 text-xs bg-gray-100 text-gray-500 cursor-not-allowed"
+                value={draftLine.Warehouse || ""}
+                disabled
+                readOnly
+              />
+              {multiBranchEnabled && draftLine.BPLid !== undefined && (
+                <span
+                  className="h-7 shrink-0 flex items-center px-1.5 rounded bg-gray-100 text-gray-500 text-[10px]"
+                  title="Branch (derived from warehouse)"
+                >
+                  {resolveBranchName(draftLine.BPLid, allBranches)}
+                </span>
+              )}
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.Warehouse)}
+                variant="outline"
+                className="h-7 w-7 cursor-pointer"
+                onSearch={() => setWarehouseModalOpen(true)}
+                onClear={() => patchLine({ Warehouse: "", BPLid: undefined })}
+                disabled={initialStatus === "boposClosed"}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
       {config.itemColumns.issueMethod && fieldAccess.includes("ProductionOrderIssueType") && (
         <td className="py-2 px-4">
-          <Select
-            value={draftLine.ProductionOrderIssueType || "im_Manual"}
-            onValueChange={(val: "im_Manual" | "im_Backflush") => {
-              const updatedLine = { ...draftLine, ProductionOrderIssueType: val };
-              setDraftLine(updatedLine);
-              updateLine(index, updatedLine);
-            }}
+          <CopyDownField
             disabled={initialStatus === "boposClosed"}
+            onCopyDown={() =>
+              copyFieldToLinesBelow(index, "ProductionOrderIssueType", draftLine.ProductionOrderIssueType)
+            }
           >
-            <SelectTrigger className="h-7 w-full text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="im_Manual">Manual</SelectItem>
-              <SelectItem value="im_Backflush">Backflush</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={draftLine.ProductionOrderIssueType || "im_Manual"}
+              onValueChange={(val: "im_Manual" | "im_Backflush") => {
+                const updatedLine = { ...draftLine, ProductionOrderIssueType: val };
+                setDraftLine(updatedLine);
+                updateLine(index, updatedLine);
+              }}
+              disabled={initialStatus === "boposClosed"}
+            >
+              <SelectTrigger className="h-7 w-full text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="im_Manual">Manual</SelectItem>
+                <SelectItem value="im_Backflush">Backflush</SelectItem>
+              </SelectContent>
+            </Select>
+          </CopyDownField>
+        </td>
+      )}
+
+      {config.itemColumns.project && isProjectVisible && (
+        <td className="py-2 px-4">
+          <CopyDownField
+            disabled={initialStatus === "boposClosed" || !isProjectEnabled}
+            onCopyDown={() => copyFieldToLinesBelow(index, "Project", draftLine.Project)}
+          >
+            <div className="flex items-center gap-1">
+              <Input
+                className="h-7 w-full bg-gray-100 text-gray-500 cursor-not-allowed text-xs"
+                value={draftLine.Project || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.Project)}
+                className="h-7 w-7 shrink-0"
+                onSearch={() => {
+                  loadProjects();
+                  setProjectModalOpen(true);
+                }}
+                onClear={() => patchLine({ Project: "" })}
+                disabled={initialStatus === "boposClosed" || !isProjectEnabled}
+              />
+            </div>
+          </CopyDownField>
         </td>
       )}
 
@@ -343,6 +409,31 @@ export function IFPRDDocumentLineRow({ index, line, warehouses }: Props) {
         onSelect={(uom) => {
           patchLine({ UoMCode: uom.Code, MeasureUnit: uom.Name });
         }}
+        ugpEntry={line.UgpEntry}
+      />
+
+      <GenericModal
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        data={projects}
+        isLoading={projectsLoading}
+        onSelect={(value) => {
+          const selectedProject = projects.find(
+            (project: any) => project.Code === value || project.code === value
+          );
+          if (!selectedProject) return;
+
+          patchLine({
+            Project: selectedProject.Code || selectedProject.code || value,
+          });
+          setProjectModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "Project Code" },
+          { key: "Name", label: "Project Name" },
+        ]}
+        title="Select Project"
+        getSelectValue={(item: any) => item.Code || item.code}
       />
     </>
   );

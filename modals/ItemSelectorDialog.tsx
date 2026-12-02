@@ -18,7 +18,7 @@ import {
 
 import { Item } from "@/types/sales/Item.type";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { getItemsList } from "@/api+/sap/master-data/items";
+import { getItemsList, type ItemUsage } from "@/api+/sap/master-data/items";
 import { getResourcesList } from "@/api+/sap/master-data/resources";
 
 type SelectorType = "item" | "service";
@@ -33,6 +33,12 @@ interface Props {
   // service = Resources
   type?: SelectorType;
   showTypeToggle?: boolean;
+
+  // Restricts the item list to the OITM usage flag matching the document
+  // module this picker was opened from (SellItem for sales, PrchseItem for
+  // purchase, InvntItem for inventory/production), so e.g. a non-sales item
+  // never shows up in the Sales item picker.
+  itemUsage?: ItemUsage;
 }
 
 export function ItemSelectorDialog({
@@ -42,6 +48,7 @@ export function ItemSelectorDialog({
   multiple = true,
   type = "item",
   showTypeToggle = false,
+  itemUsage,
 }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [selectorType, setSelectorType] = useState<SelectorType>(type);
@@ -57,6 +64,7 @@ export function ItemSelectorDialog({
   const top = 20;
 
   const hasFetchedRef = useRef(false);
+  const selectedItemsRef = useRef<Map<string, Item>>(new Map());
 
   const normalizeResource = (resource: any): Item => ({
     ...resource,
@@ -145,7 +153,8 @@ export function ItemSelectorDialog({
       const res = await getItemsList(
         searchValue,
         skip,
-        top
+        top,
+        itemUsage
       );
 
       setItems((prev) =>
@@ -221,6 +230,7 @@ export function ItemSelectorDialog({
   const handleSelectorTypeChange = (value: SelectorType) => {
     setSelectorType(value);
     setSelectedCodes([]);
+    selectedItemsRef.current.clear();
     setSearch("");
     setItems([]);
     setPage(1);
@@ -230,12 +240,9 @@ export function ItemSelectorDialog({
   };
 
   const handleConfirm = () => {
-    const selectedItems =
-      items.filter((item) =>
-        selectedCodes.includes(
-          item.ItemCode
-        )
-      );
+    const selectedItems = selectedCodes
+      .map((code) => selectedItemsRef.current.get(code))
+      .filter((item): item is Item => Boolean(item));
 
     setSubmitting(true);
 
@@ -252,6 +259,7 @@ export function ItemSelectorDialog({
 
   const handleClose = () => {
     setSelectedCodes([]);
+    selectedItemsRef.current.clear();
     setSearch("");
     setItems([]);
     setPage(1);
@@ -279,6 +287,8 @@ export function ItemSelectorDialog({
       newSelectedCodes = [
         itemCode,
       ];
+      selectedItemsRef.current.clear();
+      selectedItemsRef.current.set(itemCode, items[idx]);
     }
 
     /**
@@ -298,16 +308,9 @@ export function ItemSelectorDialog({
         idx
       );
 
-      const rangeItems =
-        items
-          .slice(
-            start,
-            end + 1
-          )
-          .map(
-            (item) =>
-              item.ItemCode
-          );
+      const rangeSlice = items.slice(start, end + 1);
+      const rangeItems = rangeSlice.map((item) => item.ItemCode);
+      rangeSlice.forEach((item) => selectedItemsRef.current.set(item.ItemCode, item));
 
       newSelectedCodes =
         Array.from(
@@ -332,10 +335,12 @@ export function ItemSelectorDialog({
             (code) =>
               code !== itemCode
           );
+        selectedItemsRef.current.delete(itemCode);
       } else {
         newSelectedCodes.push(
           itemCode
         );
+        selectedItemsRef.current.set(itemCode, items[idx]);
       }
 
       setLastSelectedIndex(idx);

@@ -2,6 +2,9 @@ import { InventoryDocumentLine } from "@/types/inventory/inventory.type";
 import { InventoryTransferLine } from "@/api+/sap/inventory/inventoryService";
 import { withDefaultBPLId } from "./documentPayloadHelper";
 import { pickLineUdfs } from "./lineUdfHelper";
+import { sanitizeItemCode } from "./sanitizeItemCode";
+import { useUoMStore } from "@/stores/useUoMStore";
+import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
 
 interface BuildInventoryPayloadOptions {
   data: any;
@@ -49,9 +52,10 @@ function buildDocumentLines(
   toWarehouse?: string,
   isPatch: boolean = false
 ): InventoryTransferLine[] {
+  const uoms = useUoMStore.getState().uoms;
   return getValidLines(lines).map((line, index) => {
     const baseFields: Record<string, any> = {
-      ItemCode: line.ItemCode,
+      ItemCode: sanitizeItemCode(line.ItemCode),
       Quantity: Number(line.Quantity) || 0,
       WarehouseCode: line.WhsCode || toWarehouse || "",
       FromWarehouseCode: line.FromWhsCode || fromWarehouse || "",
@@ -63,8 +67,10 @@ function buildDocumentLines(
 
     if (line.UoMCode && String(line.UoMCode).trim() !== "") {
       baseFields.UoMCode = line.UoMCode;
+      baseFields.UoMEntry = resolveUoMEntryByCode(line.UoMCode, uoms);
     }
 
+    if (line.Project) baseFields.ProjectCode = line.Project;
 
     if (isPatch) {
       // Existing lines carry their SAP LineNum - the backend sends
@@ -168,9 +174,10 @@ function buildGoodIssueLines(
   lines: InventoryDocumentLine[],
   isPatch: boolean = false
 ): InventoryTransferLine[] {
+  const uoms = useUoMStore.getState().uoms;
   return getValidLines(lines).map((line, index) => {
     const baseFields: Record<string, any> = {
-      ItemCode: line.ItemCode,
+      ItemCode: sanitizeItemCode(line.ItemCode),
       Quantity: Number(line.Quantity) || 0,
       // Good Issue uses a single line-level warehouse only (no From/To).
       WarehouseCode: line.WhsCode || "",
@@ -182,8 +189,10 @@ function buildGoodIssueLines(
 
     if (line.UoMCode && String(line.UoMCode).trim() !== "") {
       baseFields.UoMCode = line.UoMCode;
+      baseFields.UoMEntry = resolveUoMEntryByCode(line.UoMCode, uoms);
     }
 
+    if (line.Project) baseFields.ProjectCode = line.Project;
 
     if (isPatch) {
       if (line.LineNum !== undefined && line.LineNum !== null && Number(line.LineNum) >= 0) {
@@ -210,6 +219,9 @@ export function buildGoodIssuePayload({
 }: BuildGoodIssuePayloadOptions) {
   return withDefaultBPLId({
     ...pickLineUdfs(data),
+    ...(data.PriceList !== undefined &&
+      data.PriceList !== null &&
+      data.PriceList !== "" && { PriceList: Number(data.PriceList) }),
     Comments: data.Comments || "",
     JournalMemo: data.JournalMemo || "",
     DocumentLines: buildGoodIssueLines(lines, false),
@@ -223,6 +235,30 @@ export function buildGoodIssuePatchPayload({
   // movement on Add, so line Quantity is locked post-add. Omit DocumentLines entirely.
   return {
     ...pickLineUdfs(data),
+    ...(data.PriceList !== undefined &&
+      data.PriceList !== null &&
+      data.PriceList !== "" && { PriceList: Number(data.PriceList) }),
+    Comments: data.Comments || "",
+    JournalMemo: data.JournalMemo || "",
+  };
+}
+
+export function buildGoodReceiptPayload({
+  data,
+  lines,
+}: BuildGoodIssuePayloadOptions) {
+  return buildGoodIssuePayload({ data, lines });
+}
+
+export function buildGoodReceiptPatchPayload({
+  data,
+}: BuildGoodIssuePayloadOptions) {
+  // Posted Goods Receipts already move stock; leave their item collection unchanged.
+  return {
+    ...pickLineUdfs(data),
+    ...(data.PriceList !== undefined &&
+      data.PriceList !== null &&
+      data.PriceList !== "" && { PriceList: Number(data.PriceList) }),
     Comments: data.Comments || "",
     JournalMemo: data.JournalMemo || "",
   };

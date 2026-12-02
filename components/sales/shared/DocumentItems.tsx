@@ -30,7 +30,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { BulkResultModal, type BulkResultRow } from "@/components/shared/BulkResultModal";
@@ -43,12 +42,16 @@ import { SerialNumberSelectionDialog } from "@/modals/SerialNumberSelectionDialo
 import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog";
 import { ResizableTable } from "@/components/Custom/ResizableTable";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
-import { resolveUoMFromCandidates } from "@/utils/inventoryUom";
+import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
 import { isPostedSalesDocType } from "@/lib/sap/helpers/postedDocumentHelper";
 import { hasInvalidPrice } from "@/lib/sap/helpers/priceValidationHelper";
 import { resolveBranchForWarehouse } from "@/lib/sap/helpers/branchHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
+import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import {
   getBusinessPartnerProjects,
   getBillToOptions,
@@ -484,7 +487,7 @@ const setDocumentMode = useSalesDocument(
   }
 
   items.forEach((item: Item) => {
-    const price = getCustomerPrice(item.Prices || []);
+    const price = getCustomerPrice(item.Prices || [], customer?.PriceListNum);
 
     const targetTaxCode =
       item.VatGourpSa ||
@@ -512,8 +515,20 @@ const setDocumentMode = useSalesDocument(
       ? whRecord.Qty ?? whRecord.qty ?? 0
       : 0;
 
-   const uomVal = resolveUoMFromCandidates(uoms, item.UoM, item.InventoryUOM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "";
-
+   const uomVal = resolveUoMPreferModuleName(item.SalUnitMsr, uoms, item.UoM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "";
+console.log("UOM DEBUG", {
+  ItemCode: item.ItemCode,
+  SalUnitMsr: item.SalUnitMsr,
+  UoM: item.UoM,
+  UoMCode: item.UoMCode,
+  SUoMEntry: item.SUoMEntry,
+  UoMGroupEntry: item.UoMGroupEntry,
+  UgpEntry: item.UgpEntry,
+  UnitsOfMeasurment: item.UnitsOfMeasurment,
+  uomsLoaded: uoms.length,
+  uomsSample: uoms.slice(0, 3),
+  RESULT_uomVal: uomVal,
+});
     addLine({
       ItemCode: item.ItemCode,
       ItemName:
@@ -536,10 +551,11 @@ const setDocumentMode = useSalesDocument(
       ),
 
       UoMCode: uomVal,
+      UgpEntry: item.UgpEntry,
 
       MeasureUnit:
-        item.MeasureUnit ||
         getUoMName(uomVal) ||
+        item.MeasureUnit ||
         "",
 
       ManSerNum: item.ManSerNum,
@@ -602,7 +618,7 @@ const setDocumentMode = useSalesDocument(
         continue;
       }
 
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || []);
+      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], customer?.PriceListNum);
       const targetTaxCode = item.VatGourpSa || item.VatGroupSa || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
@@ -612,7 +628,7 @@ const setDocumentMode = useSalesDocument(
         (w: any) => (w.WarehouseCode || w.warehouseCode) === defaultWhsLine
       );
       const initialOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
-      const uomVal = resolveUoMFromCandidates(uoms, item.UoM, item.InventoryUOM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "";
+      const uomVal = resolveUoMPreferModuleName(item.SalUnitMsr, uoms, item.UoM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "";
 
       newLines.push({
         ItemCode: item.ItemCode,
@@ -626,7 +642,9 @@ const setDocumentMode = useSalesDocument(
         WarehouseCode: defaultWhsLine,
         BPLid: resolveBranchForWarehouse(defaultWhsLine, warehouses),
         UoMCode: uomVal,
-        MeasureUnit: item.MeasureUnit || getUoMName(uomVal) || "",
+        UgpEntry: item.UgpEntry,
+        // Same Sales-UoM-vs-Inventory-UoM mismatch as handleOnSelectItems above.
+        MeasureUnit: getUoMName(uomVal) || item.MeasureUnit || "",
         ManSerNum: item.ManSerNum,
         ManBtchNum: item.ManBtchNum,
         QtyInWhs: qtyInWhs,
@@ -695,8 +713,21 @@ const setDocumentMode = useSalesDocument(
     (selectedShipToOption ? getShipToOptionKey(selectedShipToOption) : "");
   const billToCodeVisible = isTabFieldVisible("PayToCode");
   const billToAddressVisible = isTabFieldVisible("BillToAddress");
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const isWTaxUiEnabled =
+    (approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES") ||
+    wtaxRowCount > 0;
+  const activeDimensions = useActiveDimensions();
+  const dimensionLabels = useDimensionLabels();
   const columns = [
+    {
+      key: "serial",
+      title: "S#",
+      width: 48,
+    },
+
     {
       key: "actions",
       title: "Actions",
@@ -727,7 +758,7 @@ const setDocumentMode = useSalesDocument(
     },
     {
       key: "Price",
-      title: "Price",
+      title: "Unit Price",
       width: 120,
     },
 
@@ -780,6 +811,18 @@ const setDocumentMode = useSalesDocument(
     },
 
     {
+      key: "FreeText",
+      title: "Free Text",
+      width: 220,
+    },
+
+    {
+      key: "Project",
+      title: "Project",
+      width: 140,
+    },
+
+    {
       key: "Freight1Type",
       title: "Freight 1 Type",
       width: 180,
@@ -814,13 +857,24 @@ const setDocumentMode = useSalesDocument(
       title: "Freight 3 (LC)",
       width: 180,
     },
+    ...activeDimensions.flatMap((n) => [
+      { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
+      { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
+    ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
-    if (col.key === "actions") return true;
+    if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     if (col.key === "BPLid" && !multiBranchEnabled) return false;
-    return fieldAccess.includes(col.key);
+    return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
 
   const serviceColumns = [
+    {
+      key: "serial",
+      title: "S#",
+      width: 48,
+    },
     {
       key: "actions",
       title: "Actions",
@@ -864,6 +918,12 @@ const setDocumentMode = useSalesDocument(
       width: 180,
     },
 
+    {
+      key: "Project",
+      title: "Project",
+      width: 140,
+    },
+
   {
       key: "Freight1Type",
       title: "Freight 1 Type",
@@ -898,9 +958,15 @@ const setDocumentMode = useSalesDocument(
       key: "Freight3LCAmount",
       title: "Freight 3 (LC)",
       width: 180,
-    }
+    },
+    ...activeDimensions.flatMap((n) => [
+      { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
+      { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
+    ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
-  if (col.key === "actions") return true;
+  if (col.key === "serial" || col.key === "actions") return true;
+  if (col.key === "WTLiable") return isWTaxUiEnabled;
 
   return (
     fieldAccess.includes(col.key) &&
@@ -1936,6 +2002,7 @@ const setDocumentMode = useSalesDocument(
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSelectItems={handleOnSelectItems}
+        itemUsage="sales"
         type={documentMode === "service" ? "service" : "item"}
 
       />

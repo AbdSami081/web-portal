@@ -3,6 +3,19 @@ import { QuotationFormData } from "@/lib/schemas/quotationSchema";
 import { DocumentType } from "@/types/master/DocumentType";
 import { pickLineUdfs } from "./lineUdfHelper";
 import { resolveBranchId } from "./documentPayloadHelper";
+import { applyDistributionFields } from "./distributionHelper";
+import { sanitizeItemCode } from "./sanitizeItemCode";
+import { useUoMStore } from "@/stores/useUoMStore";
+import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+
+function mapWTaxRowsForPayload() {
+  return useWithholdingTaxStore.getState().rows.map((row) => ({
+    WTCode: row.WTCode,
+    TaxableAmount: row.TaxableAmount,
+    WTAmount: row.WTAmount,
+  }));
+}
 
 interface BuildSalesPayloadOptions {
   data: QuotationFormData;
@@ -179,6 +192,7 @@ function buildLineBaseFields(
   line: SalesDocumentLine,
   documentMode: "items" | "service" | undefined,
 ): Record<string, unknown> {
+  const uoms = useUoMStore.getState().uoms;
   if (documentMode === "service") {
     return {
       AccountCode: line.AccountCode || "",
@@ -191,15 +205,20 @@ function buildLineBaseFields(
     };
   }
 
-  return {
-    ItemCode: line.ItemCode || "",
+  const fields: Record<string, unknown> = {
+    ItemCode: sanitizeItemCode(line.ItemCode),
     Quantity: Number(line.Quantity) || 0,
     UnitPrice: Number(line.Price) || 0,
     DiscountPercent: Number(line.DiscountPercent) || 0,
     VatGroup: line.TaxCode || "",
     WarehouseCode: line.WarehouseCode || "",
     UoMCode: line.UoMCode || "",
+    UoMEntry: resolveUoMEntryByCode(line.UoMCode, uoms),
   };
+  if (line.FreeText) fields.FreeText = line.FreeText;
+  if (line.Project) fields.ProjectCode = line.Project;
+  applyDistributionFields(line, fields);
+  return fields;
 }
 
 export function buildSalesDocumentPayload({
@@ -286,6 +305,9 @@ export function buildSalesDocumentPayload({
         FatherType: data.FatherType,
         FatherCard: data.FatherCard || "",
       }),
+    ...(mapWTaxRowsForPayload().length > 0 && {
+      WithholdingTaxDataCollection: mapWTaxRowsForPayload(),
+    }),
   };
 
   const finalPayload = applyDocumentDueDate(payload, data.DocDueDate);
@@ -374,6 +396,14 @@ export function buildSalesDocumentPatchPayload({
         FatherType: data.FatherType,
         FatherCard: data.FatherCard || "",
       }),
+    // Only AR Down Payment's update path carries WithholdingTaxDataCollection on the
+    // backend (SalesUpdateDto) - AR Invoice/Credit Memo updates are locked to a narrow
+    // comments/attachments-only DTO once posted, so the WTax table stays view-only there
+    // (see PostedDocumentUpdateDto). Always resend the full array (even empty) here since
+    // Service Layer replaces rather than merges this collection.
+    ...(downPaymentType && {
+      WithholdingTaxDataCollection: mapWTaxRowsForPayload(),
+    }),
   };
 
   const finalPayload = applyDocumentDueDate(payload, data.DocDueDate);

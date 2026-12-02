@@ -119,7 +119,9 @@ export interface PurchaseDocumentLine {
   WarehouseCode?: string;
   BPLid?: number;
   RequiredDate?: string;
+  LineVendor?: string;
   UoMCode?: string;
+  UgpEntry?: number;
   TaxCode?: string;
   TaxType?: string;
   TaxRate?: number;
@@ -144,6 +146,11 @@ export interface PurchaseDocumentLine {
   CostingCode3?: string;
   CostingCode4?: string;
   CostingCode5?: string;
+  COGSCostingCode?: string;
+  COGSCostingCode2?: string;
+  COGSCostingCode3?: string;
+  COGSCostingCode4?: string;
+  COGSCostingCode5?: string;
 
   ProjectCode?: string;
   TaxOnly?: boolean;
@@ -152,9 +159,6 @@ export interface PurchaseDocumentLine {
   TotalDoc?: number;
   PackageQuantity?: number;
   CountryOrg?: string;
-  CogsOcrCo2?: string;
-  CogsOcrCo3?: string;
-  CogsOcrCo4?: string;
   BlanketAgreementNo?: string;
   LinePoPrss?: boolean;
   U_LastPrice?: number;
@@ -194,6 +198,7 @@ export interface PurchaseDocumentLine {
   BaseType?: number;
   BaseEntry?: number;
   BaseLine?: number;
+  WTLiable?: boolean;
 }
 
 export interface PurchaseRequest extends BasePurchaseDocument {}

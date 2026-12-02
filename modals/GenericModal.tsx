@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpDown, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -35,6 +35,7 @@ interface GenericModalProps<T> {
   searchValue?: string;
   onRowClick?: (item: T) => void;
   contentClassName?: string;
+  onRetry?: () => void;
 }
 
 type SortDirection = "asc" | "desc" | null;
@@ -55,21 +56,32 @@ export function GenericModal<T>({
   searchValue,
   onRowClick,
   contentClassName,
+  onRetry,
 }: GenericModalProps<T>) {
   const [localSearch, setLocalSearch] = useState("");
   const isServerSearch = typeof onSearch === "function";
   const search = isServerSearch ? (searchValue ?? "") : localSearch;
+  const [selected, setSelected] = useState<T | null>(null);
+  const [selectedItems, setSelectedItems] = useState<T[]>([]);
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+
   const handleSearchChange = (value: string) => {
+    setSelected(null);
+    setSelectedItems([]);
     if (isServerSearch) {
       onSearch!(value);
     } else {
       setLocalSearch(value);
     }
   };
-  const [selected, setSelected] = useState<T | null>(null);
-  const [selectedItems, setSelectedItems] = useState<T[]>([]);
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setSelected(null);
+      setSelectedItems([]);
+    }
+  }, [open]);
 
   const handleSort = (key: string) => {
     if (sortKey === key) {
@@ -226,7 +238,20 @@ export function GenericModal<T>({
                   ) : filteredData.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={skeletonColSpan} className="h-40 text-center text-sm text-zinc-400">
-                        No records found.
+                        <div className="flex flex-col items-center gap-2">
+                          <span>No records found.</span>
+                          {onRetry && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={onRetry}
+                              disabled={isLoading}
+                            >
+                              {isLoading ? "Retrying..." : "Retry"}
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (

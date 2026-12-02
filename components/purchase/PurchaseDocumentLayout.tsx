@@ -37,6 +37,8 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { getDocumentsList } from "@/api+/sap/common/documentService";
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 import {
   Tooltip,
@@ -58,7 +60,7 @@ import { HeaderActionPortal } from "@/components/header-portal";
 import { HeaderModalAction } from "@/components/header-modal-action";
 import { KeyboardShortcutsContent } from "@/components/keyboard-shortcuts-content";
 import HeaderActions from "@/components/Custom/HeaderAction";
-import { useDocumentRights } from "@/hooks/useDocumentRights";
+import { useDocumentRights, useGlobalRights } from "@/hooks/useDocumentRights";
 
 import { usePurchaseDocument } from "@/stores/purchase/usePurchaseDocument";
 import { useShallow } from "zustand/react/shallow";
@@ -84,7 +86,6 @@ import {
   getPurchaseOrderDocument,
   getPurchaseQuotationByBP,
   getPurchaseQuotationDocument,
-  getPurchaseRequestsByBP,
   getPurchaseInvoiceByBP,
   getAPInvoiceDocument,
   getGoodsReturnRequestByBP,
@@ -100,16 +101,23 @@ import { SerialNumberSelectionDialog } from "@/modals/SerialNumberSelectionDialo
 import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog";
 import { CreateSerialDialog } from "@/modals/CreateSerialDialog";
 import { CreateBatchDialog } from "@/modals/CreateBatchDialog";
-import { getCurrentUserApprovalTemplates, getApprovalDocumentType, submitApprovalRequest, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
+import { planDocumentApproval, submitApprovalRequest, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
+import { isCustomApprovalEngineResult } from "@/lib/approval/postSubmitApproval";
 import { APPROVED_DOC_EDIT_BLOCKED_MSG, REJECTED_DOC_EDIT_BLOCKED_MSG } from "@/lib/approval/approvalCondition";
 import { runReopenApproval } from "@/lib/approval/reopenApproval";
-import { resolveApprovalHeaderBadges, mapAuthorizationStatus, isAuthorizationWithout } from "@/lib/approval/approvalHeaderBadge";
+import { resolveApprovalHeaderBadges, mapAuthorizationStatus, isAuthorizationWithout, resolveLiveApprovalStatus, approvalFlagsFromStatus, resolveWorkflowHeaderBadges, isWpGeneratedStatus } from "@/lib/approval/approvalHeaderBadge";
+import { finishDraftSubmitNavigation, isDraftModulePath } from "@/lib/draftNavigation";
+import { WpDraftApprovalActions } from "@/components/approval/WpDraftApprovalActions";
 import { useUserHasApprovalTemplate } from "@/hooks/useApprovalDocuments";
 import { ApprovalTemplate } from "@/types/template.type";
 import { RequestDocumentGenerationModal } from "@/modals/RequestDocumentGenerationModal";
 import { useAuth } from "@/context/authContext";
-import { getAllFields } from "@/api+/sap/administration/administrationService";
-import { resolveFieldAuthDocType, findMenuItemByPath, isRouteAllowed } from "@/lib/menu-data";
+import { useDocumentFieldAccess } from "@/hooks/useDocumentFieldAccess";
+import { isRouteAllowed } from "@/lib/menu-data";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { WithholdingTaxMenu } from "@/components/shared/withholdingTax/WithholdingTaxMenu";
+import { WithholdingTaxTableModal } from "@/components/shared/withholdingTax/WithholdingTaxTableModal";
 
 const COPY_TO_RESERVE_INVOICE_VALUE = "reserve-invoice";
 const COPY_TO_AP_DOWNPAYMENT_REQUEST_VALUE = "apdownpaymentrequest";
@@ -148,28 +156,8 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const docNav = React.useMemo(() => resolveDocNavParams(searchParams, pathname), [searchParams, pathname]);
+  const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = React.useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
-  const statusStr = (docNav.approvalStatus || "").trim().toLowerCase();
-  const isApprovedDraft = statusStr === "arsapproved" || statusStr === "ardapproved" || statusStr === "approved";
-  const isRejectedApproval =
-    statusStr === "arsrejected" ||
-    statusStr === "ardrejected" ||
-    statusStr === "arsnotapproved" ||
-    statusStr === "ardnotapproved" ||
-    statusStr === "rejected" ||
-    statusStr === "notapproved" ||
-    statusStr === "arscancelled" ||
-    statusStr === "arscanceled" ||
-    statusStr === "ardcancelled" ||
-    statusStr === "ardcanceled" ||
-    statusStr === "arscomplete";
-  const isPendingApproval =
-    (statusStr === "arspending" ||
-      statusStr === "ardpending" ||
-      statusStr === "pending" ||
-      (!statusStr && !!docNav.approvalRequestCode && !!docNav.draftEntry)) &&
-    !!docNav.draftEntry;
 
   const [approvalTemplates, setApprovalTemplates] = useState<ApprovalTemplate[]>([]);
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
@@ -202,16 +190,34 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   );
 
   const authStatus = watch("AuthorizationStatus" as any);
+  const wpApprStatus = watch("U_WP_ApprStatus" as any);
   const authWithout = isAuthorizationWithout(authStatus);
   const authBadge = mapAuthorizationStatus(authStatus);
+  const liveApproval = approvalFlagsFromStatus(
+    resolveLiveApprovalStatus(docNav.approvalStatus, authStatus),
+    !!docNav.draftEntry,
+    !!docNav.approvalRequestCode
+  );
+  const wpGenerated = isWpGeneratedStatus(authStatus, wpApprStatus);
+  const isApprovedDraft = !wpGenerated && liveApproval.isApprovedDraft;
+  const isRejectedApproval = liveApproval.isRejectedApproval;
+  const isPendingApproval = liveApproval.isPendingApproval;
   const hasNavApproval = !!docNav.approvalStatus || !!docNav.approvalRequestCode;
   const approvalApplies = useUserHasApprovalTemplate(docType, pathname);
   const documentLoaded = Number(DocEntry) > 0 || !!loadedDraftData;
-  const isPostedLoaded = Number(DocEntry) > 0 && !docNav.draftEntry;
-  const draftBadgeVisible =
-    !authWithout && !isPostedLoaded &&
-    (approvalApplies || hasNavApproval || headerBadges.showDraft || !!loadedDraftData);
-  const statusBadge = authWithout || !documentLoaded ? null : (authBadge ?? headerBadges.status);
+  const isPostedLoaded = Number(DocEntry) > 0 && !loadedDraftData && !docNav.draftEntry;
+  const { draftBadgeVisible, statusBadge } = resolveWorkflowHeaderBadges({
+    authWithout,
+    documentLoaded,
+    authBadge,
+    headerBadges,
+    wpApprStatus,
+    authorizationStatus: authStatus,
+    approvalApplies,
+    hasNavApproval,
+    loadedDraftData,
+    isPostedLoaded,
+  });
 
   const docStatus = watch("DocStatus" as any);
   const docEntry = watch("DocEntry" as any);
@@ -225,6 +231,8 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   const [copyFromOpen, setCopyFromOpen] = useState(false);
   const [copyFromType, setCopyFromType] = useState<DocumentType | null>(null);
   const [copyFromData, setCopyFromData] = useState<any[]>([]);
+  const [copyFromHasMore, setCopyFromHasMore] = useState(false);
+  const [copyFromSkip, setCopyFromSkip] = useState(0);
   const [isLoadingCopyFrom, setIsLoadingCopyFrom] = useState(false);
   const [selectedCopyFrom, setSelectedCopyFrom] = useState<string>("");
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
@@ -289,7 +297,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   ) => {
     const mode = submitModeRef.current;
     submitModeRef.current = "default";
-    if (mode === "view") {
+    if (mode === "view" && !isDraftModulePath(pathname)) {
       const wasEditMode = Number((data as any).DocEntry) > 0;
       const docNumForView = wasEditMode
         ? (data as any).DocNum
@@ -302,6 +310,9 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
           console.error("Submit & View: failed to reload document, falling back to reset", err);
         }
       }
+    }
+    if (finishDraftSubmitNavigation(pathname, router, docType, result, ResetForm)) {
+      return;
     }
     finishAndReset();
   };
@@ -337,18 +348,28 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     }
   }, [defaultValues, isCopying, isDirty, lineReset, reset, setIsCopying]);
 
-  const fetchCopyFromData = async (type: DocumentType) => {
+  const COPY_FROM_PAGE_SIZE = 20;
+
+  const fetchCopyFromData = async (type: DocumentType, isLoadMore = false) => {
     if (!requester?.CardCode) return;
+    const nextSkip = isLoadMore ? copyFromSkip + COPY_FROM_PAGE_SIZE : 0;
     setIsLoadingCopyFrom(true);
     try {
       let data: any[] | null = [];
+      let hasMore = false;
       if (type === DocumentType.PurchaseQuotation) {
         data = await getPurchaseQuotationByBP(requester.CardCode);
       } else if (type === DocumentType.PurchaseOrder) {
         data = await getPurchaseOrderByBP(requester.CardCode);
       } 
       else if (type === DocumentType.PurchaseRequests) {
-        data = await getPurchaseRequestsByBP(requester.CardCode);
+        const rawData = await getDocumentsList("PurchaseRequests", nextSkip, COPY_FROM_PAGE_SIZE, undefined, true);
+        data = (rawData || []).map((item: any) => ({
+          ...item,
+          RefDate: item.DocDate,
+          DueDate: item.DocDueDate,
+        }));
+        hasMore = Boolean((rawData as { hasMore?: boolean } | null)?.hasMore) || (data?.length ?? 0) === COPY_FROM_PAGE_SIZE;
       }
       else if (type === DocumentType.GoodsReceiptPO) {
         data = await getPurchaseDeliveryByBP(requester.CardCode);
@@ -359,7 +380,13 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
       else if (type === DocumentType.GoodsReturnRequest) {
         data = await getGoodsReturnRequestByBP(requester.CardCode);
       }
-      setCopyFromData(data || []);
+      if (isLoadMore && type === DocumentType.PurchaseRequests) {
+        setCopyFromData((prev) => [...prev, ...(data || [])]);
+      } else {
+        setCopyFromData(data || []);
+      }
+      setCopyFromSkip(nextSkip);
+      setCopyFromHasMore(hasMore);
       setCopyFromOpen(true);
     } catch (err) {
       toast.error("Failed to fetch documents");
@@ -377,6 +404,11 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     if (docEntry === "0" || !isEditMode) return "Submit";
     if (isEditMode && docStatus === "bost_Open") return "Update";
     return "";
+  };
+
+  const getSubmitAndViewButtonText = () => {
+    if (isApprovalDraftContext) return "Create & View";
+    return isEditMode ? "Update & View" : "Submit & View";
   };
 
   const isApDownPaymentRequestPage = pathname?.toLowerCase().includes("apdownpaymentrequest") ?? false;
@@ -420,6 +452,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   })();
 
   const COPY_TO_ROUTES: Partial<Record<DocumentType, string>> = {
+    [DocumentType.PurchaseQuotation]: "/dashboard/purchase/quotation/new",
     [DocumentType.PurchaseOrder]: "/dashboard/purchase/order/new",
     [DocumentType.GoodsReceiptPO]: "/dashboard/purchase/grpo/new",
     [DocumentType.APInvoice]: "/dashboard/purchase/invoice/new",
@@ -445,6 +478,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
       return;
     }
     setIsLoadingCopyTo(true);
+    clearDocNavParams();
 
     const state = usePurchaseDocument.getState();
     const sourceDocNum = state.DocNum;
@@ -452,7 +486,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     const copyToText = `Copy To Based on ${config.title} ${sourceDocNum}`;
     const updatedComments = existingComments ? `${existingComments}\n${copyToText}` : copyToText;
 
-    const openLines = openLinesForCopyFrom(state.lines as any[]);
+    const openLines = openLinesForCopyFrom(state.lines as any[], state.documentMode === "service");
     if (state.lines.length > 0 && openLines.length === 0) {
       setIsLoadingCopyTo(false);
       toast.warning("This document has no remaining open quantity to copy.");
@@ -464,7 +498,11 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
     if (copyType === DocumentType.PurchaseRequests.toString()) {
       setIsCopying(true);
       router.push("/dashboard/purchase/request/new");
-    } 
+    }
+    else if (copyType === DocumentType.PurchaseQuotation.toString()) {
+      setIsCopying(true);
+      router.push("/dashboard/purchase/quotation/new");
+    }
     else if (copyType === DocumentType.PurchaseOrder.toString()) {
       setIsCopying(true);
       router.push("/dashboard/purchase/order/new");
@@ -496,6 +534,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
 
   const config = React.useMemo(() => getDocumentConfig(docType, pathname), [docType, pathname]);
   const { allowedActions, menuId } = useDocumentRights(docType);
+  const { allowedActions: globalAllowedActions } = useGlobalRights();
   const fetchUdfDefinitions = useUDFStore(state => state.fetchDefinitions);
 
   React.useEffect(() => {
@@ -503,25 +542,39 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   }, [docType, fetchUdfDefinitions]);
 
   const setFieldAccess = usePurchaseDocument((state) => state.setFieldAccess);
-  React.useEffect(() => {
-    let cancelled = false;
-    const loadAccess = async () => {
-      if (!user?.empId) return;
-      const menuItem = findMenuItemByPath(pathname);
-      const fieldAuthDocType = menuItem ? resolveFieldAuthDocType(menuItem) : String(docType);
-      const fields = await getAllFields(user.empId, fieldAuthDocType);
-      if (cancelled) return;
-      setFieldAccess(fields.filter((x: any) => x.Enabled === "Y").map((x: any) => x.U_FieldName));
-    };
-    loadAccess();
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.empId, pathname, docType]);
+  useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
 
   React.useEffect(() => {
     usePurchaseDocument.getState().setIsDownPayment(!!config.isDownPayment);
   }, [config.isDownPayment]);
+
+  // Withholding Tax right-click menu, wrapped around the whole document (header +
+  // items + footer) rather than just the header fields, so it fires anywhere on the
+  // document per spec §2 ("document header area" meant broadly - confirmed with the
+  // user that a narrower header-only wrap left most of the page unresponsive).
+  const { WithholdingTaxPHandle, loaded: wtaxApprovalSettingsLoaded } = useApprovalSettings();
+  const wtaxBpSubject = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxLines = usePurchaseDocument((s) => s.lines);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const [wtaxTableOpen, setWtaxTableOpen] = useState(false);
+  const isApplicableWTaxDocType =
+    docType === DocumentType.APInvoice ||
+    docType === DocumentType.APCreditMemo ||
+    docType === DocumentType.APDownPaymentInvoice;
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    ((wtaxApprovalSettingsLoaded && WithholdingTaxPHandle === "Y" && wtaxBpSubject === "boYES") ||
+      wtaxRowCount > 0);
+  const wtaxDocEntry = (methods.watch as (name: string) => any)("DocEntry");
+  // APInvoice/APCreditMemo lock everything but Comments/Attachments once posted
+  // (PostedDocumentUpdateDto) - the WTax table is view-only there on reopen.
+  const isWTaxReadOnly =
+    !!wtaxDocEntry &&
+    Number(wtaxDocEntry) > 0 &&
+    (docType === DocumentType.APInvoice || docType === DocumentType.APCreditMemo);
 
   useEffect(() => {
     if (Object.keys(errors).length > 0) {
@@ -553,7 +606,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
       }
 
       if (doc && copyFromType) {
-        const openLines = openLinesForCopyFrom(doc.DocumentLines);
+        const openLines = openLinesForCopyFrom(doc.DocumentLines, doc.DocType === "dDocument_Service");
         if ((doc.DocumentLines || []).length > 0 && openLines.length === 0) {
           toast.warning("This document has no remaining open quantity to copy.");
           return;
@@ -617,8 +670,12 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
               return;
             }
-            if (linesHaveInvalidPrice(state.lines) && documentMode === "items") {
-              toast.error("One or more items have a price of 0 or less. Please set a valid price before submitting.");
+            if (
+              linesHaveInvalidPrice(state.lines) &&
+              documentMode === "items" &&
+              !globalAllowedActions.includes("ZeroPriceDocument")
+            ) {
+              toast.error("You don't have rights to save document with zero price. Contact your administrator.");
               return;
             }
             if (isBranchMissing((data as any).BPL_IDAssignedToInvoice)) {
@@ -701,8 +758,30 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
             if (currentUserId) {
               setIsCheckingApproval(true);
               try {
-                const docTypeStr = getApprovalDocumentType(docType, pathname);
-                const activeTemplates = await getCurrentUserApprovalTemplates(currentUserId, docTypeStr);
+                const stateForApproval = usePurchaseDocument.getState();
+                const isServiceDoc = stateForApproval.documentMode === "service";
+                const activeTemplates = await planDocumentApproval(currentUserId, docType, {
+                  ...(data as object),
+                  DocType: isServiceDoc ? "dDocument_Service" : "dDocument_Items",
+                  ItemType: isServiceDoc ? "dit_Service" : "dit_Item",
+                  documentMode: stateForApproval.documentMode,
+                  DiscountPercent: stateForApproval.discountPercent,
+                  DocTotal: stateForApproval.DocTotal,
+                  TotalBeforeDiscount: stateForApproval.TotalBeforeDiscount,
+                  DocumentLines: stateForApproval.lines.map((line) =>
+                    isServiceDoc
+                      ? {
+                          ...line,
+                          // Service amounts live on LineTotal; keep Quantity out of
+                          // approval evaluation so CondId 5 uses the service amount.
+                          Quantity: undefined,
+                          LineTotal: Number(line.LineTotal) || 0,
+                          UnitPrice: Number(line.LineTotal) || Number(line.Price) || 0,
+                          ItemType: "dit_Service",
+                        }
+                      : { ...line, ItemType: "dit_Item" }
+                  ),
+                });
                 if (activeTemplates && activeTemplates.length > 0) {
                   setApprovalTemplates(activeTemplates);
                   setPendingFinalData(data as unknown as T);
@@ -710,8 +789,10 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                   setIsCheckingApproval(false);
                   return;
                 }
-              } catch (err) {
-                console.error("Failed to check approval templates:", err);
+              } catch (err: any) {
+                const message = err?.response?.data?.Message || err?.response?.data?.message;
+                toast.error(message || "The approval query could not be checked. The document was not saved.");
+                return;
               } finally {
                 setIsCheckingApproval(false);
               }
@@ -767,6 +848,16 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                     Generated
                   </span>
                 )}
+                {statusBadge === "canceled" && (
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 bg-slate-50 border border-slate-200/60 rounded px-1.5 py-0.5">
+                    Canceled
+                  </span>
+                )}
+                <WpDraftApprovalActions
+                  engine={String(watch("U_WP_ApprEngine" as never) || "")}
+                  status={statusBadge}
+                  draftEntry={Number(docNav.draftEntry) || undefined}
+                />
               </h1>
             </div>
 
@@ -784,14 +875,25 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               />
             ) : (
               <HeaderFetchContext.Provider value={headerFetchRef}>
-                {children}
+                <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
+                  <div>{children}</div>
+                </WithholdingTaxMenu>
               </HeaderFetchContext.Provider>
             )}
           </div>
 
+          <WithholdingTaxTableModal
+            open={wtaxTableOpen}
+            onClose={() => setWtaxTableOpen(false)}
+            postingDate={(methods.watch as (name: string) => any)("DocDate")}
+            lines={wtaxLines}
+            readOnly={isWTaxReadOnly}
+          />
+
           {!shouldHideSubmit && !relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
               <div className="flex items-center gap-3">
+                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
                 <Select
                   value={selectedCopyFrom}
                   disabled={!requester?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
@@ -826,7 +928,9 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                )}
 
+                {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
                 <Select
                   value={selectedCopyTo}
                   disabled={allowedCopyToOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom || isLoadingCopyTo}
@@ -846,6 +950,11 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
+                      {allowedCopyToOptions.includes(DocumentType.PurchaseQuotation) && (
+                        <SelectItem value={DocumentType.PurchaseQuotation.toString()}>
+                          Purchase Quotation
+                        </SelectItem>
+                      )}
                       {allowedCopyToOptions.includes(DocumentType.PurchaseOrder) && (
                         <SelectItem value={DocumentType.PurchaseOrder.toString()}>
                           Purchase Order
@@ -889,6 +998,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                )}
 
                 <ButtonGroup>
                   <Button
@@ -919,7 +1029,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                           formRef.current?.requestSubmit();
                         }}
                       >
-                        {isEditMode ? "Update & View" : "Submit & View"}
+                        {getSubmitAndViewButtonText()}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -940,6 +1050,10 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
             onClose={() => setCopyFromOpen(false)}
             onSelect={handleCopyFromSelect}
             data={copyFromData}
+            hasMore={copyFromHasMore}
+            onLoadMore={() => {
+              if (copyFromType) fetchCopyFromData(copyFromType, true);
+            }}
             columns={[
               { key: "DocNum", label: "Doc Num" },
               { key: "CardName", label: "Vendor Name" },
@@ -1070,7 +1184,12 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               const result = await onSubmit(finalData);
               setPendingFinalData(null);
 
-              if (result && (result as any).IsDraft && (result as any).DocEntry) {
+              if (
+                result &&
+                (result as any).IsDraft &&
+                (result as any).DocEntry &&
+                !isCustomApprovalEngineResult(result)
+              ) {
                 const tpl = approvalTemplates[0];
                 const remarks = tpl ? (remarksMap[tpl.Code] ?? "").trim() : "";
                 if (remarks) {
@@ -1093,7 +1212,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               }
 
               submitModeRef.current = "default";
-              finishAndReset();
+              await finishSubmit(finalData, result);
             }}
           />
 

@@ -13,6 +13,7 @@ export interface BaseInventoryDocument {
 export interface InventoryDocumentLine {
     ItemCode: string;
     Dscription?: string;
+    Project?: string;
     FromWhsCode?: string;
     FromBinLoc?: string;
     WhsCode?: string;
@@ -23,6 +24,7 @@ export interface InventoryDocumentLine {
     OnHand?: number;
     ItemCost?: number;
     UoMCode?: string;
+    UgpEntry?: number;
     unitMsr?: string;
     MeasureUnit?: string;
     RemainingOpenQuantity?: number;

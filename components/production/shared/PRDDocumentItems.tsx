@@ -16,26 +16,7 @@ import { resolveUoMFromCandidates } from "@/utils/inventoryUom";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
-
-// Field access catalog for this document's line table — kept next to the
-// `fieldAccess.includes("...")` checks below so the two never drift apart.
-// Consumed by lib/config/fieldManifest.ts to auto-sync @WP_FIELDS_CFG.
-export const PRODUCTION_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "OrderNumber", title: "Order Number" },
-  { key: "ItemType", title: "Type" },
-  { key: "ItemNo", title: "Item No." },
-  { key: "ItemName", title: "Item Description" },
-  { key: "BaseQuantity", title: "Base Qty" },
-  { key: "BaseRatio", title: "Base Ratio" },
-  { key: "PlannedQuantity", title: "Planned Qty" },
-  { key: "IssuedQuantity", title: "Issued Qty" },
-  { key: "AvailableQuantity", title: "Available Qty" },
-  { key: "UoMCode", title: "UoM Code" },
-  { key: "MeasureUnit", title: "UoM Name" },
-  { key: "Warehouse", title: "Warehouse" },
-  { key: "ProductionOrderIssueType", title: "Issue Method" },
-];
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 export function PRDDocumentItems() {
   const { watch } = useFormContext();
@@ -66,16 +47,22 @@ export function PRDDocumentItems() {
         IssuedQuantity: 0,
         UoMCode: isResource
           ? resolveUoMFromCandidates(uoms, item.UnitOfMeasure, item.UoM) || item.UnitOfMeasure || ""
-          : resolveUoMFromCandidates(uoms, item.UoM, item.InventoryUOM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "",
+          : resolveUoMFromCandidates(uoms, item.UoM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "",
         MeasureUnit: item.MeasureUnit || (isResource
           ? getUoMName(resolveUoMFromCandidates(uoms, item.UnitOfMeasure, item.UoM) || item.UnitOfMeasure || "")
-          : getUoMName(resolveUoMFromCandidates(uoms, item.UoM, item.InventoryUOM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "")),
+          : getUoMName(resolveUoMFromCandidates(uoms, item.UoM, item.UoMCode, item.UoMGroupEntry, item.UnitsOfMeasurment) || item.UoM || "")),
+        UgpEntry: item.UgpEntry,
         ProductionOrderIssueType: isResource ? issueType : "im_Manual"
       });
     });
   };
 
   const columns = [
+    {
+      key: "serial",
+      title: "S#",
+      width: 48,
+    },
     config.itemColumns.actions && {
       key: "actions",
       title: "Actions",
@@ -151,6 +138,13 @@ export function PRDDocumentItems() {
       title: "Issue Method",
       width: 170,
     },
+    config.itemColumns.project &&
+      fieldAccess.includes("Project") &&
+      getFieldSettings(config.type, "linesFieds", "Project").visible !== false && {
+        key: "Project",
+        title: "Project",
+        width: 140,
+      },
   ].filter(Boolean) as {
     key: string;
     title: string;
@@ -250,6 +244,7 @@ export function PRDDocumentItems() {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSelectItems={handleOnSelectItems}
+        itemUsage="inventory"
         showTypeToggle={config.type === DocumentType.ProductionOrder}
       />
     </div>

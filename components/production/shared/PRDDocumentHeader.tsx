@@ -5,29 +5,11 @@ import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
-
-// Field access catalog for this document's header — kept next to the
-// hasFieldAccess("...") calls below so the two never drift apart.
-// Consumed by lib/config/fieldManifest.ts to auto-sync @WP_FIELDS_CFG.
-export const PRODUCTION_HEADER_FIELDS: FieldCatalogEntry[] = [
-  { key: "Ref2", title: "Reference" },
-  { key: "TaxDate", title: "Posting Date" },
-  { key: "ProductionOrderType", title: "Type" },
-  { key: "ItemNo", title: "Product No." },
-  { key: "ProductDescription", title: "Product Description" },
-  { key: "ProductionOrderStatus", title: "Status" },
-  { key: "PlannedQuantity", title: "Planned Quantity" },
-  { key: "Warehouse", title: "Warehouse" },
-  { key: "Priority", title: "Priority" },
-  { key: "CreationDate", title: "Order Date" },
-  { key: "StartDate", title: "Start Date" },
-  { key: "DueDate", title: "Due Date" },
-  { key: "BPL_IDAssignedToInvoice", title: "Branch" },
-];
 import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { usePRDDocConfig } from "./PRDDocumentLayout";
-import { resolveDocAuthStatus } from "@/lib/approval/approvalHeaderBadge";
+import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
+import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
@@ -41,7 +23,7 @@ import { ItemSelectorDialog } from "@/modals/ItemSelectorDialog";
 import { Item } from "@/types/sales/Item.type";
 import { ConfirmationModal } from "@/modals/ConfirmationModal";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useDocNavParams } from "@/lib/docNavParams";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { getDraftDocument } from "@/api+/sap/draft/draftService";
@@ -51,6 +33,7 @@ import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useDocumentRights } from "@/hooks/useDocumentRights";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
 
 const FormattedHeaderInput = ({ value, onChange, onBlur, placeholder, className, id }: any) => {
   const [localValue, setLocalValue] = useState(value ? value.toString() : "");
@@ -116,8 +99,28 @@ export function PRDDocumentHeader() {
   const [loadedStatus, setLoadedStatus] = useState<string>("");
   const LIST_PAGE_SIZE = 20;
 
-  const { loadFromDocument, warehouses, setWarehouses, loadFromBOM, recalculateFromHeader, reset: resetStore, selectedBOM, initialStatus, setBranch } = useIFPRDDocument();
+  const { loadFromDocument, warehouses, setWarehouses, loadFromBOM, recalculateFromHeader, reset: resetStore, selectedBOM, initialStatus, setBranch, setAllLinesProject } = useIFPRDDocument();
   const fieldAccess = useIFPRDDocument((s) => s.fieldAccess);
+  const linesCount = useIFPRDDocument((s) => s.lines.length);
+
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [showProjectConfirm, setShowProjectConfirm] = useState(false);
+  const [pendingProjectCode, setPendingProjectCode] = useState<string | null>(null);
+
+  const loadProjects = async () => {
+    try {
+      setProjectsLoading(true);
+      const response = await getBusinessPartnerProjects();
+      setProjects(response);
+    } catch (error) {
+      console.error("Failed to load projects:", error);
+      setProjects([]);
+    } finally {
+      setProjectsLoading(false);
+    }
+  };
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { loadWarehouses } = useMasterDataStore();
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
@@ -132,13 +135,22 @@ export function PRDDocumentHeader() {
   const watchedPlannedQty = watch("PlannedQuantity");
 
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const docNav = useDocNavParams();
   const autoCreatedRef = useState(() => ({ current: false }))[0];
+  const lastAutoNavKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const isDraft = (docNav.draft ?? searchParams.get("draft")) === "1";
     const draftEntryParam = docNav.draftEntry ?? searchParams.get("draftEntry") ?? "";
     const docEntryParam = docNav.docEntry ?? searchParams.get("docEntry") ?? "";
+
+    if (!(isDraft && draftEntryParam) && !docEntryParam) return;
+
+    const navKey = isDraft && draftEntryParam ? `draft:${draftEntryParam}` : `doc:${docEntryParam}`;
+    if (lastAutoNavKeyRef.current === navKey) return;
+    lastAutoNavKeyRef.current = navKey;
 
     if (isDraft && draftEntryParam) {
       const draftId = parseInt(draftEntryParam);
@@ -149,24 +161,33 @@ export function PRDDocumentHeader() {
       setSearchValue(docEntryParam);
       fetchDocument(docEntryParam);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [docNav.docEntry, docNav.draftEntry, docNav.draft, searchParams]);
 
   const loadDraftDoc = async (draftId: number) => {
     setIsLoading(true);
     try {
       const documentData = await getDraftDocument(draftId);
       if (documentData) {
+        const resolvedDocument = await withResolvedPostedDocument(
+          documentData as Record<string, unknown>,
+          draftId
+        );
         fetchUdfDefinitions(docType, true);
-        loadFromDocument(documentData, docType);
-        setValue("DocEntry", documentData.DocEntry || 0);
-        setValue("DocNum", documentData.DocNum || 0);
-        setValue("Comments", documentData.Comments || "");
-        setValue("AuthorizationStatus", resolveDocAuthStatus(documentData));
-        const draftBranch = documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId;
+        loadFromDocument(resolvedDocument, docType);
+        setValue("DocEntry", resolvedDocument.DocEntry || 0);
+        setValue("DocNum", resolvedDocument.DocNum || 0);
+        setValue("Comments", resolvedDocument.Comments || "");
+        const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
+        setValue("AuthorizationStatus", resolvedAuth);
+        setValue("U_WP_ApprEngine", (resolvedDocument as any).U_WP_ApprEngine || "");
+        setValue("U_WP_ApprStatus", resolveDocWpApprStatus(resolvedDocument, resolvedAuth));
+        const draftBranch = (resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId) as number | null;
         setValue("BPL_IDAssignedToInvoice", draftBranch);
         setBranch(draftBranch ?? null);
-        useIFPRDDocument.getState().setLoadedDraftData(documentData);
+        useIFPRDDocument.getState().setLoadedDraftData(resolvedDocument);
+        if (redirectIfWpGeneratedDraft(router, pathname, docType, resolvedDocument)) {
+          return;
+        }
       } else {
         toast.error(`Draft document ${draftId} not found.`);
       }
@@ -356,15 +377,18 @@ export function PRDDocumentHeader() {
       if (documentData && (documentData.DocEntry || documentData.AbsoluteEntry)) {
         resetStore();
         loadFromDocument(documentData, docType);
-        setValue("AuthorizationStatus", resolveDocAuthStatus(documentData));
+        const resolvedAuth = resolveDocAuthStatus(documentData);
+        setValue("AuthorizationStatus", resolvedAuth);
+        setValue("U_WP_ApprEngine", (documentData as any).U_WP_ApprEngine || "");
+        setValue("U_WP_ApprStatus", resolveDocWpApprStatus(documentData, resolvedAuth));
         const loadedBranch = documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId ?? null;
         setValue("BPL_IDAssignedToInvoice", loadedBranch, { shouldDirty: true });
         setBranch(loadedBranch);
-        // Map header fields to form
         if (docType === SAPDocumentType.ProductionOrder) {
           setValue("AbsoluteEntry", documentData.AbsoluteEntry, { shouldDirty: true });
           setValue("DocNum", documentData.DocumentNumber, { shouldDirty: true });
           setValue("ItemNo", documentData.ItemNo, { shouldDirty: true });
+          setValue("Project", documentData.Project || documentData.ProjectCode || "", { shouldDirty: true });
           setValue("ProductDescription", documentData.ProductDescription, { shouldDirty: true });
           setValue("PlannedQuantity", documentData.PlannedQuantity, { shouldDirty: true });
           setValue("Warehouse", documentData.Warehouse, { shouldDirty: true });
@@ -395,6 +419,22 @@ export function PRDDocumentHeader() {
           setValue("JournalMemo", documentData.JournalMemo, { shouldDirty: true });
         }
 
+        // SAP's document GET never carries current warehouse stock on a line - re-run
+        // the same On Hand lookup the item picker does, so a reloaded document doesn't
+        // show "Qty In Whs" as blank/0 for every line.
+        void hydrateLineOnHand(
+          useIFPRDDocument.getState().lines,
+          (patch) => {
+            useIFPRDDocument.setState((s) => ({
+              lines: s.lines.map((line, idx) =>
+                patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+              ),
+            }));
+          },
+          (line: any) => line.Warehouse,
+          (line: any) => line.ItemNo
+        );
+
         fetchUdfDefinitions(docType, true);
 
         toast.success(`Document #${baseRef} loaded successfully.`);
@@ -421,6 +461,24 @@ export function PRDDocumentHeader() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const handleDocumentNavigation = (event: Event) => {
+      const navigation = (event as CustomEvent<{
+        objectCode: number;
+        docNum: string;
+        handled: boolean;
+        onComplete: () => void;
+      }>).detail;
+      if (Number(navigation.objectCode) !== Number(docType)) return;
+
+      navigation.handled = true;
+      void fetchDocument(navigation.docNum).finally(navigation.onComplete);
+    };
+
+    window.addEventListener("portal:document-navigation", handleDocumentNavigation);
+    return () => window.removeEventListener("portal:document-navigation", handleDocumentNavigation);
+  }, [docType, fetchDocument]);
 
   const fetchItems = async (isReset = true) => {
     const type = watch("ProductionOrderType");
@@ -822,6 +880,34 @@ export function PRDDocumentHeader() {
           </div>
         )}
 
+        {config.headerFields.project && hasFieldAccess("HeaderProject") && (
+          <div className="flex items-center gap-2">
+            <AppLabel className="w-28 shrink-0">Project</AppLabel>
+            <div className="flex items-center gap-2 flex-1">
+              <Input
+                type="text"
+                className="h-8 flex-1 bg-gray-100 text-gray-500 cursor-not-allowed"
+                value={watch("Project") || ""}
+                disabled
+                readOnly
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 cursor-pointer"
+                onClick={() => {
+                  loadProjects();
+                  setProjectModalOpen(true);
+                }}
+                disabled={initialStatus === "boposClosed"}
+              >
+                {projectsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {config.headerFields.orderDate && hasFieldAccess("CreationDate") && (
           <div className="flex items-center gap-2">
             <AppLabel className="w-28 shrink-0">Order Date</AppLabel>
@@ -994,6 +1080,7 @@ export function PRDDocumentHeader() {
       <ItemSelectorDialog
         open={itemSelectorOpen}
         multiple={false}
+        itemUsage="inventory"
         onClose={() => setItemSelectorOpen(false)}
         onSelectItems={(items: Item[]) => {
           if (items.length > 0) {
@@ -1014,6 +1101,47 @@ export function PRDDocumentHeader() {
         description={pendingType === "bopotSpecial" ? "Changing to Special will delete all current lines. Do you want to proceed?" : "Changing type will update all existing lines. Do you want to proceed?"}
         cancelText="No, keep lines"
         confirmText={pendingType === "bopotSpecial" ? "Yes, delete lines" : "Yes, update all"}
+      />
+
+      <GenericModal
+        open={projectModalOpen}
+        onClose={() => setProjectModalOpen(false)}
+        data={projects}
+        isLoading={projectsLoading}
+        onSelect={(value) => {
+          const selectedProject = projects.find(
+            (project: any) => project.Code === value || project.code === value
+          );
+          if (!selectedProject) return;
+
+          const projectCode = selectedProject.Code || selectedProject.code || value;
+          setValue("Project", projectCode, { shouldDirty: true });
+          setProjectModalOpen(false);
+
+          if (linesCount > 0) {
+            setPendingProjectCode(projectCode);
+            setShowProjectConfirm(true);
+          }
+        }}
+        columns={[
+          { key: "Code", label: "Project Code" },
+          { key: "Name", label: "Project Name" },
+        ]}
+        title="Select Project"
+        getSelectValue={(item: any) => item.Code || item.code}
+      />
+
+      <ConfirmationModal
+        open={showProjectConfirm}
+        onOpenChange={setShowProjectConfirm}
+        onConfirm={() => {
+          if (pendingProjectCode) setAllLinesProject(pendingProjectCode);
+          setShowProjectConfirm(false);
+        }}
+        title="Update Existing Lines?"
+        description="Do you want to update existing rows with this project code?"
+        cancelText="No"
+        confirmText="Yes"
       />
     </div>
   );

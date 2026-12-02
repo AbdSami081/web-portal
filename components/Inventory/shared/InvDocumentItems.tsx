@@ -10,7 +10,7 @@ import { Plus, FileText } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AttachmentsTab } from "@/components/shared/AttachmentsTab";
 import { ResizableTable } from "@/components/Custom/ResizableTable";
-import { resolveUoMFromCandidates } from "@/utils/inventoryUom";
+import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
@@ -22,50 +22,9 @@ import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog"
 import { toast } from "sonner";
 import { linesNeedBatchAllocation } from "@/lib/sap/helpers/serialBatchHelper";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
-
-// Field access catalogs for this document's line table — kept next to the
-// `columns` array below so the two never drift apart. Inventory's line
-// fields differ per doc type (unlike Purchase/Sales, which share one array),
-// so each doc type gets its own list here.
-// Consumed by lib/config/fieldManifest.ts to auto-sync @WP_FIELDS_CFG.
-export const INVENTORY_GOOD_ISSUE_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "ItemCode", title: "Item" },
-  { key: "Dscription", title: "Description" },
-  { key: "WhsCode", title: "Warehouse" },
-  { key: "BPLid", title: "Branch" },
-  { key: "Quantity", title: "Quantity" },
-  { key: "OnHand", title: "Qty In Whs" },
-  { key: "UoMCode", title: "UoM Code" },
-  { key: "UoMName", title: "UoM Name" },
-];
-
-export const INVENTORY_TRANSFER_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "ItemCode", title: "Item" },
-  { key: "Dscription", title: "Description" },
-  { key: "FromWhsCode", title: "From Whs" },
-  { key: "WhsCode", title: "To Whs" },
-  { key: "BPLid", title: "Branch" },
-  { key: "Quantity", title: "Quantity" },
-  { key: "OnHand", title: "Qty In Whs" },
-  { key: "UoMCode", title: "UoM Code" },
-  { key: "UoMName", title: "UoM Name" },
-];
-
-export const INVENTORY_TRANSFER_REQUEST_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "ItemCode", title: "Item" },
-  { key: "Dscription", title: "Description" },
-  { key: "FromWhsCode", title: "From Whs" },
-  { key: "WhsCode", title: "To Whs" },
-  { key: "BPLid", title: "Branch" },
-  { key: "Quantity", title: "Quantity" },
-  { key: "OnHand", title: "Qty In Whs" },
-  { key: "OpenQty", title: "Open Qty" },
-  { key: "UoMCode", title: "UoM Code" },
-  { key: "UoMName", title: "UoM Name" },
-];
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 export function InvDocumentItems() {
   const { watch } = useFormContext();
@@ -114,17 +73,19 @@ export function InvDocumentItems() {
 
   const docStatus = watch("DocStatus") || "bost_Open";
   const isClosed = docStatus === "bost_Close";
-  // Inventory Transfer / Good Issue post real stock movement on Add, so SAP locks line
-  // Quantity afterward (see buildInventoryTransferPatchPayload / buildGoodIssuePatchPayload,
-  // which omit lines from the patch entirely) — hide the add button once a document is loaded.
+  // Posted inventory documents move real stock, so hide the add button once loaded.
   // Inventory Transfer Request is a pre-posting document (never touches stock) and shares
-  // this component too, so it must stay fully editable — only lock the two posted types.
-  const isLineLockedDocType = config.type === DocumentType.InvTransfer || config.type === DocumentType.GoodIssue;
+  // this component too, so it must stay fully editable.
+  const isLineLockedDocType =
+    config.type === DocumentType.InvTransfer ||
+    config.type === DocumentType.GoodIssue ||
+    config.type === DocumentType.GoodsReceipt;
   const docEntry = watch("DocEntry");
   const isEditMode = isLineLockedDocType && Boolean(docEntry && Number(docEntry) > 0);
 
   const columns = (isGoodIssue
     ? [
+        { key: "serial",    title: "S#",          width: 48  },
         { key: "actions",   title: "Actions",     width: 80  },
         { key: "ItemCode",  title: "Item",        width: 180 },
         { key: "Dscription",title: "Description", width: 300 },
@@ -134,8 +95,10 @@ export function InvDocumentItems() {
         { key: "OnHand",    title: "Qty In Whs",  width: 120 },
         { key: "UoMCode",   title: "UoM Code",    width: 140 },
         { key: "UoMName",   title: "UoM Name",    width: 140 },
+        { key: "Project",   title: "Project",     width: 140 },
       ]
     : [
+        { key: "serial",    title: "S#",           width: 48  },
         { key: "actions",   title: "Actions",      width: 80  },
         { key: "ItemCode",  title: "Item",         width: 180 },
         { key: "Dscription",title: "Description",  width: 300 },
@@ -147,8 +110,9 @@ export function InvDocumentItems() {
         ...(isTransferRequest ? [{ key: "OpenQty", title: "Open Qty", width: 120 }] : []),
         { key: "UoMCode",   title: "UoM Code",     width: 140 },
         { key: "UoMName",   title: "UoM Name",     width: 140 },
+        { key: "Project",   title: "Project",      width: 140 },
       ]
-  ).filter((col) => (multiBranchEnabled || col.key !== "BPLid") && (col.key === "actions" || fieldAccess.includes(col.key)));
+  ).filter((col) => (multiBranchEnabled || col.key !== "BPLid") && (col.key === "serial" || col.key === "actions" || (fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false)));
 
   const lineUdfs = useLineUDFs(config.type);
   const columnsWithUdf = useMemo(
@@ -163,15 +127,14 @@ export function InvDocumentItems() {
       const price = item.Prices?.[0]?.PriceAmount || 0.0;
       const defaultWhsLine = item.DefaultWhse || firstWhs;
       const quantity = 1;
-      const uomCode = resolveUoMFromCandidates(
+      const uomCode = resolveUoMPreferModuleName(
+        item.CntUnitMsr,
         uoms,
         item.UoM,
-        item.InventoryUOM,
         item.UoMCode,
         item.UoMGroupEntry,
         item.UnitsOfMeasurment
-      );
-
+      )  || item.UoM || "";
       // Resolve warehouse-specific OnHand from item's QtyInWhs array
       const qtyInWhs: any[] = item.QtyInWhs || [];
       const fromWhs = fromWarehouse || defaultWhsLine;
@@ -196,8 +159,9 @@ export function InvDocumentItems() {
         ItemCost: price,
         LineTotal: quantity * price,
         UoMCode: uomCode,
+        UgpEntry: item.UgpEntry,
         unitMsr: uomCode,
-        MeasureUnit: item.MeasureUnit || getUoMName(uomCode) || "",
+        MeasureUnit: getUoMName(uomCode) || item.MeasureUnit || "",
         PlPaWght: 0,
         U_LastPrice: price,
         OcrCode2: "",
@@ -215,11 +179,6 @@ export function InvDocumentItems() {
     });
   };
 
-  // Paste tab-separated rows copied from Excel straight into the line table:
-  // ItemCode <tab> Quantity <tab> (Price/Discount are ignored here — this
-  // document has no pricing lines) <tab> <tab> WarehouseCode. Reuses the same
-  // item-line construction as handleOnSelectItems so pasted lines come out
-  // identical to manually-added ones.
   const handleExcelPaste = async (e: React.ClipboardEvent) => {
     const text = e.clipboardData.getData("text");
     if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
@@ -246,10 +205,6 @@ export function InvDocumentItems() {
 
     if (parsedRows.length === 0) return;
 
-    // Bulk-fetch all item codes in chunked requests (not one request per
-    // row), then commit every resulting line in a single store update —
-    // keeps this responsive for pastes from a handful of rows up to tens of
-    // thousands.
     const toastId = toast.loading(`Looking up ${parsedRows.length} item(s)...`);
     const itemsByCode = await fetchItemsByCodesBulk(
       parsedRows.map((r) => r.itemCode),
@@ -267,14 +222,14 @@ export function InvDocumentItems() {
       }
 
       const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
-      const uomCode = resolveUoMFromCandidates(
+      const uomCode = resolveUoMPreferModuleName(
+        item.CntUnitMsr,
         uoms,
         item.UoM,
-        item.InventoryUOM,
         item.UoMCode,
         item.UoMGroupEntry,
         item.UnitsOfMeasurment
-      );
+      ) || item.UoM || "";
       const qtyInWhs: any[] = item.QtyInWhs || [];
       const fromWhs = fromWarehouse || defaultWhsLine;
       const whsCode = isGoodIssue ? (toWarehouse || defaultWhsLine) : (fromWarehouse || defaultWhsLine);
@@ -297,8 +252,9 @@ export function InvDocumentItems() {
         ItemCost: price,
         LineTotal: row.quantity * price,
         UoMCode: uomCode,
+        UgpEntry: item.UgpEntry,
         unitMsr: uomCode,
-        MeasureUnit: item.MeasureUnit || getUoMName(uomCode) || "",
+        MeasureUnit: getUoMName(uomCode) || item.MeasureUnit || "",
         QtyInWhs: qtyInWhs,
         ManSerNum: item.ManSerNum,
         ManBtchNum: item.ManBtchNum,
@@ -427,6 +383,7 @@ export function InvDocumentItems() {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSelectItems={handleOnSelectItems}
+        itemUsage="inventory"
       />
 
       <SerialNumberSelectionDialog

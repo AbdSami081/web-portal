@@ -19,4 +19,6 @@ export type BusinessPartner = {
   Balance?: number; // Optional
   Currency?: string;
   PriceListNum?: number;
+  SubjectToWithholdingTax?: string;
+  BPWithholdingTaxCollection?: { WTCode: string; BPCode: string }[];
 };

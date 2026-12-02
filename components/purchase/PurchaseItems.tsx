@@ -34,46 +34,11 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { BulkResultModal, type BulkResultRow } from "@/components/shared/BulkResultModal";
-import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
-
-export const PURCHASE_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "ItemCode", title: "Item Code" },
-  { key: "ItemName", title: "Item Description" },
-  { key: "FreeText", title: "Free Text" },
-  { key: "Project", title: "Project" },
-  { key: "Quantity", title: "Qty" },
-  { key: "OnHand", title: "Qty In Whs" },
-  { key: "Price", title: "Price" },
-  { key: "DiscountPercent", title: "Disc %" },
-  { key: "TaxCode", title: "Tax Code" },
-  { key: "TaxAmount", title: "Tax Amount (LC)" },
-  { key: "WarehouseCode", title: "Whs" },
-  { key: "BPLid", title: "Branch" },
-  { key: "UoMCode", title: "UoM" },
-  { key: "LineTotal", title: "Line Total" },
-  { key: "Freight1Type", title: "Freight 1 Type" },
-  { key: "Freight1LCAmount", title: "Freight 1 (LC)" },
-  { key: "Freight2Type", title: "Freight 2 Type" },
-  { key: "Freight2LCAmount", title: "Freight 2 (LC)" },
-  { key: "Freight3Type", title: "Freight 3 Type" },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)" },
-];
-
-export const PURCHASE_SERVICE_LINE_FIELDS: FieldCatalogEntry[] = [
-  { key: "AccountCode", title: "G/L Account" },
-  { key: "AccountName", title: "G/L Account Name" },
-  { key: "Description", title: "Description" },
-  { key: "DiscountPercent", title: "Disc %" },
-  { key: "TaxCode", title: "Tax Code" },
-  { key: "LineTotal", title: "Line Total" },
-  { key: "TaxAmount", title: "Tax Amount (LC)" },
-  { key: "Freight1Type", title: "Freight 1 Type" },
-  { key: "Freight1LCAmount", title: "Freight 1 (LC)" },
-  { key: "Freight2Type", title: "Freight 2 Type" },
-  { key: "Freight2LCAmount", title: "Freight 2 (LC)" },
-  { key: "Freight3Type", title: "Freight 3 Type" },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)" },
-];
+import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
+import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
+import { useUoMStore } from "@/stores/useUoMStore";
+import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
+import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 
 export function PurchaseItems() {
   const { watch } = useFormContext();
@@ -96,12 +61,28 @@ export function PurchaseItems() {
   } = usePurchaseDocument();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("content");
+  const uoms = useUoMStore((state) => state.uoms);
   const config = usePurchaseDocConfig();
   const hasLogisticsTab = config.type === DocumentType.PurchaseQuotation;
   const isTableDisabled = config.isDisabledTable(docStatus);
-  const { multiBranchEnabled } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
+  const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
+  const isApplicableWTaxDocType =
+    (config.type as number) === DocumentType.APInvoice ||
+    (config.type as number) === DocumentType.APCreditMemo ||
+    (config.type as number) === DocumentType.APDownPaymentInvoice;
+  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
+  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
+  // that already carries saved WTax data should never have it silently hidden.
+  const isWTaxUiEnabled =
+    isApplicableWTaxDocType &&
+    ((approvalSettingsLoaded && WithholdingTaxPHandle === "Y" && bpSubjectToWithholdingTax === "boYES") ||
+      wtaxRowCount > 0);
 
   const { freightsWithCharges, warehouses, loadMasterData, loadWarehouses } = useMasterDataStore();
+  const activeDimensions = useActiveDimensions();
+  const dimensionLabels = useDimensionLabels();
   const firstWhs = warehouses.length > 0 ? warehouses[0].WarehouseCode : "";
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -175,7 +156,7 @@ export function PurchaseItems() {
     }
 
     items.forEach((item) => {
-      const price = getCustomerPrice(item.Prices || []);
+      const price = getCustomerPrice(item.Prices || [], requester?.PriceListNum);
 
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
       const selectedTax = freightsWithCharges.find(
@@ -204,7 +185,9 @@ export function PurchaseItems() {
         TaxRate: taxRate,
         WarehouseCode: defaultWhsLine,
         BPLid: resolveBranchForWarehouse(defaultWhsLine, warehouses),
-        UoMCode: item.UoM || "",
+        // UoMCode: resolveUoMPreferModuleName(item.BuyUnitMsr, uoms, item.UoM) || item.UoM || "",
+        UoMCode: resolveUoMPreferModuleName(item.BuyUnitMsr, uoms, item.PUoMEntry, item.SUoMEntry, item.UoM) || item.UoM || "",
+        UgpEntry: item.UgpEntry,
         ManSerNum: item.ManSerNum,
         ManBtchNum: item.ManBtchNum,
         QtyInWhs: qtyInWhs,
@@ -267,7 +250,7 @@ export function PurchaseItems() {
         continue;
       }
 
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || []);
+      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
@@ -289,7 +272,9 @@ export function PurchaseItems() {
         TaxRate: taxRate,
         WarehouseCode: defaultWhsLine,
         BPLid: resolveBranchForWarehouse(defaultWhsLine, warehouses),
-        UoMCode: item.UoM || "",
+        // UoMCode: resolveUoMPreferModuleName(item.BuyUnitMsr, uoms, item.UoM) || item.UoM || "",
+        UoMCode: resolveUoMPreferModuleName(item.BuyUnitMsr, uoms, item.PUoMEntry, item.SUoMEntry, item.UoM) || item.UoM || "",
+        UgpEntry: item.UgpEntry,
         ManSerNum: item.ManSerNum,
         ManBtchNum: item.ManBtchNum,
         QtyInWhs: qtyInWhs,
@@ -337,51 +322,72 @@ export function PurchaseItems() {
     });
   };
 
+  const isPurchaseRequestDocType = config.type === DocumentType.PurchaseRequests;
+  const needsLineRequiredDateColumn = isPurchaseRequestDocType || config.type === DocumentType.PurchaseQuotation;
+
   const columns = [
+    { key: "serial", title: "S#", width: 48 },
     { key: "actions", title: "Actions", width: 80 },
     { key: "ItemCode", title: "Item Code", width: 180 },
     { key: "ItemName", title: "Item Description", width: 300 },
-    { key: "FreeText", title: "Free Text", width: 220 },
-    { key: "Project", title: "Project", width: 140 },
+    ...(isPurchaseRequestDocType ? [{ key: "LineVendor", title: "Vendor", width: 160 }] : []),
     { key: "Quantity", title: "Qty", width: 100 },
     { key: "OnHand", title: "Qty In Whs", width: 100 },
-    { key: "Price", title: "Price", width: 120 },
+    { key: "Price", title: "Unit Price", width: 120 },
     { key: "DiscountPercent", title: "Disc %", width: 120 },
     { key: "TaxCode", title: "Tax Code", width: 140 },
     { key: "TaxAmount", title: "Tax Amount (LC)", width: 180 },
     { key: "WarehouseCode", title: "Whs", width: 120 },
     { key: "BPLid", title: "Branch", width: 90 },
     { key: "UoMCode", title: "UoM", width: 120 },
+    ...(needsLineRequiredDateColumn ? [{ key: "RequiredDate", title: "Required Date", width: 150 }] : []),
     { key: "LineTotal", title: "Line Total", width: 180 },
+    { key: "FreeText", title: "Free Text", width: 220 },
+    { key: "Project", title: "Project", width: 140 },
     { key: "Freight1Type", title: "Freight 1 Type", width: 180 },
     { key: "Freight1LCAmount", title: "Freight 1 (LC)", width: 180 },
     { key: "Freight2Type", title: "Freight 2 Type", width: 180 },
     { key: "Freight2LCAmount", title: "Freight 2 (LC)", width: 180 },
     { key: "Freight3Type", title: "Freight 3 Type", width: 180 },
     { key: "Freight3LCAmount", title: "Freight 3 (LC)", width: 180 },
+    ...activeDimensions.flatMap((n) => [
+      { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
+      { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
+    ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter(col => {
-    if (col.key === "actions") return true;
+    if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     if (col.key === "BPLid" && !multiBranchEnabled) return false;
     return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
 
   const serviceColumns = [
+    { key: "serial", title: "S#", width: 48 },
     { key: "actions", title: "Actions", width: 80 },
     { key: "AccountCode", title: "G/L Account", width: 200 },
     { key: "AccountName", title: "G/L Account Name", width: 200 },
     { key: "Description", title: "Description", width: 300 },
     { key: "DiscountPercent", title: "Disc %", width: 120 },
     { key: "TaxCode", title: "Tax Code", width: 140 },
+    ...(needsLineRequiredDateColumn ? [{ key: "RequiredDate", title: "Required Date", width: 150 }] : []),
     { key: "LineTotal", title: "Line Total", width: 180 },
     { key: "TaxAmount", title: "Tax Amount (LC)", width: 180 },
+    { key: "Project", title: "Project", width: 140 },
     { key: "Freight1Type", title: "Freight 1 Type", width: 180 },
     { key: "Freight1LCAmount", title: "Freight 1 (LC)", width: 180 },
     { key: "Freight2Type", title: "Freight 2 Type", width: 180 },
     { key: "Freight2LCAmount", title: "Freight 2 (LC)", width: 180 },
     { key: "Freight3Type", title: "Freight 3 Type", width: 180 },
     { key: "Freight3LCAmount", title: "Freight 3 (LC)", width: 180 },
+    ...activeDimensions.flatMap((n) => [
+      { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
+      { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
+    ]),
+    { key: "WTLiable", title: "WTax Liable", width: 100 },
   ].filter((col) => {
-    if (col.key === "actions") return true;
+    if (col.key === "serial" || col.key === "actions") return true;
+    if (col.key === "WTLiable") return isWTaxUiEnabled;
     return fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false;
   });
 
@@ -638,6 +644,7 @@ export function PurchaseItems() {
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSelectItems={handleOnSelectItems}
+        itemUsage="purchase"
         type={documentMode === "service" ? "service" : "item"}
       />
       <BulkResultModal

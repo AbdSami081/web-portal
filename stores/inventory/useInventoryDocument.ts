@@ -53,6 +53,8 @@ interface IOPRDDocumentStore {
   addLines: (lines: InventoryDocumentLine[]) => void;
   removeLine: (index: number) => void;
   updateLine: (itemCode: string, updated: Partial<InventoryDocumentLine>) => void;
+  updateLineByIndex: (index: number, updated: Partial<InventoryDocumentLine>) => void;
+  copyFieldToLinesBelow: (fromIndex: number, field: keyof InventoryDocumentLine, value: unknown) => void;
   setLineSerials: (itemCode: string, serials: any[]) => void;
   setLineBatches: (itemCode: string, batches: any[]) => void;
   updateAllLinesWarehouse: (whs: string, isFrom: boolean) => void;
@@ -168,6 +170,19 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
         lines: s.lines.map((l) => (l.ItemCode === itemCode ? { ...l, ...updated } : l)),
       })),
 
+    updateLineByIndex: (index, updated) =>
+      set((s) => {
+        if (index < 0 || index >= s.lines.length) return s;
+        const lines = [...s.lines];
+        lines[index] = { ...lines[index], ...updated };
+        return { lines };
+      }),
+
+    copyFieldToLinesBelow: (fromIndex, field, value) =>
+      set((s) => ({
+        lines: s.lines.map((line, i) => (i > fromIndex ? { ...line, [field]: value } : line)),
+      })),
+
     setLineSerials: (itemCode, serials) =>
       set((s) => ({
         lines: s.lines.map((l) => (l.ItemCode === itemCode ? { ...l, SerialNumbers: serials } : l)),
@@ -241,6 +256,7 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
           ...pickLineUdfs(line),
           ItemCode: line.ItemCode,
           Dscription: line.ItemDescription || line.Dscription || line.ItemName || "",
+          Project: line.ProjectCode || line.Project || "",
           FromWhsCode: fromWhs,
           WhsCode: toWhs,
           BPLid: line.BPLid ?? branchId,
