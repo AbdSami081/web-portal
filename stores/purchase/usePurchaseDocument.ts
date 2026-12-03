@@ -364,16 +364,18 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
       });
 
       set({
-        requester: doc.requester || {
-          CardCode: doc.CardCode,
-          CardName: doc.CardName,
-          CardType: "cSupplier",
-          Balance: 0,
-          Phone1: "",
-          Email: "",
-          Currency: doc.DocCurrency || doc.Currency || "USD",
-          DocumentStatus: "bost_Open",
-        },
+        requester: doc.requester || (doc.CardCode
+          ? {
+            CardCode: doc.CardCode,
+            CardName: doc.CardName,
+            CardType: "cSupplier",
+            Balance: 0,
+            Phone1: "",
+            Email: "",
+            Currency: doc.DocCurrency || doc.Currency || "USD",
+            DocumentStatus: "bost_Open",
+          }
+          : get().requester),
         lines: mappedLines,
         docDate: (doc.DocDate || doc.docDate || new Date().toISOString()).split("T")[0],
         docDueDate: (doc.DocDueDate || doc.docDueDate || new Date().toISOString()).split("T")[0],
