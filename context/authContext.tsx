@@ -19,6 +19,7 @@ import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 interface User {
   empId: string;
   sapUserId?: number;
+  userCode: string;
   userName: string;
   fullName?: string;
   role: string;
@@ -73,11 +74,12 @@ const buildUser = (
     .map((id: string) => id.trim().toLowerCase())
     .filter((id: string) => id !== "");
 
-  let uniqueAllowed = tokenModules;
-  if (access) {
-    const dbAllowed = access.flatMap((a) => (a.componentId ? [a.moduleId, a.componentId] : [a.moduleId]));
-    uniqueAllowed = [...new Set([...tokenModules, ...dbAllowed.map((id) => id.toLowerCase())])];
-  }
+  const uniqueAllowed = access === null
+    ? tokenModules
+    : [...new Set(access
+        .flatMap((entry) => entry.componentId ? [entry.moduleId, entry.componentId] : [entry.moduleId])
+        .map((id) => id.trim().toLowerCase())
+        .filter(Boolean))];
 
   const role = decoded.role || decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
   const isAdmin = role?.toLowerCase() === "admin";
@@ -95,6 +97,7 @@ const buildUser = (
   return {
     empId: overrides?.empId || decoded.sub || decoded.nameid,
     sapUserId,
+    userCode: overrides?.userCode || decoded.UserCode || decoded.userCode || "",
     userName,
     fullName,
     role: overrides?.role || role || (isAdmin ? "Admin" : "User"),
@@ -152,17 +155,19 @@ const refreshPermissions = async (
   companyDB: string,
   overrides: Partial<User> | undefined,
   onUpdate: (user: User) => void,
-  onLoadingChange: (loading: boolean) => void
+  onLoadingChange: (loading: boolean) => void,
+  forceRefresh = false,
+  silentRefresh = false
 ) => {
-  onLoadingChange(true);
+  if (!silentRefresh) onLoadingChange(true);
   try {
-    const access = await getUserAccess(empId, companyDB);
+    const access = await getUserAccess(empId, companyDB, { forceRefresh });
     onUpdate(buildUser(decoded, access, companyDB, overrides));
   } catch (err) {
     console.error("Failed to load permissions from DB", err);
-    onUpdate(buildUser(decoded, null, companyDB, overrides));
+    onUpdate(buildUser(decoded, [], companyDB, overrides));
   } finally {
-    onLoadingChange(false);
+    if (!silentRefresh) onLoadingChange(false);
   }
 };
 
@@ -196,7 +201,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     setAccessToken(token);
     useAuthStore.getState().startExpiryTimer(token);
-    
+
+    setIsPermissionsLoading(true);
     setUser(buildUser(decoded, null, companyDB, initialOverrides));
     
 
@@ -206,7 +212,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       companyDB,
       initialOverrides,
       setUser,
-      setIsPermissionsLoading
+      setIsPermissionsLoading,
+      true
     );
     void initializeBranchSession();
     void useUoMStore.getState().loadUoMs();
@@ -233,6 +240,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const interval = setInterval(checkToken, 5000);
     return () => clearInterval(interval);
   }, [pathname, router]);
+
+  useEffect(() => {
+    if (!user || !accessToken) return;
+
+    const decoded = parseJwt(accessToken);
+    if (!decoded) return;
+
+    const refresh = () => {
+      void refreshPermissions(
+        decoded,
+        user.empId,
+        user.companyDB,
+        {
+          sapUserId: user.sapUserId,
+          userCode: user.userCode,
+          userName: user.userName,
+          fullName: user.fullName,
+          role: user.role,
+          isSuperAdmin: user.isSuperAdmin,
+        },
+        setUser,
+        setIsPermissionsLoading,
+        true,
+        true
+      );
+    };
+
+    const interval = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [user?.empId, accessToken]);
 
   const login = async (userName: string, password: string, dbParams?: Partial<LoginPayload>) => {
     if (loginInProgressRef.current) return;
@@ -264,6 +305,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const overrides = {
         empId,
         sapUserId: data.user.sapUserId,
+        userCode: data.user.userCode,
         userName: data.user.userName,
         fullName: data.user.fullName || data.user.userName,
         role: data.user.role,
@@ -274,6 +316,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       useAuthStore.getState().startExpiryTimer(data.accessToken);
 
       const immediateUser = buildUser(decoded, null, companyDB, overrides);
+      setIsPermissionsLoading(true);
       setUser(immediateUser);
       router.push("/dashboard");
       void useUoMStore.getState().loadUoMs();
@@ -295,7 +338,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         companyDB,
         overrides,
         setUser,
-        setIsPermissionsLoading
+        setIsPermissionsLoading,
+        true
       );
       useBranchStore.getState().clearBranch();
       void initializeBranchSession(true);

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, type ComponentType } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, ShieldCheck, Settings, FileText, BarChart2, Bell, Users } from "lucide-react";
+import { FilePlus2, Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, ShieldCheck, Settings, FileText, BarChart2, Bell, Activity as ActivityIcon, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -19,18 +19,19 @@ import { useAuth } from "@/context/authContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { SERVER_MENUS } from "@/lib/menu-data"
 
-const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
-  LayoutDashboardIcon,
-  BadgeDollarSign,
-  Package,
-  Factory,
-  ShoppingCart,
-  ClipboardList,
-  FileText,
-  ShieldCheck,
-  Settings,
-  BarChart2,
-  Users,
+const ICON_MAP: Record<string, any> = {
+  "LayoutDashboardIcon": LayoutDashboardIcon,
+  "BadgeDollarSign": BadgeDollarSign,
+  "Package": Package,
+  "Factory": Factory,
+  "ShoppingCart": ShoppingCart,
+  "ClipboardList": ClipboardList,
+  "FileText": FileText,
+  "ShieldCheck": ShieldCheck,
+  "Activity": ActivityIcon,
+  "Settings": ShieldCheck,
+  "BarChart2": BarChart2,
+  "Users": Users
 };
 
 const HeaderNav = () => {

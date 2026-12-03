@@ -1,5 +1,6 @@
 import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { DocumentType } from "@/types/master/DocumentType";
+import { SALES_TAB_FIELDS } from "@/components/sales/shared/DocumentItems";
 import {
   PURCHASE_HEADER_FIELDS,
   PURCHASE_FOOTER_FIELDS,
@@ -39,7 +40,13 @@ const PURCHASE_CATALOG: DocFieldCatalog = {
 };
 
 const SALES_CATALOG: DocFieldCatalog = {
-  header: dedupe(resolveFields([...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS])),
+  header: dedupe(resolveFields([
+    ...SALES_HEADER_FIELDS,
+    { key: "DocNum", title: "Document Number", enabled: true },
+    { key: "BranchRegNo", title: "Branch Reg. No.", enabled: true },
+    ...SALES_TAB_FIELDS.map((field) => ({ ...field, enabled: true })),
+    ...SALES_FOOTER_FIELDS,
+  ])),
   line: dedupe(resolveFields([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS])),
 };
 

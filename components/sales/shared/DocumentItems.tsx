@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -20,7 +22,7 @@ import { getCustomerPrice } from "@/lib/sap/helpers/masterDataHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSalesDocConfig } from "./SalesDocumentLayout";
-import { Plus, FileText, Search } from "lucide-react";
+import { Plus, FileText, Search, MoreHorizontal } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -32,6 +34,7 @@ import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { BulkResultModal, type BulkResultRow } from "@/components/shared/BulkResultModal";
 import { AttachmentsTab } from "@/components/shared/AttachmentsTab";
+import { ReferenceInformationDialog } from "@/components/sales/shared/ReferenceInformationDialog";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
@@ -45,14 +48,165 @@ import { hasInvalidPrice } from "@/lib/sap/helpers/priceValidationHelper";
 import { resolveBranchForWarehouse } from "@/lib/sap/helpers/branchHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
+import {
+  getBusinessPartnerProjects,
+  getBillToOptions,
+  getBpChannelContactOptions,
+  getBpChannelNameOptions,
+  getShipToOptions,
+  getShippingTypes,
+  getUserLanguageOptions,
+  type BusinessPartnerProject,
+  type LogisticsMasterOption,
+  type ShippingType,
+} from "@/api+/sap/BusinessPartner/BPService";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+
+export const SALES_LINE_FIELDS: FieldCatalogEntry[] = [
+  { key: "ItemCode", title: "Item Code" },
+  { key: "ItemName", title: "Item Description" },
+  { key: "Quantity", title: "Qty" },
+  { key: "OnHand", title: "Qty In Whs" },
+  { key: "Price", title: "Price" },
+  { key: "DiscountPercent", title: "Disc %" },
+  { key: "TaxCode", title: "Tax Code" },
+  { key: "TaxAmount", title: "Tax Amount (LC)" },
+  { key: "WarehouseCode", title: "Whs" },
+  { key: "BPLid", title: "Branch" },
+  { key: "UoMCode", title: "UoM Code" },
+  { key: "UoMName", title: "UoM Name" },
+  { key: "LineTotal", title: "Line Total" },
+  { key: "Freight1Type", title: "Freight 1 Type" },
+  { key: "Freight1LCAmount", title: "Freight 1 (LC)" },
+  { key: "Freight2Type", title: "Freight 2 Type" },
+  { key: "Freight2LCAmount", title: "Freight 2 (LC)" },
+  { key: "Freight3Type", title: "Freight 3 Type" },
+  { key: "Freight3LCAmount", title: "Freight 3 (LC)" },
+];
+
+export const SALES_SERVICE_LINE_FIELDS: FieldCatalogEntry[] = [
+  { key: "AccountCode", title: "G/L Account" },
+  { key: "AccountName", title: "G/L Account Name" },
+  { key: "Description", title: "Description" },
+  { key: "DiscountPercent", title: "Disc %" },
+  { key: "TaxCode", title: "Tax Code" },
+  { key: "LineTotal", title: "Line Total" },
+  { key: "TaxAmount", title: "Tax Amount (LC)" },
+  { key: "Freight1Type", title: "Freight 1 Type" },
+  { key: "Freight1LCAmount", title: "Freight 1 (LC)" },
+  { key: "Freight2Type", title: "Freight 2 Type" },
+  { key: "Freight2LCAmount", title: "Freight 2 (LC)" },
+  { key: "Freight3Type", title: "Freight 3 Type" },
+  { key: "Freight3LCAmount", title: "Freight 3 (LC)" },
+];
+
+export const SALES_TAB_FIELDS: FieldCatalogEntry[] = [
+  { key: "ShipToCode", title: "Ship To" },
+  { key: "ShipToAddress", title: "Ship To Address" },
+  { key: "PayToCode", title: "Bill To" },
+  { key: "BillToAddress", title: "Bill To Address" },
+  { key: "TransportationCode", title: "Shipping Type" },
+  { key: "LanguageCode", title: "Language" },
+  { key: "ProcureNonDropShip", title: "Procure Non Drop-Ship Items" },
+  { key: "ProcureDropShip", title: "Procure Drop-Ship Items" },
+  { key: "Confirmed", title: "Confirmed" },
+  { key: "BPChannelCode", title: "BP Channel Name" },
+  { key: "BPChannelContact", title: "BP Channel Contact" },
+  { key: "JournalMemo", title: "Journal Remark" },
+  { key: "PaymentGroupCode", title: "Payment Terms" },
+  { key: "PaymentMethod", title: "Payment Method" },
+  { key: "ManualDueDate", title: "Manual Due Date" },
+  { key: "ExtraMonth", title: "Due Date Extra Month" },
+  { key: "ExtraDays", title: "Due Date Extra Days" },
+  { key: "PayDuMonth", title: "Due Date Adjustment" },
+  { key: "CashDiscountDateOffset", title: "Cash Discount Date Offset" },
+  { key: "UseShpdGoodsAct", title: "Use Shipped Goods Account" },
+  { key: "Project", title: "Business Partner Project" },
+  { key: "QRCodeFrom", title: "Create QR Code From" },
+  { key: "Indicator", title: "Indicator" },
+  { key: "FederalTaxID", title: "Federal Tax ID" },
+  { key: "NumAtCard", title: "Order Number" },
+  { key: "DocumentReferences", title: "Referenced Document" },
+  { key: "ReferenceTransactionType", title: "Reference Transaction Type" },
+  { key: "ReferenceDocNumber", title: "Reference Document Number" },
+  { key: "ReferenceExternalDocNumber", title: "Reference External Document Number" },
+  { key: "ReferenceDate", title: "Reference Date" },
+  { key: "ReferenceRemarks", title: "Reference Remarks" },
+  { key: "FatherType", title: "Consolidation Type" },
+  { key: "FatherCard", title: "Father Card" },
+];
+
+const addressComponentFields = [
+  "Street / PO Box",
+  "Street No.",
+  "Block",
+  "City",
+  "Zip Code",
+  "County",
+  "State",
+  "Country/Region",
+  "Building/Floor/Room",
+  "Address Name 2",
+  "Address Name 3",
+  "GLN",
+];
+
+const addressExtensionFieldMap: Record<string, string> = {
+  "Street / PO Box": "Street",
+  "Street No.": "StreetNo",
+  Block: "Block",
+  City: "City",
+  "Zip Code": "ZipCode",
+  County: "County",
+  State: "State",
+  "Country/Region": "Country",
+  "Building/Floor/Room": "BuildingFloorRoom",
+  "Address Name 2": "Address2",
+  "Address Name 3": "Address3",
+  GLN: "GLN",
+};
+
+const toSapAddressExtension = (draft: Record<string, string>, prefix: "ShipTo" | "BillTo") =>
+  Object.fromEntries(
+    addressComponentFields.map((field) => [
+      `${prefix}${addressExtensionFieldMap[field]}`,
+      draft[field] ?? "",
+    ]),
+  );
+
+const getMasterOptionValue = (
+  option: LogisticsMasterOption,
+  keys: string[],
+) => {
+  for (const key of keys) {
+    const value = option[key];
+    if ((typeof value === "string" || typeof value === "number") && String(value).trim()) {
+      return String(value);
+    }
+  }
+  return "";
+};
+
+const getShipToOptionKey = (address: LogisticsMasterOption) =>
+  `${String(address.CardCode ?? "")}:${getMasterOptionValue(address, ["ShipToCode", "AddressName", "AddressCode", "Code"])}`;
 
 export function DocumentItems() {
   const { watch, setValue, register } = useFormContext();
 
   const selectedCardCode = watch("CardCode");
+  const documentReferences = watch("DocumentReferences") ?? [];
+  const documentReferenceCount = Array.isArray(documentReferences) ? documentReferences.length : 0;
   const docStatus = watch("DocStatus");
 
   const {
@@ -73,7 +227,13 @@ export function DocumentItems() {
   const [activeTab, setActiveTab] = useState("content");
 
   const [fatherCardModalOpen, setFatherCardModalOpen] = useState(false);
-
+  const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
+  const [shipToDialogOpen, setShipToDialogOpen] = useState(false);
+  const [shipToAddress, setShipToAddress] = useState("");
+  const [shipToAddressDraft, setShipToAddressDraft] = useState<Record<string, string>>({});
+  const [billToDialogOpen, setBillToDialogOpen] = useState(false);
+  const [billToAddress, setBillToAddress] = useState("");
+  const [billToAddressDraft, setBillToAddressDraft] = useState<Record<string, string>>({});
   const documentMode = useSalesDocument(
   (state) => state.documentMode
 );
@@ -82,9 +242,21 @@ const setDocumentMode = useSalesDocument(
   (state) => state.setDocumentMode
 );
   const [serviceLines, setServiceLines] = useState<any[]>([]);
+  const [shippingTypes, setShippingTypes] = useState<ShippingType[]>([]);
+  const [businessPartnerProjects, setBusinessPartnerProjects] = useState<BusinessPartnerProject[]>([]);
+  const [shipToOptions, setShipToOptions] = useState<LogisticsMasterOption[]>([]);
+  const [shipToMasterOptions, setShipToMasterOptions] = useState<LogisticsMasterOption[]>([]);
+  const [shipToSelectionKey, setShipToSelectionKey] = useState("");
+  const [billToOptions, setBillToOptions] = useState<LogisticsMasterOption[]>([]);
+  const [languageOptions, setLanguageOptions] = useState<LogisticsMasterOption[]>([]);
+  const [bpChannelNameOptions, setBpChannelNameOptions] = useState<LogisticsMasterOption[]>([]);
+  const [bpChannelContactOptions, setBpChannelContactOptions] = useState<LogisticsMasterOption[]>([]);
   const config = useSalesDocConfig();
+  const referenceDocumentSettings = getFieldSettings(config.type, "headerFieds", "DocumentReferences");
 
   const isARInvoice = config.type === DocumentType.ARInvoice;
+  const hasLogisticsTab = !isARInvoice;
+  const hasAccountingTab = true;
 
   const isTableDisabled = config.isDisabledTable(docStatus);
 
@@ -114,6 +286,120 @@ const setDocumentMode = useSalesDocument(
   useEffect(() => {
     loadDocumentEssentials("O");
   }, [loadDocumentEssentials]);
+
+  useEffect(() => {
+    getShippingTypes()
+      .then(setShippingTypes)
+      .catch((error) => {
+        console.error("Failed to load shipping types:", error);
+        toast.error("Failed to load Shipping Types");
+      });
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getBusinessPartnerProjects()
+      .then((projects) => {
+        if (isCurrent) setBusinessPartnerProjects(projects);
+      })
+      .catch((error) => {
+        console.error("Failed to load business partner projects:", error);
+        if (isCurrent) toast.error("Failed to load Business Partner Projects");
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasLogisticsTab) return;
+
+    let isCurrent = true;
+    const requests = [
+      { label: "Ship To", load: getShipToOptions, set: setShipToMasterOptions },
+      { label: "Bill To", load: getBillToOptions, set: setBillToOptions },
+      { label: "Languages", load: getUserLanguageOptions, set: setLanguageOptions },
+      { label: "BP Channel Names", load: getBpChannelNameOptions, set: setBpChannelNameOptions },
+      { label: "BP Channel Contacts", load: getBpChannelContactOptions, set: setBpChannelContactOptions },
+    ] as const;
+
+    Promise.all(
+      requests.map(async ({ label, load, set }) => {
+        try {
+          const options = await load();
+          if (isCurrent) set(options);
+          return null;
+        } catch (error) {
+          console.error(`Failed to load ${label} logistics options:`, error);
+          return label;
+        }
+      }),
+    ).then((failures) => {
+      const failedLabels = failures.filter(
+        (label): label is Exclude<typeof label, null> => label !== null,
+      );
+      if (isCurrent && failedLabels.length > 0) {
+        toast.error(`Failed to load logistics options: ${failedLabels.join(", ")}`);
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [hasLogisticsTab]);
+
+  useEffect(() => {
+    if (!hasLogisticsTab) return;
+
+    const partner = customer;
+    const partnerAddresses = partner?.BPAddresses ?? partner?.Addresses ?? [];
+    const partnerMatches = Boolean(
+      partner?.CardCode &&
+      String(partner.CardCode).trim().toLowerCase() === String(selectedCardCode ?? "").trim().toLowerCase(),
+    );
+    const addresses = partnerMatches && Array.isArray(partnerAddresses) && partnerAddresses.length > 0
+      ? partnerAddresses.map((address) => ({
+          ...address,
+          CardCode: partner?.CardCode,
+          CardName: partner?.CardName,
+          IsDefaultShipTo: address.AddressName === partner?.ShipToDefault,
+        }))
+      : selectedCardCode
+        ? shipToMasterOptions.filter((address) =>
+            String(address.CardCode ?? "").trim().toLowerCase() ===
+            String(selectedCardCode).trim().toLowerCase(),
+          )
+        : shipToMasterOptions;
+    const options = Array.isArray(addresses)
+      ? addresses.filter((address) => {
+          const type = String(address.AddressType ?? address.Type ?? "").toLowerCase();
+          return !type || type.includes("ship");
+        })
+      : [];
+
+    setShipToOptions(options);
+    setShipToSelectionKey((current) => {
+      if (!selectedCardCode || !current) return current;
+      const selectedOption = options.find((option) => getShipToOptionKey(option) === current);
+      return selectedOption ? current : "";
+    });
+    if (!selectedCardCode || options.length === 0) return;
+
+    const preferred = options.find((address) =>
+      address.IsDefaultShipTo === true ||
+      getMasterOptionValue(address, ["AddressName", "Code", "AddressCode"]) === partner?.ShipToDefault,
+    ) ?? options[0];
+    const currentCode = String(watch("ShipToCode") ?? "");
+    const currentIsValid = options.some((address) =>
+      getMasterOptionValue(address, ["ShipToCode", "AddressName", "AddressCode", "Code"]) === currentCode,
+    );
+
+    if (!currentCode || !currentIsValid) {
+      const code = getMasterOptionValue(preferred, ["ShipToCode", "AddressName", "AddressCode", "Code"]);
+      if (code) setValue("ShipToCode", code, { shouldDirty: false });
+    }
+  }, [customer, hasLogisticsTab, selectedCardCode, setValue, shipToMasterOptions, watch]);
 
  const handleOnSelectItems = (items: Item[]) => {
   if (documentMode === "service") {
@@ -281,6 +567,7 @@ console.log("UOM DEBUG", {
   setDialogOpen(false);
 };
 
+ 
   const handleExcelPaste = async (e: React.ClipboardEvent) => {
     if (documentMode === "service") return;
     if (!customer?.CardCode) {
@@ -314,6 +601,7 @@ console.log("UOM DEBUG", {
 
     if (parsedRows.length === 0) return;
 
+   
     const toastId = toast.loading(`Looking up ${parsedRows.length} item(s)...`);
     const itemsByCode = await fetchItemsByCodesBulk(
       parsedRows.map((r) => r.itemCode),
@@ -405,14 +693,29 @@ console.log("UOM DEBUG", {
       line,
     });
   };
+  
 
   const fieldAccess = useSalesDocument((state) => state.fieldAccess);
+  const getTabFieldSettings = (fieldName: string) =>
+    getFieldSettings(config.type, "headerFieds", fieldName);
+  const isTabFieldVisible = (fieldName: string) =>
+    fieldAccess.includes(fieldName) && getTabFieldSettings(fieldName).visible !== false;
+  const isTabFieldEnabled = (fieldName: string) =>
+    getTabFieldSettings(fieldName).enable !== false && !isTableDisabled;
+  const shipToCodeVisible = isTabFieldVisible("ShipToCode");
+  const shipToAddressVisible = isTabFieldVisible("ShipToAddress");
+  const currentShipToCode = String(watch("ShipToCode") ?? "");
+  const selectedShipToOption = shipToOptions.find((option) =>
+    getMasterOptionValue(option, ["ShipToCode", "AddressName", "AddressCode", "Code"]) === currentShipToCode &&
+    (!selectedCardCode || String(option.CardCode ?? "").trim().toLowerCase() === String(selectedCardCode).trim().toLowerCase()),
+  );
+  const shipToSelectValue = shipToSelectionKey ||
+    (selectedShipToOption ? getShipToOptionKey(selectedShipToOption) : "");
+  const billToCodeVisible = isTabFieldVisible("PayToCode");
+  const billToAddressVisible = isTabFieldVisible("BillToAddress");
   const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
   const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
-  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
-  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
-  // that already carries saved WTax data should never have it silently hidden.
   const isWTaxUiEnabled =
     (approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES") ||
     wtaxRowCount > 0;
@@ -686,6 +989,17 @@ console.log("UOM DEBUG", {
   const isEditMode = Boolean(docEntry && Number(docEntry) > 0);
   const isLineUpdateBlocked = isFinancialDoc && isEditMode;
 
+
+  const selectCls = "h-8 w-full max-w-[260px] text-xs";
+  const inputCls = "h-8 w-full max-w-[260px] text-xs";
+  const textareaCls = "w-full max-w-[260px] resize-none text-xs";
+  const checkboxCls =
+    "border-neutral-400 data-[state=checked]:border-black data-[state=checked]:bg-black data-[state=checked]:text-white";
+  const dotsBtnCls = "h-8 w-8 shrink-0 bg-black text-white hover:bg-neutral-800";
+  const rowCls = "grid grid-cols-[135px_1fr] items-center gap-2";
+  const logisticsRowCls = "grid grid-cols-[105px_1fr] items-center gap-2";
+  const labelCls = "text-xs";
+
   return (
     <div className="grid w-full relative pt-2 overflow-visible">
       <Tabs
@@ -693,8 +1007,28 @@ console.log("UOM DEBUG", {
         onValueChange={setActiveTab}
         className="w-full pt-1 overflow-x-auto"
       >
+        <div className="flex items-center gap-3 mb-4">
+          <AppLabel className="text-sm font-semibold">Type</AppLabel>
+          <Select
+            value={documentMode || "items"}
+            disabled={isEditMode}
+            onValueChange={(value) => {
+              const nextMode = value as "items" | "service";
+              if (nextMode !== documentMode && lines.length > 0) clearLines();
+              setDocumentMode(nextMode);
+            }}
+          >
+            <SelectTrigger className="w-48 h-9">
+              <SelectValue placeholder="Select type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="items">Items</SelectItem>
+              <SelectItem value="service">Service</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <TabsList
-          className={`grid ${isARInvoice ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}
+          className={`grid ${hasLogisticsTab ? "w-[480px] grid-cols-4" : isARInvoice ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}
         >
           <TabsTrigger
             value="content"
@@ -702,6 +1036,24 @@ console.log("UOM DEBUG", {
           >
             Content
           </TabsTrigger>
+
+          {hasLogisticsTab && (
+            <TabsTrigger
+              value="logistics"
+              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
+            >
+              Logistics
+            </TabsTrigger>
+          )}
+
+          {hasAccountingTab && (
+            <TabsTrigger
+              value="accounting"
+              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
+            >
+              Accounting
+            </TabsTrigger>
+          )}
 
           <TabsTrigger
             value="attachments"
@@ -715,42 +1067,10 @@ console.log("UOM DEBUG", {
             )}
           </TabsTrigger>
 
-          {isARInvoice && (
-            <TabsTrigger
-              value="accounting"
-              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
-            >
-              Accounting
-            </TabsTrigger>
-          )}
+
         </TabsList>
-
-        <div className="flex items-center gap-3 mb-4">
-          <AppLabel className="text-sm font-semibold">Type</AppLabel>
-
-          <Select
-            value={documentMode || "items"}
-            disabled={isEditMode}
-            onValueChange={(value) => {
-              const nextMode = value as "items" | "service";
-              if (nextMode !== documentMode && lines.length > 0) {
-                clearLines();
-              }
-              setDocumentMode(nextMode);
-            }}
-          >
-            <SelectTrigger className="w-48 h-9">
-              <SelectValue placeholder="Select type" />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectItem value="items">Items</SelectItem>
-
-              <SelectItem value="service">Service</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <TabsContent
+        
+<TabsContent
           value="content"
           className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 overflow-x-auto"
         >
@@ -1012,6 +1332,312 @@ console.log("UOM DEBUG", {
           )}
         </TabsContent>
 
+        {hasLogisticsTab && (
+          <TabsContent
+            value="logistics"
+            className="mt-0 pt-2 animate-in fade-in duration-300"
+          >
+            <div className="min-h-[230px] rounded-md border border-neutral-300 bg-white p-3">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+                {/* Left Section */}
+                <div className="space-y-3">
+                  {/* Ship To */}
+                  {(shipToCodeVisible || shipToAddressVisible) && (
+                  <div className={`grid ${shipToCodeVisible && shipToAddressVisible ? "grid-cols-[150px_250px_28px]" : shipToCodeVisible ? "grid-cols-[150px]" : "grid-cols-[250px_28px]"} items-end gap-2`}>
+                    {shipToCodeVisible && <div className="space-y-1">
+                      <label className={labelCls}>Ship To</label>
+                      <Select
+                        value={shipToSelectValue}
+                        onValueChange={(value) => {
+                          const selectedAddress = shipToOptions.find((option) =>
+                            getShipToOptionKey(option) === value,
+                          );
+                          setShipToSelectionKey(value);
+                          if (selectedAddress) {
+                            setValue("ShipToCode", getMasterOptionValue(selectedAddress, ["ShipToCode", "AddressName", "AddressCode", "Code"]), { shouldDirty: true });
+                          }
+                          if (selectedAddress) {
+                            const addressDraft = Object.fromEntries(
+                              addressComponentFields.map((field) => [
+                                field,
+                                String(selectedAddress[addressExtensionFieldMap[field]] ?? ""),
+                              ]),
+                            );
+                            setValue("AddressExtension", {
+                              ...(watch("AddressExtension") ?? {}),
+                              ...toSapAddressExtension(addressDraft, "ShipTo"),
+                            }, { shouldDirty: true });
+                          }
+                        }}
+                        disabled={!isTabFieldEnabled("ShipToCode")}
+                        >
+                        <SelectTrigger className="h-7 w-full text-xs">
+                          <SelectValue placeholder="Select address" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {shipToOptions.map((option, index) => {
+                            const value = getMasterOptionValue(option, [
+                              "ShipToCode",
+                              "AddressName",
+                              "AddressCode",
+                              "Code",
+                            ]);
+                            const addressLabel = getMasterOptionValue(option, [
+                              "Street",
+                              "Address",
+                              "AddressName",
+                              "Name",
+                              "ShipToCode",
+                              "AddressCode",
+                              "Code",
+                            ]);
+                            const optionKey = getShipToOptionKey(option);
+                            const label = addressLabel || value;
+                            return value ? (
+                              <SelectItem key={`${optionKey}-${index}`} value={optionKey}>
+                                {label}
+                              </SelectItem>
+                            ) : null;
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>}
+                    {shipToAddressVisible && <Textarea
+                      className="h-[42px] w-full resize-none text-xs"
+                      aria-label="Ship To address"
+                      value={watch("ShipToAddress") ?? shipToAddress}
+                      disabled={!isTabFieldEnabled("ShipToAddress")}
+                      onChange={(event) => {
+                        setShipToAddress(event.target.value);
+                        setValue("ShipToAddress", event.target.value, { shouldDirty: true });
+                      }}
+                    />}
+                    {shipToAddressVisible && <Button
+                      type="button"
+                      size="icon"
+                      aria-label="Open Ship To address details"
+                      className="h-7 w-7 bg-neutral-900 px-1 text-white hover:bg-neutral-800"
+                      disabled={!isTabFieldEnabled("ShipToAddress")}
+                      onClick={() => {
+                        const parts = (watch("ShipToAddress") ?? shipToAddress).split("\n");
+                        setShipToAddressDraft(
+                          Object.fromEntries(
+                            addressComponentFields.map((field, index) => [field, parts[index] ?? ""]),
+                          ),
+                        );
+                        setShipToDialogOpen(true);
+                      }}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>}
+                  </div>
+                  )}
+
+                  {/* Bill To */}
+                  {(billToCodeVisible || billToAddressVisible) && (
+                  <div className={`grid ${billToCodeVisible && billToAddressVisible ? "grid-cols-[150px_250px_28px]" : billToCodeVisible ? "grid-cols-[150px]" : "grid-cols-[250px_28px]"} items-end gap-2`}>
+                    {billToCodeVisible && <div className="space-y-1">
+                      <label className={labelCls}>Bill To</label>
+                      <Select value={watch("PayToCode") || ""} onValueChange={(value) => setValue("PayToCode", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("PayToCode")}>
+                        <SelectTrigger className="h-7 w-full text-xs">
+                          <SelectValue placeholder="Select address" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="default">Default</SelectItem>
+                          {billToOptions.map((option, index) => {
+                            const value = getMasterOptionValue(option, [
+                              "PayToCode",
+                              "AddressCode",
+                              "Code",
+                              "Address",
+                              "AddressName",
+                              "Name",
+                              "Id",
+                            ]);
+                            const label = getMasterOptionValue(option, [
+                              "AddressName",
+                              "Name",
+                              "Address",
+                              "PayToCode",
+                              "AddressCode",
+                              "Code",
+                            ]);
+                            return value ? (
+                              <SelectItem key={`${value}-${index}`} value={value}>
+                                {label || value}
+                              </SelectItem>
+                            ) : null;
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>}
+                    {billToAddressVisible && <Textarea className="h-[42px] w-full resize-none text-xs" aria-label="Bill To address" value={watch("BillToAddress") ?? billToAddress} disabled={!isTabFieldEnabled("BillToAddress")}
+                     onChange={(event) => {
+                       setBillToAddress(event.target.value);
+                       setValue("BillToAddress", event.target.value, { shouldDirty: true });
+                     }}/>}
+                    {billToAddressVisible && <Button
+                      type="button"
+                      size="icon"
+                      aria-label="Open Bill To address details"
+                      className="h-7 w-7 bg-neutral-900 px-1 text-white hover:bg-neutral-800"
+                      disabled={!isTabFieldEnabled("BillToAddress")}
+                      onClick={() => {
+                        const parts = (watch("BillToAddress") ?? billToAddress).split("\n");
+                        setBillToAddressDraft(
+                          Object.fromEntries(
+                            addressComponentFields.map((field, index) => [field, parts[index] ?? ""]),
+                          ),
+                        );
+                        setBillToDialogOpen(true);
+                      }}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>}
+                  </div>
+                  )}
+
+                  {/* Shipping Type */}
+                  {isTabFieldVisible("TransportationCode") && <div className="grid grid-cols-[150px_250px] items-center gap-2">
+                    <label className={labelCls}>Shipping Type</label>
+                    <Select value={watch("TransportationCode") == null ? "" : String(watch("TransportationCode"))} onValueChange={(value) => setValue("TransportationCode", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("TransportationCode")}>
+                      <SelectTrigger className="h-7 w-full text-xs">
+                        <SelectValue placeholder="Select shipping type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {shippingTypes.map((shippingType) => (
+                          <SelectItem key={shippingType.Code} value={String(shippingType.Code)}>
+                            {shippingType.Name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>}
+                </div>
+
+                {/* Right Section */}
+                <div className="ml-auto mr-16 w-full space-y-3 md:w-[280px]">
+                  {/* Language */}
+                  {isTabFieldVisible("LanguageCode") && <div className={logisticsRowCls}>
+                    <label className={labelCls}>Language</label>
+                    <Select value={watch("LanguageCode") == null ? "" : String(watch("LanguageCode"))} onValueChange={(value) => setValue("LanguageCode", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("LanguageCode")}>
+                      <SelectTrigger className="h-7 w-60 max-w-none text-xs">
+                        <SelectValue placeholder="Select language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {languageOptions.map((option, index) => {
+                          const value = getMasterOptionValue(option, [
+                            "LanguageCode",
+                            "Code",
+                            "LanguageId",
+                            "Id",
+                          ]);
+                          const label = getMasterOptionValue(option, [
+                            "LanguageFullName",
+                            "Language",
+                            "LanguageDescription",
+                            "LanguageName",
+                            "FullName",
+                            "Name",
+                            "Description",
+                            "EnglishName",
+                            "LanguageCode",
+                            "Code",
+                          ]);
+                          return value ? (
+                            <SelectItem key={`${value}-${index}`} value={value}>
+                              {label || value}
+                            </SelectItem>
+                          ) : null;
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>}
+
+                  {/* Options (aligned with field column) */}
+                  {(isTabFieldVisible("ProcureNonDropShip") || isTabFieldVisible("ProcureDropShip") || isTabFieldVisible("Confirmed")) && <div className="space-y-0.5 pl-[113px]">
+                    {isTabFieldVisible("ProcureNonDropShip") && <label className="flex items-center gap-2 text-xs">
+                      <Checkbox className={checkboxCls} checked={Boolean(watch("ProcureNonDropShip"))} disabled={!isTabFieldEnabled("ProcureNonDropShip")} onCheckedChange={(checked) => setValue("ProcureNonDropShip", checked === true, { shouldDirty: true })} />
+                      Procure Non Drop-Ship Items
+                    </label>}
+                    {isTabFieldVisible("ProcureDropShip") && <label className="flex items-center gap-2 text-xs">
+                      <Checkbox className={checkboxCls} checked={Boolean(watch("ProcureDropShip"))} disabled={!isTabFieldEnabled("ProcureDropShip")} onCheckedChange={(checked) => setValue("ProcureDropShip", checked === true, { shouldDirty: true })} />
+                      Procure Drop-Ship Items
+                    </label>}
+                    {isTabFieldVisible("Confirmed") && <label className="flex items-center gap-2 text-xs">
+                      <Checkbox className={checkboxCls} checked={Boolean(watch("Confirmed"))} disabled={!isTabFieldEnabled("Confirmed")} onCheckedChange={(checked) => setValue("Confirmed", checked === true, { shouldDirty: true })} />
+                      Confirmed
+                    </label>}
+                  </div>}
+
+                  {/* BP Channel Name */}
+                  {isTabFieldVisible("BPChannelCode") && <div className={logisticsRowCls}>
+                    <label className={`${labelCls} whitespace-nowrap`}>BP Channel Name</label>
+                    <Input type="text" aria-label="BP Channel Name" list="bp-channel-name-options" value={watch("BPChannelCode") ?? ""} disabled={!isTabFieldEnabled("BPChannelCode")} onChange={(event) => setValue("BPChannelCode", event.target.value, { shouldDirty: true })} className="h-7 w-60 max-w-none text-xs" />
+                    <datalist id="bp-channel-name-options">
+                      {bpChannelNameOptions.map((option, index) => {
+                        const value = getMasterOptionValue(option, [
+                          "Code",
+                          "ChannelCode",
+                          "BPChannelCode",
+                          "AbsEntry",
+                          "Id",
+                        ]);
+                        const label = getMasterOptionValue(option, [
+                          "Name",
+                          "ChannelName",
+                          "Description",
+                        ]);
+                        return value ? (
+                          <option key={`${value}-${index}`} value={value} label={label} />
+                        ) : null;
+                      })}
+                    </datalist>
+                  </div>}
+
+                  {/* BP Channel Contact */}
+                  {isTabFieldVisible("BPChannelContact") && <div className={logisticsRowCls}>
+                    <label className={`${labelCls} whitespace-nowrap`}>BP Channel Contact</label>
+                    <Select value={watch("BPChannelContact") == null ? "" : String(watch("BPChannelContact"))} onValueChange={(value) => setValue("BPChannelContact", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("BPChannelContact")}>
+                      <SelectTrigger className="h-7 w-60 max-w-none text-xs">
+                        <SelectValue placeholder="Select contact" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bpChannelContactOptions
+                          .filter((option) =>
+                            !selectedCardCode ||
+                            !option.CardCode ||
+                            String(option.CardCode).trim().toLowerCase() === String(selectedCardCode).trim().toLowerCase(),
+                          )
+                          .map((option, index) => {
+                            const value = getMasterOptionValue(option, [
+                              "ContactCode",
+                              "CntctCode",
+                              "InternalCode",
+                              "BPChannelContact",
+                              "Code",
+                              "Id",
+                            ]);
+                            const label = getMasterOptionValue(option, ["Name", "ContactName", "FullName"]) ||
+                              [option.FirstName, option.MiddleName, option.LastName]
+                                .filter((part) => part !== undefined && part !== null && String(part).trim())
+                                .map(String)
+                                .join(" ");
+                            return value ? (
+                              <SelectItem key={`${option.CardCode ?? ""}-${value}-${index}`} value={value}>
+                                {label || value}
+                              </SelectItem>
+                            ) : null;
+                          })}
+                      </SelectContent>
+                    </Select>
+                  </div>}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+        )}
+
         <TabsContent value="attachments" className="overflow-hidden mt-0">
           <AttachmentsTab
             attachments={attachments}
@@ -1022,13 +1648,181 @@ console.log("UOM DEBUG", {
           />
         </TabsContent>
 
-        {isARInvoice && (
+        {hasAccountingTab && (
           <TabsContent
             value="accounting"
             className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6"
           >
+            {!isARInvoice ? (
+              <div className="min-h-[320px] rounded-md border border-neutral-300 bg-white p-4 text-xs">
+                <div className="grid grid-cols-1 gap-x-10 gap-y-4 md:grid-cols-2">
+                  {/* Left */}
+                  <div className="space-y-4">
+                    {isTabFieldVisible("JournalMemo") && <div className={rowCls}>
+                      <label htmlFor="journal-remark">Journal Remark</label>
+                      <Input id="journal-remark" value={watch("JournalMemo") ?? ""} disabled={!isTabFieldEnabled("JournalMemo")} onChange={(event) => setValue("JournalMemo", event.target.value, { shouldDirty: true })} className={inputCls} />
+                    </div>}
+
+                    {isTabFieldVisible("PaymentGroupCode") && <div className={rowCls}>
+                      <label htmlFor="payment-terms">Payment Terms</label>
+                      <Select value={watch("PaymentGroupCode") == null ? "" : String(watch("PaymentGroupCode"))} onValueChange={(value) => setValue("PaymentGroupCode", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("PaymentGroupCode")}>
+                        <SelectTrigger id="payment-terms" className={selectCls}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent />
+                      </Select>
+                    </div>}
+
+                    {isTabFieldVisible("PaymentMethod") && <div className={rowCls}>
+                      <label htmlFor="payment-method">Payment Method</label>
+                      <Select value={watch("PaymentMethod") ?? ""} onValueChange={(value) => setValue("PaymentMethod", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("PaymentMethod")}>
+                        <SelectTrigger id="payment-method" className={selectCls}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent />
+                      </Select>
+                    </div>}
+
+                    
+{(isTabFieldVisible("ManualDueDate") || isTabFieldVisible("ExtraMonth") || isTabFieldVisible("ExtraDays") || isTabFieldVisible("PayDuMonth")) && <div className="space-y-2">
+  <div>Manually Recalculate Due Date:</div>
+
+  <div className="grid grid-cols-[1fr_72px_auto_72px_auto_1fr] items-center gap-2">
+    {isTabFieldVisible("ManualDueDate") && <Input
+      type="date"
+      aria-label="Selected Date"
+      value={watch("ManualDueDate") ?? ""}
+      disabled={!isTabFieldEnabled("ManualDueDate")}
+      onChange={(event) => setValue("ManualDueDate", event.target.value, { shouldDirty: true })}
+      className="h-8 w-full text-xs"
+    />}
+
+    {isTabFieldVisible("ExtraMonth") && <Input
+      aria-label="Months"
+      value={watch("ExtraMonth") ?? 0}
+      disabled={!isTabFieldEnabled("ExtraMonth")}
+      onChange={(event) => setValue("ExtraMonth", event.target.value, { shouldDirty: true })}
+      className="h-8 text-center text-xs"
+    />}
+
+    {isTabFieldVisible("ExtraMonth") && <span>Months +</span>}
+
+    {isTabFieldVisible("ExtraDays") && <Input
+      aria-label="Days"
+      value={watch("ExtraDays") ?? 0}
+      disabled={!isTabFieldEnabled("ExtraDays")}
+      onChange={(event) => setValue("ExtraDays", event.target.value, { shouldDirty: true })}
+      className="h-8 text-center text-xs"
+    />}
+
+    {isTabFieldVisible("ExtraDays") && <span>Days</span>}
+
+    {isTabFieldVisible("PayDuMonth") && <Select defaultValue="none" disabled={!isTabFieldEnabled("PayDuMonth")}>
+      <SelectTrigger
+        aria-label="Due date adjustment"
+        className="h-8 w-full text-xs"
+      >
+        <SelectValue />
+      </SelectTrigger>
+
+      <SelectContent>
+        <SelectItem value="none">None</SelectItem>
+      </SelectContent>
+    </Select>}
+  </div>
+</div>}
+
+
+                    {isTabFieldVisible("CashDiscountDateOffset") && <div className={rowCls}>
+                      <label htmlFor="cash-discount-offset">Cash Discount Date Offset:</label>
+                      <Input id="cash-discount-offset" type="number" value={watch("CashDiscountDateOffset") ?? ""} disabled={!isTabFieldEnabled("CashDiscountDateOffset")} onChange={(event) => setValue("CashDiscountDateOffset", event.target.value, { shouldDirty: true })} className={inputCls} />
+                    </div>}
+
+                    {isTabFieldVisible("UseShpdGoodsAct") && <label className="flex items-center gap-2 pl-[162px]">
+                      <Checkbox className={checkboxCls} checked={Boolean(watch("UseShpdGoodsAct"))} disabled={!isTabFieldEnabled("UseShpdGoodsAct")} onCheckedChange={(checked) => setValue("UseShpdGoodsAct", checked === true, { shouldDirty: true })} /> Use Shipped Goods Account
+                    </label>}
+                  </div>
+
+                  {/* Right */}
+                  <div className="space-y-4">
+                    {isTabFieldVisible("Project") && <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                      <label htmlFor="business-partner-project">Business Partner Project</label>
+                      <Select
+                        value={watch("Project") || "none"}
+                        disabled={!isTabFieldEnabled("Project")}
+                        onValueChange={(value) =>
+                          setValue("Project", value === "none" ? "" : value, {
+                            shouldDirty: true,
+                          })
+                        }
+                      >
+                        <SelectTrigger id="business-partner-project" className={selectCls}>
+                          <SelectValue placeholder="Select project" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          {businessPartnerProjects.map((project) => (
+                            <SelectItem key={project.Code} value={String(project.Code)}>
+                              {project.Name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>}
+
+                    {isTabFieldVisible("QRCodeFrom") && <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                      <label htmlFor="qr-code-from" className="pt-2">Create QR Code From</label>
+                      <Textarea id="qr-code-from" value={watch("QRCodeFrom") ?? ""} disabled={!isTabFieldEnabled("QRCodeFrom")} onChange={(event) => setValue("QRCodeFrom", event.target.value, { shouldDirty: true })} className={`${textareaCls} h-16`} />
+                    </div>}
+
+                    {isTabFieldVisible("Indicator") && <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                      <label htmlFor="indicator">Indicator</label>
+                      <Select value={watch("Indicator") ?? ""} onValueChange={(value) => setValue("Indicator", value, { shouldDirty: true })} disabled={!isTabFieldEnabled("Indicator")}>
+                        <SelectTrigger id="indicator" className={selectCls}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent />
+                      </Select>
+                    </div>}
+
+                    {isTabFieldVisible("FederalTaxID") && <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                      <label htmlFor="federal-tax-id">Federal Tax ID</label>
+                      <Input id="federal-tax-id" value={watch("FederalTaxID") ?? ""} disabled={!isTabFieldEnabled("FederalTaxID")} onChange={(event) => setValue("FederalTaxID", event.target.value, { shouldDirty: true })} className={inputCls} />
+                    </div>}
+
+                    {isTabFieldVisible("NumAtCard") && <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                      <label htmlFor="order-number">Order Number</label>
+                      <Input id="order-number" value={watch("NumAtCard") ?? ""} disabled={!isTabFieldEnabled("NumAtCard")} onChange={(event) => setValue("NumAtCard", event.target.value, { shouldDirty: true })} className={inputCls} />
+                    </div>}
+
+                    {isTabFieldVisible("DocumentReferences") && referenceDocumentSettings.visible && (
+                      <div className="grid w-fit grid-cols-[135px_260px] items-center gap-2 lg:ml-auto">
+                        <span>Referenced Document</span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="icon"
+                            className={dotsBtnCls}
+                            aria-label="Open reference information"
+                            disabled={!referenceDocumentSettings.enable || !isTabFieldEnabled("DocumentReferences")}
+                            onClick={() => setReferenceDialogOpen(true)}
+                          >
+                            ...
+                          </Button>
+                          {documentReferenceCount > 0 && (
+                            <span aria-label={`${documentReferenceCount} referenced documents`}>
+                              ({documentReferenceCount})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="w-full space-y-4 border rounded p-4">
-              <div className="flex items-center gap-3">
+              {isTabFieldVisible("FatherType") && <div className="flex items-center gap-3">
                 <AppLabel className="w-40 shrink-0">
                   Consolidation Type
                 </AppLabel>
@@ -1037,7 +1831,7 @@ console.log("UOM DEBUG", {
                   onValueChange={(val) =>
                     setValue("FatherType", val, { shouldDirty: true })
                   }
-                  disabled={isEditMode}
+                  disabled={isEditMode || !isTabFieldEnabled("FatherType")}
                 >
                   <SelectTrigger className="w-64" data-fms-field="FatherType">
                     <SelectValue placeholder="Select consolidation type" />
@@ -1051,9 +1845,9 @@ console.log("UOM DEBUG", {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
 
-              <div className="flex items-center gap-3">
+              {isTabFieldVisible("FatherCard") && <div className="flex items-center gap-3">
                 <AppLabel className="w-40 shrink-0">Father Card</AppLabel>
                 <div
                   className="flex items-center gap-1 w-64"
@@ -1070,14 +1864,15 @@ console.log("UOM DEBUG", {
                     variant="outline"
                     size="icon"
                     className="h-8 w-8 shrink-0"
-                    disabled={isEditMode}
+                    disabled={isEditMode || !isTabFieldEnabled("FatherCard")}
                     onClick={() => setFatherCardModalOpen(true)}
                   >
                     <Search className="h-4 w-4" />
                   </Button>
                 </div>
-              </div>
+              </div>}
             </div>
+            )}
           </TabsContent>
         )}
       </Tabs>
@@ -1091,6 +1886,117 @@ console.log("UOM DEBUG", {
         }}
         cardType="C"
       />
+
+      <ReferenceInformationDialog
+        open={referenceDialogOpen}
+        onOpenChange={setReferenceDialogOpen}
+        cardCode={selectedCardCode}
+        documentType={config.type}
+        fieldAccess={fieldAccess}
+        documentReferences={documentReferences}
+        onReferencesChange={(references) => setValue("DocumentReferences", references, { shouldDirty: true })}
+      />
+
+      <Dialog open={shipToDialogOpen} onOpenChange={setShipToDialogOpen}>
+        <DialogContent
+          className="z-[120] flex h-[540px] max-h-[calc(100vh-2rem)] w-[420px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-2xl sm:max-w-[420px]"
+        >
+          <DialogHeader className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-3">
+            <DialogTitle className="pr-8 text-left text-sm font-semibold text-slate-900">
+              Address Component
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 bg-white px-3 py-2">
+            <div className="h-full min-h-0 overflow-y-auto rounded-md border border-slate-200 bg-white">
+              <div className="grid h-full min-h-[300px] grid-rows-12 bg-white">
+                {addressComponentFields.map((field) => (
+                  <div key={field} className="grid min-h-0 grid-cols-[150px_1fr] grid-rows-1 border-b border-slate-200 last:border-b-0">
+                    <label htmlFor={`ship-to-${field}`} className="flex items-center truncate border-r border-slate-200 bg-white px-2 text-[11px] text-slate-700">
+                      {field}
+                    </label>
+                    <Input
+                      id={`ship-to-${field}`}
+                      value={shipToAddressDraft[field] ?? ""}
+                      onChange={(event) => setShipToAddressDraft((current) => ({ ...current, [field]: event.target.value }))}
+                      className="h-full min-h-0 rounded-none border border-slate-200 bg-white px-2 py-0 text-xs text-slate-900 shadow-none focus-visible:border-slate-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-slate-400"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="shrink-0 flex-row justify-start gap-2 border-t border-slate-200 bg-white px-3 py-3">
+            <Button type="button" className="h-7 rounded-md bg-neutral-900 px-4 text-xs font-medium text-white shadow-sm hover:bg-neutral-800" onClick={() => {
+              const address = addressComponentFields.map((field) => shipToAddressDraft[field] ?? "").join("\n").trimEnd();
+              setShipToAddress(address);
+              setValue("ShipToAddress", address, { shouldDirty: true });
+              setValue("AddressExtension", {
+                ...(watch("AddressExtension") ?? {}),
+                ...toSapAddressExtension(shipToAddressDraft, "ShipTo"),
+              }, { shouldDirty: true });
+              setShipToDialogOpen(false);
+            }}>
+              OK
+            </Button>
+            <Button type="button" variant="outline" onClick={() => {
+              setShipToDialogOpen(false);
+            }} className="h-7 rounded-md border-slate-200 px-4 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50">
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+       <Dialog open={billToDialogOpen} onOpenChange={setBillToDialogOpen}>
+        <DialogContent
+          className="z-[120] flex h-[540px] max-h-[calc(100vh-2rem)] w-[420px] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-2xl sm:max-w-[420px]"
+        >
+          <DialogHeader className="shrink-0 border-b border-slate-200 bg-slate-50 px-4 py-3">
+            <DialogTitle className="pr-8 text-left text-sm font-semibold text-slate-900">
+              Address Component
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 bg-white px-3 py-2">
+            <div className="h-full min-h-0 overflow-y-auto rounded-md border border-slate-200 bg-white">
+              <div className="grid h-full min-h-[300px] grid-rows-12 bg-white">
+                {addressComponentFields.map((field) => (
+                  <div key={field} className="grid min-h-0 grid-cols-[150px_1fr] grid-rows-1 border-b border-slate-200 last:border-b-0">
+                    <label htmlFor={`bill-to-${field}`} className="flex items-center truncate border-r border-slate-200 bg-white px-2 text-[11px] text-slate-700">
+                      {field}
+                    </label>
+                    <Input
+                      id={`bill-to-${field}`}
+                      value={billToAddressDraft[field] ?? ""}
+                      onChange={(event) => setBillToAddressDraft((current) => ({ ...current, [field]: event.target.value }))}
+                      className="h-full min-h-0 rounded-none border-0 bg-white px-2 py-0 text-xs text-slate-900 shadow-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-slate-400"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="shrink-0 flex-row justify-start gap-2 border-t border-slate-200 bg-white px-3 py-3">
+            <Button type="button" className="h-7 rounded-md bg-neutral-900 px-4 text-xs font-medium text-white shadow-sm hover:bg-neutral-800" onClick={() => {
+              const address = addressComponentFields.map((field) => billToAddressDraft[field] ?? "").join("\n").trimEnd();
+              setBillToAddress(address);
+              setValue("BillToAddress", address, { shouldDirty: true });
+              setValue("AddressExtension", {
+                ...(watch("AddressExtension") ?? {}),
+                ...toSapAddressExtension(billToAddressDraft, "BillTo"),
+              }, { shouldDirty: true });
+              setBillToDialogOpen(false);
+            }}>
+              OK
+            </Button>
+            <Button type="button" variant="outline" onClick={() => {
+              setBillToDialogOpen(false);
+            }} className="h-7 rounded-md border-slate-200 px-4 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50">
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       <ItemSelectorDialog
         open={dialogOpen}

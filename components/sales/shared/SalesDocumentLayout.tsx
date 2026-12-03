@@ -134,7 +134,7 @@ export function SalesDocumentLayout<T extends FieldValues>({
     mode: "onSubmit",
   });
 
-  const { handleSubmit, reset, watch, setValue, formState: { isSubmitting, isDirty, errors } } = methods;
+  const { handleSubmit, reset, watch, getValues, setValue, formState: { isSubmitting, isDirty, errors } } = methods;
   const { reset: lineReset, customer, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, lines, loadedDraftData } = useSalesDocument();
 
   const authStatus = watch("AuthorizationStatus" as any);
@@ -385,6 +385,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
         DocDate: state.docDate,
         DocDueDate: state.docDueDate,
         TaxDate: state.taxDate,
+        BranchRegNo: state.branchRegNo,
         Comments: state.comments,
         DiscountPercent: state.discountPercent,
         Freight: state.freight,
@@ -410,6 +411,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
       DocDate: today,
       DocDueDate: today,
       TaxDate: today,
+      BranchRegNo: "",
     } as any);
     lineReset();
     if (config.isDownPayment) {
@@ -596,18 +598,36 @@ const documentMode = useSalesDocument(
             documentMode: state.documentMode,
             DocTotal: state.DocTotal,
             TotalBeforeDiscount: state.TotalBeforeDiscount,
-            DocumentLines: state.lines.map((line) =>
-              isServiceDoc
-                ? {
-                    ...line,
-                    Quantity: undefined,
-                    LineTotal: Number(line.LineTotal) || 0,
-                    UnitPrice: Number(line.LineTotal) || Number(line.Price) || 0,
-                    ItemType: "dit_Service",
-                  }
-                : { ...line, ItemType: "dit_Item" }
-            ),
+            DocumentReferences:
+              getValues("DocumentReferences" as any) ??
+              (data as any).DocumentReferences ??
+              [],
+            DocumentLines: state.lines.map((line) => isServiceDoc
+              ? { ...line, Quantity: undefined, LineTotal: Number(line.LineTotal) || 0, UnitPrice: Number(line.LineTotal) || Number(line.Price) || 0, ItemType: "dit_Service" }
+              : { ...line, ItemType: "dit_Item" }),
           } as unknown as T;
+
+          const renderedFields = Array.from(
+            formRef.current?.querySelectorAll<HTMLElement>(
+              "input, textarea, select, [role='combobox'], [role='checkbox']",
+            ) ?? [],
+          ).map((element) => {
+            const input = element as HTMLInputElement;
+            return {
+              name: input.name || element.id || element.getAttribute("aria-label") || element.tagName.toLowerCase(),
+              type: input.type || element.getAttribute("role") || element.tagName.toLowerCase(),
+              value: input.value ?? element.textContent?.trim() ?? "",
+              ...(input.type === "checkbox" ? { checked: input.checked } : {}),
+            };
+          });
+
+          console.log("[Sales document submit] Full form and tab fields:", {
+            documentType: docType,
+            formPayload: finalData,
+            documentLines: state.lines,
+            attachments: state.attachments,
+            renderedFields,
+          });
 
           console.log("[SQ submit] start", {
             docType,

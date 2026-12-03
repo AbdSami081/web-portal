@@ -9,7 +9,7 @@ import { NavUser } from "./sidenav-user"
 import { useAuth } from "@/context/authContext";
 import { useEffect, useState } from "react";
 import { getFilteredMenu } from "@/actions/menu";
-import { BadgeDollarSign, BarChart2, Factory, FileText, LayoutDashboardIcon, Package, Settings, ShieldCheck, ShoppingCart, Users, LucideIcon } from "lucide-react";
+import { Activity as ActivityIcon, BadgeDollarSign, BarChart2, Factory, FileText, LayoutDashboardIcon, Package, Settings, ShieldCheck, ShoppingCart, Users, LucideIcon } from "lucide-react";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   "LayoutDashboardIcon": LayoutDashboardIcon,
@@ -18,6 +18,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   "Factory": Factory,
   "FileText": FileText,
   "ShieldCheck": ShieldCheck,
+  "Activity": ActivityIcon,
   "ShoppingCart": ShoppingCart,
   "Settings": Settings,
   "BarChart2": BarChart2,
@@ -25,11 +26,16 @@ const ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { accessToken, user } = useAuth();
+  const { accessToken, user, isPermissionsLoading } = useAuth();
   const [menuItems, setMenuItems] = useState<any[]>([]);
 
   useEffect(() => {
     async function loadMenu() {
+      if (isPermissionsLoading) {
+        setMenuItems([]);
+        return;
+      }
+
       if (accessToken && user) {
         try {
           const filtered = await getFilteredMenu(accessToken, user.allowedModules, user.isSuperAdmin);
@@ -56,10 +62,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         } catch (error) {
           console.error("Failed to load menu", error);
         }
+      } else {
+        setMenuItems([]);
       }
     }
     loadMenu();
-  }, [accessToken, user]);
+  }, [accessToken, user, isPermissionsLoading]);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar" {...props} className="bg-black">

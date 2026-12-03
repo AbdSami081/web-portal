@@ -9,6 +9,7 @@ export interface BaseSalesDocument {
   DocDate: string;
   DocDueDate: string;
   TaxDate?: string | null;
+  BranchRegNo?: string;
   CardCode: string;
   CardName?: string;
   NumAtCard?: string;
@@ -35,6 +36,15 @@ export interface BaseSalesDocument {
     VatGroup?: string;
     Remarks?: string;
   }[];
+  DocumentReferences?: Array<{
+    RefDocEntr: number;
+    RefDocNum?: number;
+    RefObjType: string;
+    TransactionType?: string;
+    ExtDocNum?: string;
+    IssueDate?: string;
+    Remark?: string;
+  }>;
 }
 
 export type DocCurrency =
@@ -116,6 +126,7 @@ export interface SalesDocumentLine {
   U_ExtraTax?: number;
   U_FurtherTax?: number;
   U_FixedRetailPrice?: number;
+  U_FBRUom?: string;
   U_SaleType?: number;
   U_SroScheduleNo?: string;
   U_SroSerialItem?: string;

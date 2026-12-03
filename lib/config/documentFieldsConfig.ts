@@ -209,7 +209,7 @@ export const INVENTORY_TRANSFER_LINE_FIELDS: FieldDef[] = [
 ];
 
 export const INVENTORY_TRANSFER_REQUEST_LINE_FIELDS: FieldDef[] = [
-  { key: "ItemCode", title: "Item", enabled: true }, 
+  { key: "ItemCode", title: "Item", enabled: true },
   { key: "Dscription", title: "Description", enabled: true },
   { key: "FromWhsCode", title: "From Whs", enabled: true },
   { key: "WhsCode", title: "To Whs", enabled: true },
@@ -298,7 +298,7 @@ const HEADER_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
   [DocumentType.GoodIssue]: [...INVENTORY_GOOD_ISSUE_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS, ...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", false)],
   [DocumentType.InvTransfer]: [...INVENTORY_TRANSFER_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS],
   [DocumentType.InvTransferReq]: [...INVENTORY_TRANSFER_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS],
-  
+
   [DocumentType.ProductionOrder]: [...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", true)],
   [DocumentType.ReceiptFromProduction]: [...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", false)],
 };

@@ -240,7 +240,7 @@ export const downloadReport = async (payload: any) => {
     parameters: payload?.parameters ?? payload?.Parameters ?? {},
   };
 
-  
+
   const response = await reportingApiClient.post(
     "api/reports/render",
     normalized,
@@ -269,6 +269,3 @@ export const deleteComponent = async (code: string, type: string, companyDB?: st
   const response = await apiClient.delete(`api/ReportingAPI/DeleteReportLayout?${params.toString()}`);
   return response.data;
 };
-
-
-

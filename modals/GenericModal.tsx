@@ -34,6 +34,7 @@ interface GenericModalProps<T> {
   onSearch?: (value: string) => void;
   searchValue?: string;
   onRowClick?: (item: T) => void;
+  contentClassName?: string;
   onRetry?: () => void;
 }
 
@@ -54,6 +55,7 @@ export function GenericModal<T>({
   onSearch,
   searchValue,
   onRowClick,
+  contentClassName,
   onRetry,
 }: GenericModalProps<T>) {
   const [localSearch, setLocalSearch] = useState("");
@@ -159,7 +161,7 @@ export function GenericModal<T>({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full h-[85vh] flex flex-col p-6 overflow-hidden">
+      <DialogContent className={`max-w-6xl w-full h-[85vh] flex flex-col p-6 overflow-hidden ${contentClassName ?? ""}`}>
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -28,9 +28,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import apiClient from "@/lib/apiClient";
+import { useAuth } from "@/context/authContext";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
-import { buildDocumentUrl, getMenuInfoByObjectCode, getMenuUrlsByObjectCode } from "@/lib/menu-lookup";
+import { buildDocumentUrl } from "@/lib/menu-lookup";
+import { findDocumentMenuItem, isRouteAllowed } from "@/lib/menu-data";
 import { stageDocNavParams } from "@/lib/docNavParams";
 import {
   Tabs,
@@ -242,30 +244,7 @@ const groupSummaryItems = (items: DashboardSummaryItem[]): DashboardSummaryGroup
 };
 
 const getDocumentRoute = (docType: string | number, category: string, title: string) => {
-  const routes = getMenuUrlsByObjectCode(docType);
-  if (routes.length === 0) return getMenuInfoByObjectCode(docType)?.url;
-
-  const context = `${category} ${title}`.toLowerCase();
-  const preferredModule = context.includes("issue for production")
-    ? "production"
-    : context.includes("good issue")
-      ? "inventory"
-      : context.includes("inventory")
-    ? "inventory"
-    : context.includes("production")
-      ? "production"
-      : context.includes("purchase") || context.includes("purchasing")
-        ? "purchase"
-        : context.includes("sales")
-          ? "sales"
-          : "";
-
-  if (preferredModule) {
-    const moduleRoute = routes.find((route) => route.toLowerCase().includes(`/dashboard/${preferredModule}/`));
-    if (moduleRoute) return moduleRoute;
-  }
-
-  return routes[0];
+  return findDocumentMenuItem(category, title, docType)?.url;
 };
 
 const getFallbackProductionDocType = (category: string, title: string) => {
@@ -293,13 +272,6 @@ const DashboardCardSkeleton = () => (
     </CardContent>
   </Card>
 );
-
-const DEFAULT_SKELETON_GROUPS = [
-  { category: "Sales", count: 5 },
-  { category: "Purchase", count: 4 },
-  { category: "Inventory", count: 3 },
-  { category: "Production", count: 3 },
-];
 
 const DashboardCard = ({ title, amount, trend, trendValue, description, icon: Icon, onClick }: any) => {
   const isPositive = trend === "up";
@@ -345,6 +317,7 @@ const DashboardCard = ({ title, amount, trend, trendValue, description, icon: Ic
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { user, isPermissionsLoading } = useAuth();
   const [summaryGroups, setSummaryGroups] = useState<DashboardSummaryGroup[]>([]);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -357,6 +330,19 @@ export default function DashboardPage() {
   const [hasMoreDocuments, setHasMoreDocuments] = useState(false);
   const DOCUMENTS_PAGE_SIZE = 20;
 
+  const visibleSummaryGroups = isPermissionsLoading
+    ? []
+    : summaryGroups
+      .map((group) => ({
+        ...group,
+        cards: group.cards.filter((card) => {
+          const docType = card.docType ?? getFallbackProductionDocType(group.category, card.title);
+          const item = findDocumentMenuItem(group.category, card.title, docType);
+          return Boolean(item && isRouteAllowed(item.url, user?.allowedModules));
+        }),
+      }))
+      .filter((group) => group.cards.length > 0);
+
   const setDocumentPagination = (raw: any, loadedCount: number, pageCount: number) => {
     const total = getDocumentTotal(raw);
     setHasMoreDocuments(
@@ -368,6 +354,12 @@ export default function DashboardPage() {
 
   const openCardDocuments = async (card: DashboardSummaryItem) => {
     if (!card.cardKey) return;
+    const docType = card.docType ?? getFallbackProductionDocType(card.category, card.title);
+    const documentRoute = findDocumentMenuItem(card.category, card.title, docType)?.url;
+    if (!documentRoute || !isRouteAllowed(documentRoute, user?.allowedModules)) {
+      toast.error("You do not have permission to open this document.");
+      return;
+    }
 
     setIsLoadingDocuments(true);
     try {
@@ -437,6 +429,10 @@ export default function DashboardPage() {
     );
     if (!documentRoute) {
       toast.warning(`Route not configured for document type ${docType}`);
+      return;
+    }
+    if (!isRouteAllowed(documentRoute, user?.allowedModules)) {
+      toast.error("You do not have permission to open this document.");
       return;
     }
 
@@ -525,19 +521,26 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      {isLoadingSummary && summaryGroups.length === 0 ? (
-        DEFAULT_SKELETON_GROUPS.map((group) => (
-          <section key={group.category} className="space-y-3">
-            <Skeleton className="h-5 w-28 bg-zinc-200 rounded" />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-              {Array.from({ length: group.count }).map((_, idx) => (
-                <DashboardCardSkeleton key={`${group.category}-skeleton-${idx}`} />
-              ))}
-            </div>
-          </section>
-        ))
+      {isPermissionsLoading ? (
+        <div className="space-y-3" aria-label="Loading dashboard permissions">
+          <Skeleton className="h-5 w-32 bg-zinc-200 rounded" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <DashboardCardSkeleton key={`dashboard-permissions-skeleton-${idx}`} />
+            ))}
+          </div>
+        </div>
+      ) : isLoadingSummary && summaryGroups.length === 0 ? (
+        <div className="space-y-3" aria-label="Loading dashboard cards">
+          <Skeleton className="h-5 w-32 bg-zinc-200 rounded" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <DashboardCardSkeleton key={`dashboard-summary-skeleton-${idx}`} />
+            ))}
+          </div>
+        </div>
       ) : (
-        summaryGroups.map((group) => (
+        visibleSummaryGroups.map((group) => (
           <section key={group.category} className={`space-y-3 transition-opacity duration-300 ${isRefreshing ? "opacity-60" : "opacity-100"}`}>
             <h2 className="text-lg font-semibold text-zinc-900">{group.category}</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">

@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense } from "react";
 import { toast } from "sonner";
 import { postInventoryTransfer, patchInventoryTransfer, InventoryTransferPayload } from "@/api+/sap/inventory/inventoryService";
 import { z } from "zod";
@@ -51,7 +52,7 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-export default function InvTransferPage() {
+function InvTransferPageContent() {
   const router = useRouter();
 
   const defaultValues: FormData = useMemo(() => ({
@@ -152,5 +153,13 @@ export default function InvTransferPage() {
       <InvDocumentItems />
       <InvDocumentFooter />
     </InvDocumentLayout>
+  );
+}
+
+export default function InvTransferPage() {
+  return (
+    <Suspense fallback={<div className="flex-1 py-20 text-center text-muted-foreground">Loading inventory transfer...</div>}>
+      <InvTransferPageContent />
+    </Suspense>
   );
 }

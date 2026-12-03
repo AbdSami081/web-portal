@@ -34,9 +34,10 @@ export const getUsers = async (companyDB: string): Promise<PortalUser[]> => {
 
 export const getUserAccess = async (
   empId: string,
-  companyDB: string
+  companyDB: string,
+  options: { forceRefresh?: boolean } = {}
 ): Promise<UserAccessEntry[]> => {
-  const cached = getCachedPermissions(empId, companyDB);
+  const cached = options.forceRefresh ? null : getCachedPermissions(empId, companyDB);
   if (cached) return cached;
 
   const cacheKey = `user-access:${empId}:${companyDB}`;

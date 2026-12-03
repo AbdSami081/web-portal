@@ -66,6 +66,13 @@ const statusMap: Record<string, string> = {
   bost_Close: "Closed",
 };
 
+const sapYesNo = (value: unknown) =>
+  value === true || String(value ?? "").toLowerCase() === "tyes" || String(value ?? "").toLowerCase() === "y";
+
+// PurchaseRequests and APDownPaymentRequest share the same SAP object code
+// (1470000113), so this can't disambiguate them by number alone — the "Valid Until"
+// label for Purchase Request is applied separately below via isPurchaseRequest,
+// which already disambiguates by route path.
 const dateLabel2: Record<number, string> = {
   [PurchaseDocumentType.PurchaseQuotation]: "Valid Until",
   [PurchaseDocumentType.PurchaseOrder]: "Delivery Date",
@@ -462,12 +469,40 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           setValue("RequiredDate", requiredDateValue);
           setRequiredDate(requiredDateValue);
         }
-        setValue("Comments", (resolvedDocument.Comments as string) || "");
-        setComments((resolvedDocument.Comments as string) || "");
-        setValue("DocStatus", (resolvedDocument.DocumentStatus as string) || (resolvedDocument.DocStatus as string) || "bost_Open");
-        setValue("DocNum", resolvedDocument.DocNum);
-        setValue("DocEntry", resolvedDocument.DocEntry);
-        setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
+        setValue("Comments", documentData.Comments || "");
+        setComments(documentData.Comments || "");
+        if (config.type === DocumentType.PurchaseQuotation) {
+          setValue("ShipToCode", resolvedDocument.ShipToCode ?? "");
+          setValue("PayToCode", resolvedDocument.PayToCode ?? "");
+          setValue("ShipToAddress", resolvedDocument.Address2 ?? "");
+          setValue("BillToAddress", resolvedDocument.Address ?? "");
+          setValue("AddressExtension", resolvedDocument.AddressExtension ?? undefined);
+          setValue("TransportationCode", resolvedDocument.TransportationCode ?? "");
+          setValue("LanguageCode", resolvedDocument.LanguageCode ?? "");
+          setValue("CreateOnlineQuotation", sapYesNo(resolvedDocument.CreateOnlineQuotation));
+          setValue("Confirmed", sapYesNo(resolvedDocument.Confirmed));
+          setValue("SalesPersonCode", resolvedDocument.SalesPersonCode ?? -1);
+          setValue("JournalMemo", resolvedDocument.JournalMemo ?? "");
+          setValue("PaymentGroupCode", resolvedDocument.PaymentGroupCode ?? undefined);
+          setValue("PaymentMethod", resolvedDocument.PaymentMethod ?? "");
+          setValue("CentralBankIndicator", resolvedDocument.CentralBankIndicator ?? "");
+          setValue("ManualDueDate", resolvedDocument.ManualDueDate ?? resolvedDocument.DocDueDate ?? "");
+          setValue("ExtraMonth", resolvedDocument.ExtraMonth ?? 0);
+          setValue("ExtraDays", resolvedDocument.ExtraDays ?? 0);
+          setValue("PayDuMonth", resolvedDocument.PayDuMonth ?? "N");
+          setValue("CashDiscountDateOffset", resolvedDocument.CashDiscountDateOffset ?? "");
+          setValue("Project", resolvedDocument.Project ?? "");
+          setValue("QRCodeFrom", resolvedDocument.QRCodeFrom ?? "");
+          setValue("CancelDate", resolvedDocument.CancelDate ?? "");
+          setValue("Indicator", resolvedDocument.Indicator ?? "");
+          setValue("FederalTaxID", resolvedDocument.FederalTaxID ?? "");
+          setValue("NumAtCard", resolvedDocument.NumAtCard ?? "");
+          setValue("DocumentReferences", resolvedDocument.DocumentReferences ?? []);
+        }
+        setValue("DocStatus", documentData.DocumentStatus || documentData.DocStatus || "bost_Open");
+        setValue("DocNum", documentData.DocNum);
+        setValue("DocEntry", documentData.DocEntry);
+        setValue("BPL_IDAssignedToInvoice", documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId);
         const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
         setValue("AuthorizationStatus", resolvedAuth);
         setValue("U_WP_ApprEngine", (resolvedDocument as any).U_WP_ApprEngine || "");
@@ -560,10 +595,18 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   };
 
   const handleSelectBP = (bp: BusinessPartner) => {
+    const previousCardCode = watch("CardCode");
     setRequester(bp);
     setValue("CardCode", bp.CardCode);
     setValue("CardName", bp.CardName);
     setValue("listNum", bp.PriceListNum);
+    if (config.type === DocumentType.PurchaseQuotation && previousCardCode !== bp.CardCode) {
+      setValue("ShipToCode", "");
+      setValue("PayToCode", "");
+      setValue("ShipToAddress", "");
+      setValue("BillToAddress", "");
+      setValue("AddressExtension", undefined);
+    }
     setModalOpen(false);
 
     // Any existing WTax rows belonged to the previous vendor - clear them immediately.

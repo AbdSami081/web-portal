@@ -62,7 +62,7 @@ export const patchGoodReceipt = async (docEntry: number, payload: any) => {
 export const getGoodReceipt = async (docNum: number) => {
     const response = await apiClient.get(`${GOOD_RECEIPT_ENDPOINT}?docNum=${docNum}`);
     return response.data;
-    
+
 };
 
 export const getGoodReceiptList = async (skip = 0, top = 20, search = "") => {

@@ -32,6 +32,7 @@ export enum DocumentType {
   APDownPaymentRequest = 1470000113,
   APReserveInvoice = 18,
   BusinessPartner = 2,
+   Activity = 33,
 }
 
-export const DRAFT_OBJECT_TYPES = ["112", "122"];
+export const DRAFT_OBJECT_TYPES = ["112", "122"]

@@ -10,6 +10,20 @@ import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { useSalesDocConfig, useHeaderFetchRef } from "./SalesDocumentLayout";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { toast } from "sonner";
+import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
+
+
+export const SALES_HEADER_FIELDS: FieldCatalogEntry[] = [
+  { key: "CardCode", title: "Customer Code" },
+  { key: "CardName", title: "Customer Name" },
+  { key: "DocNum", title: "Document Number" },
+  { key: "BPLid", title: "Branch" },
+  { key: "DocStatus", title: "Status" },
+  { key: "DocDate", title: "Posting Date" },
+  { key: "DocDueDate", title: "Due Date" },
+  { key: "TaxDate", title: "Tax Date" },
+  { key: "BranchRegNo", title: "Branch Reg. No." },
+];
 import { getDocumentsList, getQuotationDocument, getSalesDeliveryDocument, getSalesOrderDocument, getARInvoiceDocument, getSalesReturnDocument, getDraftDocument, closeQuotation, closeSalesOrder, closeDeliveryNote, closeARInvoice, closeSalesReturn, getSalesReturnRequestDocument, getSalesCreditMemoDocument, getARDownPaymentRequestDocument, getARDownPaymentInvoiceDocument } from "@/api+/sap/sales/salesService";
 import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorDialog";
 import { ConfirmationModal } from "@/modals/ConfirmationModal";
@@ -26,8 +40,9 @@ import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { findDraftByNumber } from "@/api+/sap/draft/draftService";
-import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useDocumentRights } from "@/hooks/useDocumentRights";
+import { mapSalesDocumentToTabFields } from "@/lib/sap/helpers/salesDocumentTabFields";
+import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/master-data/withholdingTax/withholdingTaxService";
 
@@ -55,10 +70,17 @@ export function DocumentHeader() {
   const [modalOpen, setModalOpen] = useState(false);
   const [businessPartners, setBusinessPartners] = useState<BusinessPartner[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, setCurrency, setComments } = useSalesDocument();
+  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, setCurrency, setComments, setBranchRegNo } = useSalesDocument();
+  const fieldAccess = useSalesDocument((state) => state.fieldAccess);
   const watchedStatus = watch("DocStatus") || "bost_Open";
   const docEntry = watch("DocEntry");
   const config = useSalesDocConfig();
+  const getHeaderFieldSettings = (fieldName: string) =>
+    getFieldSettings(config.type, "headerFieds", fieldName);
+  const isHeaderFieldVisible = (fieldName: string) =>
+    fieldAccess.includes(fieldName) && getHeaderFieldSettings(fieldName).visible !== false;
+  const isHeaderFieldEnabled = (fieldName: string) =>
+    getHeaderFieldSettings(fieldName).enable !== false;
   const [searchValue, setSearchValue] = useState("");
   const [docListModalOpen, setDocListModalOpen] = useState(false);
   const [documentsList, setDocumentsList] = useState<any[]>([]);
@@ -80,7 +102,7 @@ export function DocumentHeader() {
   const [isClosing, setIsClosing] = useState(false);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const { SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
 
   const watchedDocDate = watch("DocDate");
@@ -138,12 +160,6 @@ export function DocumentHeader() {
       setCloseModalOpen(false);
     }
   };
-const fieldAccess = useSalesDocument(
-  (state) => state.fieldAccess
-);
-
-const hasFieldAccess = (fieldName: string) =>
-  fieldAccess.includes(fieldName);
   const canChangeStatus = isLoadedDocument && !isClosing && watchedStatus === "bost_Open";
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -273,8 +289,15 @@ const hasFieldAccess = (fieldName: string) =>
 
 
   const handleSelectBP = (bp: BusinessPartner) => {
+    const previousCardCode = watch("CardCode");
     setCustomer(bp);
     setValue("listNum", bp.PriceListNum);
+
+    if (previousCardCode !== bp.CardCode) {
+      setValue("ShipToCode", "", { shouldDirty: true });
+      setValue("ShipToAddress", "", { shouldDirty: true });
+      setValue("AddressExtension", undefined, { shouldDirty: true });
+    }
 
     if (bp.Currency) {
       setCurrency(bp.Currency as any);
@@ -305,6 +328,7 @@ const hasFieldAccess = (fieldName: string) =>
   const fetchUdfDefinitions = useUDFStore(state => state.fetchDefinitions);
 
   const fetchDocument = async (
+
   docNum: string,
   opts?: { isDraft?: boolean },
   draftEntry?: number
@@ -385,8 +409,22 @@ const hasFieldAccess = (fieldName: string) =>
           : `Document number ${docNum} not found.`
       );
     } else {
+      const resolvedDocument =
+        opts?.isDraft || resolvedAsDraft
+          ? await withResolvedPostedDocument(
+              documentData as Record<string, unknown>,
+              Number(documentData.DocEntry),
+            )
+          : (documentData as Record<string, unknown>);
+
       fetchUdfDefinitions(config.type, true);
       loadFromDocument(documentData, config.type);
+
+      void hydrateLineOnHand(useSalesDocument.getState().lines, (patch) => {
+        useSalesDocument.setState((s) => ({
+          lines: s.lines.map((line, idx) => patch.has(idx) ? { ...line, ...patch.get(idx) } : line),
+        }));
+      });
 
       // Pull batch/serial allocations from SAP (Service Layer GET omits them) so
       // re-opening a saved document shows the previously-selected batches/serials.
@@ -406,67 +444,51 @@ const hasFieldAccess = (fieldName: string) =>
         );
       }
 
-      // SAP's document GET never carries current warehouse stock on a line - re-run the
-      // same On Hand lookup the item picker does, so a reloaded document doesn't show
-      // "Qty In Whs" as blank/0 for every line.
-      void hydrateLineOnHand(useSalesDocument.getState().lines, (patch) => {
-        useSalesDocument.setState((s) => ({
-          lines: s.lines.map((line, idx) =>
-            patch.has(idx) ? { ...line, ...patch.get(idx) } : line
-          ),
-        }));
-      });
-
-      const resolvedDocument =
-        opts?.isDraft || resolvedAsDraft
-          ? await withResolvedPostedDocument(documentData as Record<string, unknown>, Number(documentData.DocEntry))
-          : (documentData as Record<string, unknown>);
-
-      setValue("DocDate", String(resolvedDocument.DocDate || "").split("T")[0]);
-      setValue("DocDueDate", String(resolvedDocument.DocDueDate || "").split("T")[0]);
-      setValue("CardCode", resolvedDocument.CardCode);
-      setValue("CardName", resolvedDocument.CardName);
-      setValue("DocStatus", resolvedDocument.DocumentStatus);
-      setValue("Address2", resolvedDocument.Address2);
-      setValue("Address", resolvedDocument.Address);
-      setValue("DocEntry", resolvedDocument.DocEntry);
-      setValue("DocNum", resolvedDocument.DocNum);
-      setValue("Comments", resolvedDocument.Comments);
-      setComments(String(resolvedDocument.Comments || ""));
-      setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
-      const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
-      setValue("AuthorizationStatus", resolvedAuth);
+      setValue("DocDate", documentData.DocDate?.split("T")[0]);
+      setValue("DocDueDate", documentData.DocDueDate?.split("T")[0]);
+      setValue("TaxDate", documentData.TaxDate?.split("T")[0]);
+      setValue("CardCode", documentData.CardCode);
+      setValue("CardName", documentData.CardName);
+      setValue("DocStatus", documentData.DocumentStatus);
+      setValue("Address2", documentData.Address2);
+      setValue("Address", documentData.Address);
+      setValue("DocEntry", documentData.DocEntry);
+      setValue("DocNum", documentData.DocNum);
+      setValue("DocumentReferences", documentData.DocumentReferences ?? []);
+      setValue("BranchRegNo", documentData.BranchRegNo ?? "");
+      setValue("Comments", documentData.Comments);
+      setComments(documentData.Comments || "");
+      setValue("BPL_IDAssignedToInvoice", documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId);
+      setValue("AuthorizationStatus", resolveDocAuthStatus(documentData));
       setValue("U_WP_ApprEngine", (resolvedDocument as any).U_WP_ApprEngine || "");
-      setValue("U_WP_ApprStatus", resolveDocWpApprStatus(resolvedDocument, resolvedAuth));
-
-      if (config.type === DocumentType.ARInvoice) {
-        setValue("FatherType", (resolvedDocument as any).FatherType || "");
-        setValue("FatherCard", (resolvedDocument as any).FatherCard || "");
-      }
+      setValue("U_WP_ApprStatus", resolveDocWpApprStatus(resolvedDocument, resolveDocAuthStatus(resolvedDocument)));
 
       const cardCodeForWTax = String(resolvedDocument.CardCode || "");
       if (cardCodeForWTax) {
         getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
-          setBpWTaxInfo(
-            full?.SubjectToWithholdingTax,
-            (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
-          );
-
-          const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
-            | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
-            | undefined;
-          if (savedWTax && savedWTax.length > 0) {
-            const codes = Array.from(new Set(savedWTax.map((r) => r.WTCode)));
-            const defs = await getWithholdingTaxCodes(codes);
-            const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
+          setBpWTaxInfo(full?.SubjectToWithholdingTax, (full?.BPWithholdingTaxCollection || []).map((row) => row.WTCode));
+          const savedRows = (resolvedDocument as any).WithholdingTaxDataCollection as
+            { WTCode: string; TaxableAmount: number; WTAmount: number }[] | undefined;
+          if (savedRows?.length) {
+            const codes = Array.from(new Set(savedRows.map((row) => row.WTCode)));
+            const definitions = await getWithholdingTaxCodes(codes);
+            const byCode = Object.fromEntries(definitions.map((definition) => [definition.WTCode, definition]));
             useWithholdingTaxStore.getState().hydrateFromSaved(
-              savedWTax,
-              defsByCode,
+              savedRows,
+              byCode,
               String(resolvedDocument.DocDate || "").split("T")[0],
-              useSalesDocument.getState().lines
+              useSalesDocument.getState().lines,
             );
           }
         });
+      }
+
+      if (config.type === DocumentType.ARInvoice) {
+        setValue("FatherType", (documentData as any).FatherType || "");
+        setValue("FatherCard", (documentData as any).FatherCard || "");
+
+        const tabFields = mapSalesDocumentToTabFields(documentData);
+        Object.entries(tabFields).forEach(([field, value]) => setValue(field, value));
       }
 
       if (resolvedAsDraft) {
@@ -542,9 +564,7 @@ const hasFieldAccess = (fieldName: string) =>
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
-        {/* {getFieldSettings(config.type, "headerFieds", "CardCode").visible !== false && ( */}
-        {hasFieldAccess("CardCode") &&
-  getFieldSettings(config.type, "headerFieds", "CardCode").visible !== false && (
+        {isHeaderFieldVisible("CardCode") && (
           <div className="flex items-center gap-3">
             <AppLabel className="w-28 shrink-0">Customer</AppLabel>
             <div className="flex items-center">
@@ -564,7 +584,7 @@ const hasFieldAccess = (fieldName: string) =>
                 onClick={() => {
                   setModalOpen(true);
                 }}
-                disabled={isHeaderDisabled || isBpSelectionLocked || !getFieldSettings(config.type, "headerFieds", "CardCode").enable}
+                disabled={isHeaderDisabled || isBpSelectionLocked || !isHeaderFieldEnabled("CardCode")}
               >
                 <Search className="h-5 w-5" />
               </Button>
@@ -572,7 +592,7 @@ const hasFieldAccess = (fieldName: string) =>
           </div>
         )}
 
-        <div className="flex items-center gap-2">
+        {isHeaderFieldVisible("DocNum") && <div className="flex items-center gap-2">
           <Input
             ref={searchInputRef}
             type="text"
@@ -580,6 +600,7 @@ const hasFieldAccess = (fieldName: string) =>
             className="h-8 w-38"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
+            disabled={!isHeaderFieldEnabled("DocNum")}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -593,6 +614,7 @@ const hasFieldAccess = (fieldName: string) =>
             size="icon"
             className="h-8 w-8 cursor-pointer"
             onClick={handleManualSearch}
+            disabled={!isHeaderFieldEnabled("DocNum")}
           >
             {isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -610,6 +632,7 @@ const hasFieldAccess = (fieldName: string) =>
               setDocListModalOpen(true);
               fetchDocumentsList(false);
             }}
+            disabled={!isHeaderFieldEnabled("DocNum")}
             title="List documents (Ctrl+F)"
           >
             {isLoadingList ? (
@@ -618,14 +641,12 @@ const hasFieldAccess = (fieldName: string) =>
               <List className="h-5 w-5" />
             )}
           </Button>
-        </div>
+        </div>}
       </div>
 
       <div className="flex flex-col lg:flex-row justify-between gap-4">
         <div className="flex flex-col gap-2 w-full lg:w-1/2">
-          {/* {getFieldSettings(config.type, "headerFieds", "CardName").visible !== false && ( */}
-          {hasFieldAccess("CardName") &&
-  getFieldSettings(config.type, "headerFieds", "CardName").visible !== false && (
+          {isHeaderFieldVisible("CardName") && (
             <div className="flex items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0">Name</AppLabel>
               <Input
@@ -638,14 +659,13 @@ const hasFieldAccess = (fieldName: string) =>
             </div>
           )}
 
-          {/* {getFieldSettings(config.type, "headerFieds", "BPLId").visible !== false && ( */}
-          {multiBranchEnabled && hasFieldAccess("BPLid") &&(
+          {isHeaderFieldVisible("BPLid") && (
             <div className="flex items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0">Branch</AppLabel>
               <Select
                 value={watchedBranch ? String(watchedBranch) : ""}
                 onValueChange={(val) => setValue("BPL_IDAssignedToInvoice", Number(val))}
-                disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "BPLId").enable}
+                disabled={isHeaderDisabled || !isHeaderFieldEnabled("BPLid")}
               >
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Select branch" />
@@ -655,7 +675,11 @@ const hasFieldAccess = (fieldName: string) =>
                   <SelectGroup>
                     <SelectLabel>Select Branch</SelectLabel>
                     {assignedBranches.map((b) => (
-                      <SelectItem key={b.BPLID} value={String(b.BPLID)}>
+                      <SelectItem
+                        key={b.BPLID}
+                        value={String(b.BPLID)}
+                        disabled={["tyes", "yes", "true", "y", "1"].includes(String(b.Disabled).trim().toLowerCase())}
+                      >
                         {b.BPLName}
                         {b.Disabled === "tYES" ? " (Inactive)" : ""}
                       </SelectItem>
@@ -668,9 +692,7 @@ const hasFieldAccess = (fieldName: string) =>
         </div>
 
         <div className="flex flex-col gap-2 w-full lg:w-1/2">
-          {/* {getFieldSettings(config.type, "headerFieds", "DocStatus").visible !== false && ( */}
-          {hasFieldAccess("DocStatus") &&
-  getFieldSettings(config.type, "headerFieds", "DocStatus").visible !== false && (
+          {isHeaderFieldVisible("DocStatus") && (
             <div className="flex justify-end items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0 text-right">Status</AppLabel>
               <Select
@@ -683,7 +705,7 @@ const hasFieldAccess = (fieldName: string) =>
                     setValue("DocStatus", val);
                   }
                 }}
-                disabled={!canChangeStatus || !getFieldSettings(config.type, "headerFieds", "DocStatus").enable}
+                disabled={!canChangeStatus || !isHeaderFieldEnabled("DocStatus")}
               >
                 <SelectTrigger className="w-48" data-fms-field="DocStatus">
                   <SelectValue placeholder="Select status" />
@@ -703,41 +725,59 @@ const hasFieldAccess = (fieldName: string) =>
             </div>
           )}
 
-          {/* {getFieldSettings(config.type, "headerFieds", "DocDate").visible !== false && ( */}
-          {hasFieldAccess("DocDate") &&
-  getFieldSettings(config.type, "headerFieds", "DocDate").visible !== false && (
+          {isHeaderFieldVisible("DocDate") && (
             <div className="flex justify-end items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0 text-right">Posting Date</AppLabel>
-              <Input type="date" {...register("DocDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDate").enable} onChange={(e) => {
+              <Input type="date" {...register("DocDate")} className="h-8 w-48" disabled={isHeaderDisabled || !isHeaderFieldEnabled("DocDate")} onChange={(e) => {
                 register("DocDate").onChange(e);
                 setDocDate(e.target.value);
               }} />
             </div>
           )}
 
-          {hasFieldAccess("DocDueDate") &&
-  getFieldSettings(config.type, "headerFieds", "DocDueDate").visible !== false && (
+          {isHeaderFieldVisible("DocDueDate") && (
             <div className="flex justify-end items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0 text-right">
                 {getDateLabel(config.type)}
               </AppLabel>
-              <Input type="date" {...register("DocDueDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDueDate").enable} onChange={(e) => {
+              <Input type="date" {...register("DocDueDate")} className="h-8 w-48" disabled={isHeaderDisabled || !isHeaderFieldEnabled("DocDueDate")} onChange={(e) => {
                 register("DocDueDate").onChange(e);
                 setDocDueDate(e.target.value);
               }} />
             </div>
           )}
 
-          {hasFieldAccess("TaxDate") &&
-  getFieldSettings(config.type, "headerFieds", "TaxDate").visible !== false && (
+          {isHeaderFieldVisible("TaxDate") && (
             <div className="flex justify-end items-center w-full gap-3">
               <AppLabel className="w-28 shrink-0 text-right">Document Date</AppLabel>
-              <Input type="date" {...register("TaxDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "TaxDate").enable} onChange={(e) => {
+              <Input type="date" {...register("TaxDate")} className="h-8 w-48" disabled={isHeaderDisabled || !isHeaderFieldEnabled("TaxDate")} onChange={(e) => {
                 register("TaxDate").onChange(e);
                 setTaxDate(e.target.value);
               }} />
             </div>
           )}
+
+        {config.type === DocumentType.Quotation &&
+  isHeaderFieldVisible("BranchRegNo") && (
+    <div className="flex justify-end items-center w-full gap-3">
+      <AppLabel className="w-28 shrink-0 text-right">
+        Branch Reg. No.
+      </AppLabel>
+      <Input
+        type="text"
+        {...register("BranchRegNo")}
+        className="h-8 w-48"
+        disabled={ 
+          isHeaderDisabled ||
+          !isHeaderFieldEnabled("BranchRegNo")
+        }
+        onChange={(e) => {
+          register("BranchRegNo").onChange(e);
+          setBranchRegNo( e.target.value);
+        }}
+      />
+    </div>
+  )}
         </div>
         <BusinessPartnerSelectorDialog
           open={modalOpen}

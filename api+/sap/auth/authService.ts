@@ -12,6 +12,7 @@ export interface LoginResponse {
   user: {
     empId: string;
     sapUserId?: number;
+    userCode: string;
     userName: string;
     fullName?: string;
     role: string;
@@ -52,12 +53,13 @@ export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
         accessToken: rawData.AccessToken || rawData.accessToken,
         refreshToken: rawData.RefreshToken || rawData.refreshToken,
         user: {
-          empId: String(rawUser.empId || rawUser.EmpId || rawUser.EmpID || ""),
-          sapUserId: rawUser.SapUserId ?? rawUser.sapUserId ?? rawUser.SAPUserId ?? undefined,
-          userName: rawUser.userName || rawUser.UserName || "",
-          fullName: rawUser.fullName || rawUser.FullName || rawUser.userName || rawUser.UserName || "",
-          role: rawUser.role || rawUser.Role || "",
-        },
+  empId: String(rawUser.empId || rawUser.EmpId || rawUser.EmpID || ""),
+  sapUserId: rawUser.SapUserId ?? rawUser.sapUserId ?? rawUser.SAPUserId ?? undefined,
+  userCode: rawUser.userCode || rawUser.UserCode || "",
+  userName: rawUser.userName || rawUser.UserName || "",
+  fullName: rawUser.fullName || rawUser.FullName || rawUser.userName || rawUser.UserName || "",
+  role: rawUser.role || rawUser.Role || "",
+},
       };
     } catch (error) {
       lastError = error;
