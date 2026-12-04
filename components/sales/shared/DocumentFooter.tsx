@@ -233,6 +233,26 @@ export default function DocumentFooter() {
               </div>
             </div>
           )}
+            {isFieldVisible("DocTotal") && config.type === DocumentType.ARDownPaymentRequest && (
+            <div className="grid grid-cols-2 gap-2 items-center pt-2">
+              <AppLabel className="font-bold text-sm">Applied Amount</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                />
+              </div>
+            </div>
+          )}
+            {isFieldVisible("DocTotal") &&  config.type === DocumentType.ARDownPaymentRequest &&(
+            <div className="grid grid-cols-2 gap-2 items-center pt-2">
+              <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </>
