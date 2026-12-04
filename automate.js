@@ -14,6 +14,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const STATIC_DIR = path.join(__dirname, '.next', 'static');
 const TEMP_DIR = path.join(__dirname, 'temp_build_folder');
 const WEBCONFIG_PATH = path.join(__dirname, 'web.config'); // <-- Path to your local web.config
+const OFFLINE_HTML_PATH = path.join(__dirname, 'app_offline.html');
 
 
 async function automate() {
@@ -76,6 +77,16 @@ async function automate() {
             fs.copySync(WEBCONFIG_PATH, path.join(TEMP_DIR, 'web.config'));
         } else {
             console.warn('⚠️  Warning: web.config was not found in the root directory!');
+        }
+
+        // --- COPY APP_OFFLINE HTML (WITH DEFAULT NAME: app_offline_1.html) ---
+        // Naming it app_offline_1.html ensures that deploying/extracting the zip does NOT immediately put the portal offline.
+        // When you want to go offline, simply rename app_offline_1.html -> app_offline.html!
+        if (fs.existsSync(OFFLINE_HTML_PATH)) {
+            console.log('📄 Copying app_offline.html as app_offline_1.html to deployment package...');
+            fs.copySync(OFFLINE_HTML_PATH, path.join(TEMP_DIR, 'app_offline_1.html'));
+        } else {
+            console.warn('⚠️  Warning: app_offline.html was not found in root directory!');
         }
 
         // --- CREATE LOGS FOLDER (required by web.config stdoutLogFile) ---
