@@ -47,7 +47,22 @@ export async function getFilteredMenu(accessToken: string, allowedIds?: string[]
             .map((item) => {
                 const cloned: MenuItem = { ...item };
 
-                if (item.title === "CRM" && canAccessCRM) {
+                const hasExplicitCRMChildAccess = item.items?.some(
+                    (child) => child.id && allowed.includes(child.id.toLowerCase())
+                );
+                if (item.title === "CRM" && canAccessCRM && !hasExplicitCRMChildAccess) {
+                    return cloned;
+                }
+
+                const hasBankingChildAccess = item.items?.some(
+                    (child) => child.id && allowed.includes(child.id.toLowerCase())
+                );
+                if (
+                    item.title === "Banking" &&
+                    item.id &&
+                    allowed.includes(item.id.toLowerCase()) &&
+                    !hasBankingChildAccess
+                ) {
                     return cloned;
                 }
 

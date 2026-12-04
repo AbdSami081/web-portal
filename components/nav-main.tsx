@@ -183,10 +183,22 @@ export function NavMain({ items }: { items: NavItem[] }) {
         .map((item) => {
           const clone: NavItem = { ...item };
 
-          // CRM access is shared with Business Partner permissions. Preserve the
-          // CRM submenu when that shared rule grants access so it stays a module
-          // branch like Sales, Purchasing, and Inventory.
-          if (item.title === "CRM" && canAccessCRM) {
+          const hasExplicitCRMChildAccess = item.items?.some(
+            (child) => child.id && allowed.includes(child.id.toLowerCase())
+          );
+          if (item.title === "CRM" && canAccessCRM && !hasExplicitCRMChildAccess) {
+            return { ...clone, items: item.items };
+          }
+
+          const hasBankingChildAccess = item.items?.some(
+            (child) => child.id && allowed.includes(child.id.toLowerCase())
+          );
+          if (
+            item.title === "Banking" &&
+            item.id &&
+            allowed.includes(item.id.toLowerCase()) &&
+            !hasBankingChildAccess
+          ) {
             return { ...clone, items: item.items };
           }
 

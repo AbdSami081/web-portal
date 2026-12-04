@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { FilePlus2, Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, ShieldCheck, Settings, FileText, BarChart2, Bell, Activity as ActivityIcon } from "lucide-react";
+import { FilePlus2, Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, Landmark, ShieldCheck, Settings, FileText, BarChart2, Bell, Activity as ActivityIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,8 @@ const ICON_MAP: Record<string, any> = {
   "ShieldCheck": ShieldCheck,
   "Activity": ActivityIcon,
   "Settings": ShieldCheck,
-  "BarChart2": BarChart2
+  "BarChart2": BarChart2,
+  "Landmark": Landmark,
 };
 
 const HeaderNav = () => {
@@ -51,7 +52,7 @@ const HeaderNav = () => {
 
       if (menu.items) {
         menu.items.forEach(item => {
-          if (isAllAllowed || allowed.includes(item.id.toLowerCase())) {
+          if (isAllAllowed || allowed.includes(item.id.toLowerCase()) || allowed.includes(menu.id.toLowerCase())) {
             flatList.push({
               id: item.id,
               label: item.title,

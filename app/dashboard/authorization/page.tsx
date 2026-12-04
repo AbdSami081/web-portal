@@ -29,7 +29,8 @@ import {
   FileText,
   BadgeDollarSign,
   ShoppingCart,
-  LayoutDashboardIcon
+  LayoutDashboardIcon,
+  Landmark
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { 
@@ -152,19 +153,23 @@ export default function AuthorizationPage() {
   }, [portalConfig]);
 
   const filteredMenus = useMemo(() => {
-    if (portalConfig.length === 0) return [];
-
-    const filterRecursive = (items: AuthMenuItem[]): AuthMenuItem[] => {
+    const filterRecursive = (items: AuthMenuItem[], includeModuleChildren = false): AuthMenuItem[] => {
       return items
         .map((menu) => {
           const cloned: AuthMenuItem = { ...menu };
           if (cloned.items?.length) {
-            cloned.items = filterRecursive(cloned.items as AuthMenuItem[]);
+            cloned.items = filterRecursive(
+              cloned.items as AuthMenuItem[],
+              includeModuleChildren || menu.title === "Banking" || menu.title === "CRM"
+            );
           }
           return cloned;
         })
         .filter((menu) => {
           return (
+            includeModuleChildren ||
+            menu.title === "Banking" ||
+            menu.title === "CRM" ||
             configuredModuleIds.has(menu.id.toLowerCase()) ||
             Boolean(menu.items?.length)
           );
@@ -387,6 +392,7 @@ export default function AuthorizationPage() {
     "Factory": Factory,
     "FileText": FileText,
     "ShoppingCart": ShoppingCart,
+    "Landmark": Landmark,
     "Settings": Settings
   };
 

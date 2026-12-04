@@ -31,7 +31,15 @@ export function RouteGuard({ children }: { children: ReactNode }) {
             return;
         }
 
-        if (pathname.startsWith("/dashboard/CRM") && hasCRMAccess(allowed)) {
+        const crmMenu = SERVER_MENUS.find(item => item.title === "CRM");
+        const hasExplicitCRMChildAccess = crmMenu?.items?.some(
+            child => allowed.includes(child.id.toLowerCase())
+        );
+        if (
+            pathname.startsWith("/dashboard/CRM") &&
+            hasCRMAccess(allowed) &&
+            !hasExplicitCRMChildAccess
+        ) {
             setIsAuthorized(true);
             return;
         }
@@ -76,7 +84,12 @@ export function RouteGuard({ children }: { children: ReactNode }) {
                     parentItem.items?.some(child => child.id === bestMatch.id)
                 );
                 if (parent && parent.id) {
-                    isAllowed = allowed.includes(parent.id.toLowerCase());
+                    const hasExplicitChildAccess =
+                        (parent.title === "Banking" || parent.title === "CRM") &&
+                        parent.items?.some(child => allowed.includes(child.id.toLowerCase()));
+                    isAllowed =
+                        allowed.includes(parent.id.toLowerCase()) &&
+                        !hasExplicitChildAccess;
                 }
             }
             setIsAuthorized(isAllowed);

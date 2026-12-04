@@ -9,7 +9,7 @@ import { NavUser } from "./sidenav-user"
 import { useAuth } from "@/context/authContext";
 import { useEffect, useState } from "react";
 import { getFilteredMenu } from "@/actions/menu";
-import { Activity as ActivityIcon, BadgeDollarSign, BarChart2, Factory, FileText, LayoutDashboardIcon, Package, ShieldCheck, ShoppingCart, LucideIcon } from "lucide-react";
+import { Activity as ActivityIcon, BadgeDollarSign, BarChart2, Factory, FileText, Landmark, LayoutDashboardIcon, Package, ShieldCheck, ShoppingCart, LucideIcon } from "lucide-react";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   "LayoutDashboardIcon": LayoutDashboardIcon,
@@ -22,6 +22,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   "ShoppingCart": ShoppingCart,
   "Settings": ShieldCheck,
   "BarChart2": BarChart2,
+  "Landmark": Landmark,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

@@ -30,7 +30,7 @@ export const SERVER_MENUS: MenuItem[] = [
                 id: "ea891644-8797-48e9-9457-75445c74a9ae",
                 title: "Activity",
                 url: "/dashboard/CRM/Activity",
-                objectCode: 0,
+                objectCode: 33,
                 isReporting: true,
                 allowFieldsAuth: true,
             },
@@ -38,6 +38,7 @@ export const SERVER_MENUS: MenuItem[] = [
                 id: "a3f63c20-2be1-4f47-8e6a-1b8aa20a9f67",
                 title: "Campaign",
                 url: "/dashboard/CRM/Campaign",
+                objectCode: 500,
                 isReporting: true,
                 allowFieldsAuth: true,
             },
@@ -45,6 +46,32 @@ export const SERVER_MENUS: MenuItem[] = [
                 id: "b7d25c93-8e41-4d3b-a6f2-9c0e1a5b7f24",
                 title: "Opportunity",
                 url: "/dashboard/CRM/Opportunity",
+                objectCode: 97,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+        ],
+    },
+    {
+        id: "5f32c68b-7f25-4c5a-8ac6-fb9d1e40e8b3",
+        title: "Banking",
+        url: "/dashboard/Banking",
+        isMain: true,
+        iconName: "Landmark",
+        items: [
+            {
+                id: "adc0672c-e506-4dcf-bf04-22a898e2c10d",
+                title: "Incoming Payments",
+                url: "/dashboard/Banking/IncomingPayments",
+                objectCode: 24,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+            {
+                id: "0d228594-0ebc-4835-9950-d8889c952bd2",
+                title: "Outgoing Payments",
+                url: "/dashboard/Banking/OutgoingPayments",
+                objectCode: 46,
                 isReporting: true,
                 allowFieldsAuth: true,
             },
@@ -444,7 +471,20 @@ export const filterMenusByAllowedModules = (
             .map((item) => {
                 const clone: MenuItem = { ...item };
                 if (clone.items?.length) {
-                    clone.items = filterRecursive(clone.items);
+                    const hasBankingParentAccess =
+                        item.title === "Banking" &&
+                        allowed.includes(item.id.toLowerCase());
+                    const hasBankingChildAccess =
+                        hasBankingParentAccess &&
+                        (item.items?.some((child) => allowed.includes(child.id.toLowerCase())) ?? false);
+                    const hasExplicitCRMChildAccess =
+                        item.title === "CRM" &&
+                        (item.items?.some((child) => allowed.includes(child.id.toLowerCase())) ?? false);
+                    const preserveAllChildren =
+                        (hasBankingParentAccess && !hasBankingChildAccess) ||
+                        (item.title === "CRM" && hasCRMAccess(allowed) && !hasExplicitCRMChildAccess);
+                    clone.items =
+                        preserveAllChildren ? clone.items : filterRecursive(clone.items);
                 }
                 return clone;
             })
