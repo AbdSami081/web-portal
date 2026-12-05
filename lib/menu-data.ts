@@ -396,6 +396,20 @@ export const SERVER_MENUS: MenuItem[] = [
         ],
     },
     {
+        id: "a1b2c3d4-5e6f-4789-a012-3456789abc01",
+        title: "UI Customization",
+        url: "#",
+        isMain: true,
+        iconName: "LayoutTemplate",
+        items: [
+            {
+                id: "b2c3d4e5-6f7a-4890-b123-456789abc012",
+                title: "Templates",
+                url: "/dashboard/ui-customization/templates",
+            },
+        ],
+    },
+    {
         id: "f3a4b5c6-d7e8-4901-b234-56789abcdef01",
         title: "Audit & Activity Logs",
         url: "#",

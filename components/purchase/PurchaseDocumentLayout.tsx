@@ -78,6 +78,10 @@ import { FmsKeyboardBridge } from "@/components/Custom/FmsKeyboardBridge";
 import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
 import FMSSelectionModal from "@/modals/FMSSelectionModal";
 import { DocumentType, DRAFT_OBJECT_TYPES } from "@/types/master/DocumentType";
+import { PURCHASE_HEADER_FIELDS, PURCHASE_FOOTER_FIELDS } from "@/lib/config/documentFieldsConfig";
+import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from "@/hooks/useDocumentTemplate";
+import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
+import { useUicPageEdit } from "@/hooks/useUicPageEdit";
 
 import {
   getPurchaseDeliveryByBP,
@@ -144,7 +148,23 @@ interface PurchaseDocumentLayoutProps<T extends FieldValues> {
   title?: string;
 }
 
-export function PurchaseDocumentLayout<T extends FieldValues>({
+export function PurchaseDocumentLayout<T extends FieldValues>(props: PurchaseDocumentLayoutProps<T>) {
+  return (
+    <UicConfigProvider objType={props.docType}>
+      <PurchaseDocumentLayoutInner {...props} />
+    </UicConfigProvider>
+  );
+}
+
+const PURCHASE_FIELD_LABELS: Record<string, string> = Object.fromEntries(
+  [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS].map((f) => [f.key, f.title])
+);
+
+const PURCHASE_EDIT_ORDER: Record<string, number> = Object.fromEntries(
+  Object.keys(PURCHASE_FIELD_LABELS).map((key, index) => [key, (index + 1) * 10])
+);
+
+function PurchaseDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
@@ -153,9 +173,11 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
   docType,
   title,
 }: PurchaseDocumentLayoutProps<T>) {
+  const { mandatoryKeys } = useUicConfig();
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const uicEdit = useUicPageEdit(docType);
   const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = React.useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
 
@@ -660,11 +682,31 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
       <FormProvider {...methods}>
         <FmsKeyboardBridge />
         <FieldNameInspector allowedActions={allowedActions} />
+        <UicEditOverlay
+          enabled={uicEdit.enabled}
+          templateName={uicEdit.templateName}
+          tmplCode={uicEdit.templateCode}
+          objType={uicEdit.objType}
+          defaultOrder={PURCHASE_EDIT_ORDER}
+          fieldLabels={PURCHASE_FIELD_LABELS}
+          onExit={uicEdit.exit}
+        >
         <form
           ref={formRef}
           onSubmit={handleSubmit(async (data) => {
+            if (uicEdit.enabled) return;
             const state = usePurchaseDocument.getState();
             const currentUserId = user?.sapUserId;
+
+            const missingMandatoryFields = validateTemplateMandatoryFields(
+              mandatoryKeys,
+              data as unknown as Record<string, unknown>,
+              PURCHASE_FIELD_LABELS
+            );
+            if (missingMandatoryFields.length > 0) {
+              toast.error(`Please fill in the required field(s): ${missingMandatoryFields.join(", ")}`);
+              return;
+            }
 
             if (linesHaveInvalidQuantity(state.lines) && documentMode === "items") {
               toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
@@ -1225,6 +1267,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
             onSelect={fmsSelectionData.onSelect}
           />
         </form>
+        </UicEditOverlay>
       </FormProvider>
      </FmsProvider>
     </PurchaseDocContext.Provider>

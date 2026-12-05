@@ -21,6 +21,8 @@ import { useDocNavParams } from "@/lib/docNavParams";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { BusinessPartner } from "@/types/sales/businessPartner.type";
 import { useInvDocConfig } from "./InvDocumentLayout";
+import { useUicConfig } from "@/hooks/useDocumentTemplate";
+import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorDialog";
 import { Warehouse } from "@/types/warehouse/warehouse";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
@@ -90,6 +92,7 @@ export function InvDocumentHeader() {
     fieldAccess,
   } = useInventoryDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
+  const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory } = useUicConfig();
   const loadWarehouses = useMasterDataStore((s) => s.loadWarehouses);
   const rawWarehouses = useMasterDataStore((s) => s.rawWarehouses);
   const [localWarehouses, setLocalWarehouses] = useState<Warehouse[]>([]);
@@ -615,11 +618,15 @@ export function InvDocumentHeader() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-4">
-      <div className="flex flex-col gap-2 w-full lg:w-1/2">
+      <UicFieldGrid variant="stack" className="flex flex-col gap-2 w-full lg:w-1/2">
         {config.type !== DocumentType.GoodIssue &&
-          hasFieldAccess("CardCode") && (
+          hasFieldAccess("CardCode") && isUicVisible("CardCode") && (
+            <UicFieldSlot fieldKey="CardCode" defaultOrder={10}>
             <div className="flex items-center gap-3">
-              <AppLabel className="w-28 shrink-0">Customer</AppLabel>
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("CardCode", "Customer")}
+                {isUicMandatory("CardCode") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
               <div className="flex items-center gap-2">
                 <Input
                   type="text"
@@ -642,12 +649,17 @@ export function InvDocumentHeader() {
                 </Button>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
         {config.type !== DocumentType.GoodIssue &&
-          hasFieldAccess("CardName") && (
+          hasFieldAccess("CardName") && isUicVisible("CardName") && (
+            <UicFieldSlot fieldKey="CardName" defaultOrder={20}>
             <div className="flex items-center gap-3 w-full">
-              <AppLabel className="w-28 shrink-0">Name</AppLabel>
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("CardName", "Name")}
+                {isUicMandatory("CardName") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
               <Input
                 type="text"
                 value={customer?.CardName || ""}
@@ -656,11 +668,16 @@ export function InvDocumentHeader() {
                 readOnly
               />
             </div>
+            </UicFieldSlot>
           )}
 
-        {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
+        {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && isUicVisible("BPL_IDAssignedToInvoice") && (
+          <UicFieldSlot fieldKey="BPL_IDAssignedToInvoice" defaultOrder={30}>
           <div className="flex items-center gap-3 w-full">
-            <AppLabel className="w-28 shrink-0">Branch</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("BPL_IDAssignedToInvoice", "Branch")}
+              {isUicMandatory("BPL_IDAssignedToInvoice") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Select
               value={watchedBranch ? String(watchedBranch) : ""}
               onValueChange={(val) =>
@@ -685,12 +702,17 @@ export function InvDocumentHeader() {
               </SelectContent>
             </Select>
           </div>
+          </UicFieldSlot>
         )}
 
         {config.type !== DocumentType.GoodIssue &&
-          hasFieldAccess("FromWarehouse") && (
+          hasFieldAccess("FromWarehouse") && isUicVisible("FromWarehouse") && (
+            <UicFieldSlot fieldKey="FromWarehouse" defaultOrder={40}>
             <div className="flex items-center gap-3 w-full">
-              <AppLabel className="w-28 shrink-0">From Warehouse</AppLabel>
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("FromWarehouse", "From Warehouse")}
+                {isUicMandatory("FromWarehouse") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
               <div className="flex items-center gap-2">
                 <Input
                   type="text"
@@ -710,12 +732,17 @@ export function InvDocumentHeader() {
                 </Button>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
         {config.type !== DocumentType.GoodIssue &&
-          hasFieldAccess("ToWarehouse") && (
+          hasFieldAccess("ToWarehouse") && isUicVisible("ToWarehouse") && (
+            <UicFieldSlot fieldKey="ToWarehouse" defaultOrder={50}>
             <div className="flex items-center gap-3 w-full">
-              <AppLabel className="w-28 shrink-0">To Warehouse</AppLabel>
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("ToWarehouse", "To Warehouse")}
+                {isUicMandatory("ToWarehouse") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
               <div className="flex items-center gap-2">
                 <Input
                   type="text"
@@ -735,8 +762,9 @@ export function InvDocumentHeader() {
                 </Button>
               </div>
             </div>
+            </UicFieldSlot>
           )}
-      </div>
+      </UicFieldGrid>
 
       <div className="flex flex-col gap-2 w-full lg:w-1/2">
         <div className="flex flex-col gap-2 items-end">
@@ -819,12 +847,13 @@ export function InvDocumentHeader() {
             </Select>
           </div>
         )}
-        {hasFieldAccess("DocDate") &&
+        {hasFieldAccess("DocDate") && isUicVisible("DocDate") &&
           getFieldSettings(config.type, "headerFieds", "DocDate").visible !==
             false && (
             <div className="flex justify-end items-center gap-3 w-full">
               <AppLabel className="w-28 shrink-0 text-right">
-                Posting Date
+                {getUicCaption("DocDate", "Posting Date")}
+                {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
               <Input
                 type="date"
@@ -842,10 +871,11 @@ export function InvDocumentHeader() {
               />
             </div>
           )}
-        {hasFieldAccess("DocDate") && (
+        {hasFieldAccess("DocDate") && isUicVisible("DocDate") && (
           <div className="flex justify-end items-center gap-3 w-full">
             <AppLabel className="w-28 shrink-0 text-right">
-              Document Date
+              {getUicCaption("DocDate", "Document Date")}
+              {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>
             <Input
               type="date"

@@ -44,6 +44,10 @@ import { useFMS, FmsProvider } from "@/hooks/useFMS";
 import { FmsKeyboardBridge } from "@/components/Custom/FmsKeyboardBridge";
 import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
 import FMSSelectionModal from "@/modals/FMSSelectionModal";
+import { PRODUCTION_HEADER_FIELDS, PRODUCTION_FOOTER_FIELDS } from "@/lib/config/documentFieldsConfig";
+import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from "@/hooks/useDocumentTemplate";
+import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
+import { useUicPageEdit } from "@/hooks/useUicPageEdit";
 
 const PRDDocContext = createContext<DocumentConfig | null>(null);
 
@@ -63,7 +67,23 @@ interface PRDDocumentLayoutProps<T extends FieldValues> {
   skipAutoReset?: boolean;
 }
 
-export function PRDDocumentLayout<T extends FieldValues>({
+export function PRDDocumentLayout<T extends FieldValues>(props: PRDDocumentLayoutProps<T>) {
+  return (
+    <UicConfigProvider objType={props.docType}>
+      <PRDDocumentLayoutInner {...props} />
+    </UicConfigProvider>
+  );
+}
+
+const PRODUCTION_FIELD_LABELS: Record<string, string> = Object.fromEntries(
+  [...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS].map((f) => [f.key, f.title])
+);
+
+const PRODUCTION_EDIT_ORDER: Record<string, number> = Object.fromEntries(
+  Object.keys(PRODUCTION_FIELD_LABELS).map((key, index) => [key, (index + 1) * 10])
+);
+
+function PRDDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
@@ -72,12 +92,14 @@ export function PRDDocumentLayout<T extends FieldValues>({
   docType,
   skipAutoReset = false,
 }: PRDDocumentLayoutProps<T>) {
+  const { mandatoryKeys } = useUicConfig();
 
   const config = React.useMemo(() => getDocumentConfig(docType), [docType]);
   const { allowedActions } = useDocumentRights(docType);
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const uicEdit = useUicPageEdit(docType);
   const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
 
@@ -306,10 +328,30 @@ export function PRDDocumentLayout<T extends FieldValues>({
         <FmsKeyboardBridge />
         <FieldNameInspector allowedActions={allowedActions} />
 
+        <UicEditOverlay
+          enabled={uicEdit.enabled}
+          templateName={uicEdit.templateName}
+          tmplCode={uicEdit.templateCode}
+          objType={uicEdit.objType}
+          defaultOrder={PRODUCTION_EDIT_ORDER}
+          fieldLabels={PRODUCTION_FIELD_LABELS}
+          columns={3}
+          onExit={uicEdit.exit}
+        >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (uicEdit.enabled) return;
             handleSubmit(async (data) => {
+              const missingMandatoryFields = validateTemplateMandatoryFields(
+                mandatoryKeys,
+                data as unknown as Record<string, unknown>,
+                PRODUCTION_FIELD_LABELS
+              );
+              if (missingMandatoryFields.length > 0) {
+                toast.error(`Please fill in the required field(s): ${missingMandatoryFields.join(", ")}`);
+                return;
+              }
               if (linesHaveInvalidQuantity(useIFPRDDocument.getState().lines, "PlannedQuantity")) {
                 toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
                 return;
@@ -535,6 +577,7 @@ export function PRDDocumentLayout<T extends FieldValues>({
             onSelect={fmsSelectionData.onSelect}
           />
         </form>
+        </UicEditOverlay>
 
       </FormProvider>
      </FmsProvider>

@@ -43,6 +43,8 @@ import {
 } from "@/components/ui/select";
 import { BusinessPartner } from "@/types/purchase/businessPartner.type";
 import { usePurchaseDocConfig, useHeaderFetchRef } from "../purchase/PurchaseDocumentLayout";
+import { useUicConfig } from "@/hooks/useDocumentTemplate";
+import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { toast } from "sonner";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { DocumentType } from "@/types/master/DocumentType";
@@ -119,6 +121,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   } = useFormContext();
   const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, fieldAccess } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
+  const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { user } = useAuth();
 
   const config = usePurchaseDocConfig();
@@ -615,9 +618,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {isPurchaseRequest ? (
-            hasFieldAccess("Requester") && (
+            hasFieldAccess("Requester") && isUicVisible("Requester") && (
               <>
-                <AppLabel className="w-28 shrink-0">Requester</AppLabel>
+                <AppLabel className="w-28 shrink-0">
+                  {getUicCaption("Requester", "Requester")}
+                  {isUicMandatory("Requester") && <span className="text-rose-500 ml-0.5">*</span>}
+                </AppLabel>
                 <div className="flex items-center">
                   <Input
                     id="requester-field"
@@ -631,9 +637,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
               </>
             )
           ) : (
-            hasFieldAccess("CardCode") && (
+            hasFieldAccess("CardCode") && isUicVisible("CardCode") && (
               <>
-                <AppLabel className="w-28 shrink-0">Vendor</AppLabel>
+                <AppLabel className="w-28 shrink-0">
+                  {getUicCaption("CardCode", "Vendor")}
+                  {isUicMandatory("CardCode") && <span className="text-rose-500 ml-0.5">*</span>}
+                </AppLabel>
                 <div className="flex items-center">
                   <Input
                     id="card-code-field"
@@ -727,9 +736,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           </div>
           )}
 
-          {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
+          {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && isUicVisible("BPL_IDAssignedToInvoice") && (
           <div className="flex items-center w-full gap-3">
-            <AppLabel className="w-28 shrink-0">Branch</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("BPL_IDAssignedToInvoice", "Branch")}
+              {isUicMandatory("BPL_IDAssignedToInvoice") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Select
               value={watchedBranch ? String(watchedBranch) : ""}
               onValueChange={(val) => setValue("BPL_IDAssignedToInvoice", Number(val))}
@@ -756,7 +768,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
           {isPurchaseRequest && (
             <>
-              {hasFieldAccess("SendNotification") && (
+              {hasFieldAccess("SendNotification") && isUicVisible("SendNotification") && (
               <div className="flex items-center w-full gap-3 pt-1">
                 <div className="flex items-center h-8">
                   <input
@@ -778,9 +790,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
                 </div>
               </div>
               )}
-              {hasFieldAccess("RequesterEmail") && (
+              {hasFieldAccess("RequesterEmail") && isUicVisible("RequesterEmail") && (
               <div className="flex items-center w-full gap-3">
-                <AppLabel className="w-28 shrink-0">E-mail Address</AppLabel>
+                <AppLabel className="w-28 shrink-0">
+                  {getUicCaption("RequesterEmail", "E-mail Address")}
+                  {isUicMandatory("RequesterEmail") && <span className="text-rose-500 ml-0.5">*</span>}
+                </AppLabel>
                 <Input
                   type="email"
                   {...register("RequesterEmail")}
@@ -794,7 +809,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           )}
         </div>
 
-        <div className="flex flex-col gap-2 w-full lg:w-1/2">
+        <UicFieldGrid variant="stack" className="flex flex-col gap-2 w-full lg:w-1/2">
           <div className="flex justify-end items-center w-full gap-3">
             <AppLabel className="w-28 shrink-0 text-right">Status</AppLabel>
             <Select
@@ -825,48 +840,66 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             </Select>
           </div>
 
-          {hasFieldAccess("DocDate") && (
-          <div className="flex justify-end items-center w-full gap-3">
-            <AppLabel className="w-28 shrink-0 text-right">Posting Date</AppLabel>
+          {hasFieldAccess("DocDate") && isUicVisible("DocDate") && (
+          <UicFieldSlot fieldKey="DocDate" defaultOrder={20}>
+          <div className={`flex items-center w-full gap-3 ${getFieldAlignment("DocDate", "Right") === "Left" ? "justify-start" : getFieldAlignment("DocDate", "Right") === "Center" ? "justify-center" : "justify-end"}`}>
+            <AppLabel className="w-28 shrink-0 text-right">
+              {getUicCaption("DocDate", "Posting Date")}
+              {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="date" {...register("DocDate")} className="h-8 w-48" disabled={isHeaderDisabled} onChange={(e) => {
               register("DocDate").onChange(e);
               setDocDate(e.target.value);
             }} />
           </div>
+          </UicFieldSlot>
           )}
 
-          {hasFieldAccess("DocDueDate") && (
-          <div className="flex justify-end items-center w-full gap-3">
+          {hasFieldAccess("DocDueDate") && isUicVisible("DocDueDate") && (
+          <UicFieldSlot fieldKey="DocDueDate" defaultOrder={30}>
+          <div className={`flex items-center w-full gap-3 ${getFieldAlignment("DocDueDate", "Right") === "Left" ? "justify-start" : getFieldAlignment("DocDueDate", "Right") === "Center" ? "justify-center" : "justify-end"}`}>
             <AppLabel className="w-28 shrink-0 text-right">
-              {getDateLabel(config.type)}
+              {getUicCaption("DocDueDate", getDateLabel(config.type))}
+              {isUicMandatory("DocDueDate") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>
             <Input type="date" {...register("DocDueDate")} className="h-8 w-48" disabled={isHeaderDisabled} onChange={(e) => {
               register("DocDueDate").onChange(e);
               setDocDueDate(e.target.value);
             }} />
           </div>
+          </UicFieldSlot>
           )}
 
-          {hasFieldAccess("TaxDate") && (
-          <div className="flex justify-end items-center w-full gap-3">
-            <AppLabel className="w-28 shrink-0 text-right">Document Date</AppLabel>
+          {hasFieldAccess("TaxDate") && isUicVisible("TaxDate") && (
+          <UicFieldSlot fieldKey="TaxDate" defaultOrder={40}>
+          <div className={`flex items-center w-full gap-3 ${getFieldAlignment("TaxDate", "Right") === "Left" ? "justify-start" : getFieldAlignment("TaxDate", "Right") === "Center" ? "justify-center" : "justify-end"}`}>
+            <AppLabel className="w-28 shrink-0 text-right">
+              {getUicCaption("TaxDate", "Document Date")}
+              {isUicMandatory("TaxDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="date" {...register("TaxDate")} className="h-8 w-48" disabled={isHeaderDisabled} onChange={(e) => {
               register("TaxDate").onChange(e);
               setTaxDate(e.target.value);
             }} />
           </div>
+          </UicFieldSlot>
           )}
 
-          {needsRequiredDate && hasFieldAccess("RequiredDate") && (
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">Required Date</AppLabel>
+          {needsRequiredDate && hasFieldAccess("RequiredDate") && isUicVisible("RequiredDate") && (
+            <UicFieldSlot fieldKey="RequiredDate" defaultOrder={50}>
+            <div className={`flex items-center w-full gap-3 ${getFieldAlignment("RequiredDate", "Right") === "Left" ? "justify-start" : getFieldAlignment("RequiredDate", "Right") === "Center" ? "justify-center" : "justify-end"}`}>
+              <AppLabel className="w-28 shrink-0 text-right">
+                {getUicCaption("RequiredDate", "Required Date")}
+                {isUicMandatory("RequiredDate") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
               <Input type="date" {...register("RequiredDate")} className="h-8 w-48" disabled={isHeaderDisabled} onChange={(e) => {
                 register("RequiredDate").onChange(e);
                 setRequiredDate(e.target.value);
               }} />
             </div>
+            </UicFieldSlot>
           )}
-        </div>
+        </UicFieldGrid>
         {!isPurchaseRequest && (
           <BusinessPartnerSelectorDialog
             open={modalOpen}

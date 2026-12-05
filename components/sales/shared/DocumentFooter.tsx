@@ -14,6 +14,9 @@ import { useSalesPersonsStore } from "@/stores/useSalesPersonsStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { sumFooterWTax, sumInvoiceCategoryWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { useUicConfig } from "@/hooks/useDocumentTemplate";
+import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
+import { UIC_SALES_HEADER_DEFAULT_ORDER } from "@/lib/config/uiCustomization/salesFieldMap";
 
 export default function DocumentFooter() {
   const { watch, register, setValue } = useFormContext();
@@ -54,8 +57,10 @@ export default function DocumentFooter() {
     return getFieldSettings(config.type, "headerFieds", fieldName).enable !== false;
   };
 
+  const { isFieldVisible: isUicVisible } = useUicConfig();
+
   const isFieldVisible = (fieldName: string) => {
-    return fieldAccess.includes(fieldName) && getFieldSettings(config.type, "headerFieds", fieldName).visible !== false;
+    return fieldAccess.includes(fieldName) && getFieldSettings(config.type, "headerFieds", fieldName).visible !== false && isUicVisible(fieldName);
   };
 
   const docStatus = watch("DocStatus");
@@ -72,8 +77,9 @@ export default function DocumentFooter() {
       </div>
 
       <div className="grid grid-cols-2 gap-20">
-        <div>
+        <UicFieldGrid variant="stack" className="flex flex-col">
           {isFieldVisible("SalesPersonCode") && (
+            <UicFieldSlot fieldKey="SalesPersonCode" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.SalesPersonCode}>
             <div className="mb-4" data-fms-field="SalesPersonCode">
               <AppLabel htmlFor="SalesPersonCode">Sales Employee</AppLabel>
               <Select
@@ -96,8 +102,12 @@ export default function DocumentFooter() {
                 </SelectContent>
               </Select>
             </div>
+            </UicFieldSlot>
           )}
 
+          {isUicVisible("Comments") && (
+          <UicFieldSlot fieldKey="Comments" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.Comments}>
+          <div>
           <div className="flex items-center gap-1">
             <AppLabel htmlFor="Comments">Remarks</AppLabel>
             <FmsFieldButton field="Comments" />
@@ -114,10 +124,14 @@ export default function DocumentFooter() {
             placeholder="Enter remarks or comments..."
             disabled={docStatus === "bost_Close"}
           />
-        </div>
+          </div>
+          </UicFieldSlot>
+          )}
+        </UicFieldGrid>
 
-        <div className={`mt-2 space-y-3 bg-slate-100 p-4 rounded-lg text-sm -mt-12`}>
+        <UicFieldGrid variant="stack" className="mt-2 -mt-12 flex flex-col gap-3 bg-slate-100 p-4 rounded-lg text-sm">
           {isFieldVisible("TotalBeforeDiscount") && (
+            <UicFieldSlot fieldKey="TotalBeforeDiscount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalBeforeDiscount}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>Total Before Discount</AppLabel>
               <div className="relative">
@@ -131,9 +145,11 @@ export default function DocumentFooter() {
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
           {isFieldVisible("DiscountPercent") && (
+            <UicFieldSlot fieldKey="DiscountPercent" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DiscountPercent}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>{config.isDownPayment ? "DPM" : "Discount"}</AppLabel>
               <div className="flex gap-2 items-center">
@@ -170,10 +186,11 @@ export default function DocumentFooter() {
                 </div>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
-          {}
           {isFieldVisible("TotalFreight") && (
+            <UicFieldSlot fieldKey="TotalFreight" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalFreight}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <div className="flex items-center gap-1">
                 <AppLabel>Freight</AppLabel>
@@ -189,10 +206,11 @@ export default function DocumentFooter() {
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
-          {}
           {isFieldVisible("Rounding") && (
+            <UicFieldSlot fieldKey="Rounding" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.Rounding}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <div className="flex items-center gap-2">
                 <input type="checkbox" className="h-3 w-3" disabled={isFooterDisabled || !isFieldEnabled("Rounding")} />
@@ -213,10 +231,11 @@ export default function DocumentFooter() {
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
-          {}
           {isFieldVisible("TaxTotal") && (
+            <UicFieldSlot fieldKey="TaxTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TaxTotal}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>Tax</AppLabel>
               <div className="relative">
@@ -230,10 +249,11 @@ export default function DocumentFooter() {
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
-          {}
           {isFieldVisible("DocTotal") && (
+            <UicFieldSlot fieldKey="DocTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocTotal}>
             <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
               <AppLabel className="font-bold text-sm">Total</AppLabel>
               <div className="relative">
@@ -247,6 +267,7 @@ export default function DocumentFooter() {
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
 
           {isWTaxUiEnabled && (
@@ -278,7 +299,7 @@ export default function DocumentFooter() {
               </div>
             </div>
           )}
-        </div>
+        </UicFieldGrid>
       </div>
     </>
   );

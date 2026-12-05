@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, type ComponentType } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, ShieldCheck, Settings, FileText, BarChart2, Bell, Users, ScrollText } from "lucide-react";
+import { Search, Package, ShoppingCart, Factory, ClipboardList, BadgeDollarSign, LayoutDashboardIcon, LayoutTemplate, ShieldCheck, Settings, FileText, BarChart2, Bell, Users, ScrollText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   BarChart2,
   Users,
   ScrollText,
+  LayoutTemplate,
 };
 
 const HeaderNav = () => {

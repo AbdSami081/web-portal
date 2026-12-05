@@ -13,7 +13,7 @@ import {
 import { useUDFStore } from "@/stores/useUDFStore";
 import { FmsFieldButton } from "@/components/Custom/FmsFieldButton";
 import { useFmsContext } from "@/hooks/useFMS";
-import { toDateInputValue, toTimeInputValue } from "@/components/shared/UDFSheet";
+import { isUdfFieldAllowed, toDateInputValue, toTimeInputValue } from "@/components/shared/UDFSheet";
 
 /**
  * Inline FMS icon for a single line-table column cell. Renders nothing unless a
@@ -82,7 +82,7 @@ export function lineUdfColumns(
   allowedFields?: string[] | null
 ): { key: string; title: string; width: number }[] {
   return lineUdfs
-    .filter((u) => !allowedFields || allowedFields.includes(`U_${u.Name}`))
+    .filter((u) => isUdfFieldAllowed(`U_${u.Name}`, allowedFields))
     .map((u) => ({
       key: `U_${u.Name}`,
       title: u.Description || `U_${u.Name}`,
@@ -111,9 +111,7 @@ export function LineUDFCells({
   allowedFields,
 }: LineUDFCellsProps) {
   const lineUdfsRaw = useLineUDFs(docType);
-  const lineUdfs = allowedFields
-    ? lineUdfsRaw.filter((u) => allowedFields.includes(`U_${u.Name}`))
-    : lineUdfsRaw;
+  const lineUdfs = lineUdfsRaw.filter((u) => isUdfFieldAllowed(`U_${u.Name}`, allowedFields));
   if (!lineUdfs.length) return null;
 
   return (

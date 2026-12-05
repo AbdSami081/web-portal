@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
 import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { usePRDDocConfig } from "./PRDDocumentLayout";
+import { useUicConfig } from "@/hooks/useDocumentTemplate";
+import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 
@@ -122,6 +124,7 @@ export function PRDDocumentHeader() {
     }
   };
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
+  const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory } = useUicConfig();
   const { loadWarehouses } = useMasterDataStore();
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
   const { multiBranchEnabled } = useApprovalSettings();
@@ -642,11 +645,15 @@ export function PRDDocumentHeader() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+      <UicFieldGrid columns={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
 
-        {config.headerFields.reference && hasFieldAccess("Ref2") && (
+        {config.headerFields.reference && hasFieldAccess("Ref2") && isUicVisible("Ref2") && (
+          <UicFieldSlot fieldKey="Ref2" defaultOrder={10}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Reference</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("Ref2", "Reference")}
+              {isUicMandatory("Ref2") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input
               type="text"
               {...register("Ref2")}
@@ -655,20 +662,28 @@ export function PRDDocumentHeader() {
               disabled={initialStatus === "boposClosed"}
             />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.docDate && hasFieldAccess("TaxDate") && (
+        {config.headerFields.docDate && hasFieldAccess("TaxDate") && isUicVisible("TaxDate") && (
+          <UicFieldSlot fieldKey="TaxDate" defaultOrder={20}>
           <div className="flex items-center gap-2">
             <AppLabel className="w-28 shrink-0">
-              {docType === SAPDocumentType.ProductionOrder ? "Document Date" : "Posting Date"}
+              {getUicCaption("TaxDate", docType === SAPDocumentType.ProductionOrder ? "Document Date" : "Posting Date")}
+              {isUicMandatory("TaxDate") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>
             <Input type="date" {...register("TaxDate")} className="h-8 flex-1" disabled={initialStatus === "boposClosed"} />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.type && hasFieldAccess("ProductionOrderType") && (
+        {config.headerFields.type && hasFieldAccess("ProductionOrderType") && isUicVisible("ProductionOrderType") && (
+          <UicFieldSlot fieldKey="ProductionOrderType" defaultOrder={30}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Type</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("ProductionOrderType", "Type")}
+              {isUicMandatory("ProductionOrderType") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Select
               onValueChange={handleTypeChange}
               value={watch("ProductionOrderType") || "bopotStandard"}
@@ -688,11 +703,16 @@ export function PRDDocumentHeader() {
               </SelectContent>
             </Select>
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.productNo && hasFieldAccess("ItemNo") && (
+        {config.headerFields.productNo && hasFieldAccess("ItemNo") && isUicVisible("ItemNo") && (
+          <UicFieldSlot fieldKey="ItemNo" defaultOrder={40}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Product No.</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("ItemNo", "Product No.")}
+              {isUicMandatory("ItemNo") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <div className="flex items-center gap-2 flex-1 relative">
               <Input id="item-no-field" type="text" {...register("ItemNo")} className="h-8 min-w-[180px] max-w-[220px] bg-gray-100 text-gray-500 cursor-not-allowed" readOnly />
               <div className="flex items-center gap-2">
@@ -724,6 +744,7 @@ export function PRDDocumentHeader() {
               )}
             </div>
           </div>
+          </UicFieldSlot>
         )}
 
         {config.headerFields.search && (
@@ -780,16 +801,25 @@ export function PRDDocumentHeader() {
           </div>
         )}
 
-        {config.headerFields.productDescription && hasFieldAccess("ProductDescription") && (
+        {config.headerFields.productDescription && hasFieldAccess("ProductDescription") && isUicVisible("ProductDescription") && (
+          <UicFieldSlot fieldKey="ProductDescription" defaultOrder={50}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Description</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("ProductDescription", "Description")}
+              {isUicMandatory("ProductDescription") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="text" {...register("ProductDescription")} className="h-8 flex-1 bg-gray-100 text-gray-500 cursor-not-allowed" readOnly />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.status && hasFieldAccess("ProductionOrderStatus") && (
+        {config.headerFields.status && hasFieldAccess("ProductionOrderStatus") && isUicVisible("ProductionOrderStatus") && (
+          <UicFieldSlot fieldKey="ProductionOrderStatus" defaultOrder={60}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Status</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("ProductionOrderStatus", "Status")}
+              {isUicMandatory("ProductionOrderStatus") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Controller
               name="ProductionOrderStatus"
               control={control}
@@ -836,11 +866,16 @@ export function PRDDocumentHeader() {
               )}
             />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.plannedQuantity && hasFieldAccess("PlannedQuantity") && (
+        {config.headerFields.plannedQuantity && hasFieldAccess("PlannedQuantity") && isUicVisible("PlannedQuantity") && (
+          <UicFieldSlot fieldKey="PlannedQuantity" defaultOrder={70}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Planned Qty</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("PlannedQuantity", "Planned Qty")}
+              {isUicMandatory("PlannedQuantity") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Controller
               name="PlannedQuantity"
               control={control}
@@ -857,11 +892,16 @@ export function PRDDocumentHeader() {
               )}
             />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.warehouse && hasFieldAccess("Warehouse") && (
+        {config.headerFields.warehouse && hasFieldAccess("Warehouse") && isUicVisible("Warehouse") && (
+          <UicFieldSlot fieldKey="Warehouse" defaultOrder={80}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Warehouse</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("Warehouse", "Warehouse")}
+              {isUicMandatory("Warehouse") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <div className="flex items-center gap-2 flex-1">
               <Input
                 type="text"
@@ -882,18 +922,28 @@ export function PRDDocumentHeader() {
               </Button>
             </div>
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.priority && hasFieldAccess("Priority") && (
+        {config.headerFields.priority && hasFieldAccess("Priority") && isUicVisible("Priority") && (
+          <UicFieldSlot fieldKey="Priority" defaultOrder={90}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Priority</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("Priority", "Priority")}
+              {isUicMandatory("Priority") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="number" {...register("Priority")} className="h-8 flex-1 bg-gray-100 text-gray-500 cursor-not-allowed" readOnly />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.project && hasFieldAccess("HeaderProject") && (
+        {config.headerFields.project && hasFieldAccess("HeaderProject") && isUicVisible("HeaderProject") && (
+          <UicFieldSlot fieldKey="HeaderProject" defaultOrder={100}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Project</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("HeaderProject", "Project")}
+              {isUicMandatory("HeaderProject") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <div className="flex items-center gap-2 flex-1">
               <Input
                 type="text"
@@ -917,32 +967,52 @@ export function PRDDocumentHeader() {
               </Button>
             </div>
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.orderDate && hasFieldAccess("CreationDate") && (
+        {config.headerFields.orderDate && hasFieldAccess("CreationDate") && isUicVisible("CreationDate") && (
+          <UicFieldSlot fieldKey="CreationDate" defaultOrder={110}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Order Date</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("CreationDate", "Order Date")}
+              {isUicMandatory("CreationDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="date" {...register("CreationDate")} className="h-8 flex-1" disabled={!!docNum} />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.startDate && hasFieldAccess("StartDate") && (
+        {config.headerFields.startDate && hasFieldAccess("StartDate") && isUicVisible("StartDate") && (
+          <UicFieldSlot fieldKey="StartDate" defaultOrder={120}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Start Date</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("StartDate", "Start Date")}
+              {isUicMandatory("StartDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="date" {...register("StartDate")} className="h-8 flex-1" disabled={!!docNum} />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.dueDate && hasFieldAccess("DueDate") && (
+        {config.headerFields.dueDate && hasFieldAccess("DueDate") && isUicVisible("DueDate") && (
+          <UicFieldSlot fieldKey="DueDate" defaultOrder={130}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Due Date</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("DueDate", "Due Date")}
+              {isUicMandatory("DueDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Input type="date" {...register("DueDate")} className="h-8 flex-1" />
           </div>
+          </UicFieldSlot>
         )}
 
-        {config.headerFields.branch && multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
+        {config.headerFields.branch && multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && isUicVisible("BPL_IDAssignedToInvoice") && (
+          <UicFieldSlot fieldKey="BPL_IDAssignedToInvoice" defaultOrder={140}>
           <div className="flex items-center gap-2">
-            <AppLabel className="w-28 shrink-0">Branch</AppLabel>
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("BPL_IDAssignedToInvoice", "Branch")}
+              {isUicMandatory("BPL_IDAssignedToInvoice") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
             <Select
               value={watchedBranch ? String(watchedBranch) : ""}
               onValueChange={(val) => {
@@ -966,11 +1036,12 @@ export function PRDDocumentHeader() {
               </SelectContent>
             </Select>
           </div>
+          </UicFieldSlot>
         )}
 
 
 
-      </div>
+      </UicFieldGrid>
 
       <GenericModal
         title="Select Warehouse"

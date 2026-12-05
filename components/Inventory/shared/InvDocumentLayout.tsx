@@ -18,6 +18,15 @@ import { HeaderActionPortal } from "@/components/header-portal";
 import { HeaderModalAction } from "@/components/header-modal-action";
 import { KeyboardShortcutsContent } from "@/components/keyboard-shortcuts-content";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  INVENTORY_GOOD_ISSUE_HEADER_FIELDS,
+  INVENTORY_TRANSFER_HEADER_FIELDS,
+  INVENTORY_GOOD_RECEIPT_HEADER_FIELDS,
+  INVENTORY_FOOTER_FIELDS,
+} from "@/lib/config/documentFieldsConfig";
+import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from "@/hooks/useDocumentTemplate";
+import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
+import { useUicPageEdit } from "@/hooks/useUicPageEdit";
 import { DocumentType, DRAFT_OBJECT_TYPES } from "@/types/master/DocumentType";
 import { useUDFStore } from "@/stores/useUDFStore";
 import { UDFLayout } from "@/components/shared/UDFSheet";
@@ -107,7 +116,28 @@ interface InvDocumentLayoutProps<T extends FieldValues> {
   skipAutoReset?: boolean; 
 }
 
-export function InvDocumentLayout<T extends FieldValues>({
+export function InvDocumentLayout<T extends FieldValues>(props: InvDocumentLayoutProps<T>) {
+  return (
+    <UicConfigProvider objType={props.docType}>
+      <InvDocumentLayoutInner {...props} />
+    </UicConfigProvider>
+  );
+}
+
+const INVENTORY_FIELD_LABELS: Record<string, string> = Object.fromEntries(
+  [
+    ...INVENTORY_GOOD_ISSUE_HEADER_FIELDS,
+    ...INVENTORY_TRANSFER_HEADER_FIELDS,
+    ...INVENTORY_GOOD_RECEIPT_HEADER_FIELDS,
+    ...INVENTORY_FOOTER_FIELDS,
+  ].map((f) => [f.key, f.title])
+);
+
+const INVENTORY_EDIT_ORDER: Record<string, number> = Object.fromEntries(
+  Object.keys(INVENTORY_FIELD_LABELS).map((key, index) => [key, (index + 1) * 10])
+);
+
+function InvDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
@@ -116,12 +146,14 @@ export function InvDocumentLayout<T extends FieldValues>({
   docType,
   skipAutoReset = false,
 }: InvDocumentLayoutProps<T>) {
+  const { mandatoryKeys } = useUicConfig();
 
   const config = useMemo(() => getDocumentConfig(docType), [docType]);
   const { allowedActions, menuId } = useDocumentRights(docType);
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const uicEdit = useUicPageEdit(docType);
   const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
 
@@ -492,9 +524,19 @@ export function InvDocumentLayout<T extends FieldValues>({
   };
 
   const onSubmitValid = async (data: T) => {
+    if (uicEdit.enabled) return;
     const state = useInventoryDocument.getState();
     const currentUserId = user?.sapUserId;
     const finalData = { ...data, DocumentLines: state.lines } as unknown as T;
+    const missingMandatoryFields = validateTemplateMandatoryFields(
+      mandatoryKeys,
+      finalData as unknown as Record<string, unknown>,
+      INVENTORY_FIELD_LABELS
+    );
+    if (missingMandatoryFields.length > 0) {
+      toast.error(`Please fill in the required field(s): ${missingMandatoryFields.join(", ")}`);
+      return;
+    }
     if (linesHaveInvalidQuantity(state.lines)) {
       toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
       return;
@@ -636,6 +678,15 @@ export function InvDocumentLayout<T extends FieldValues>({
       <FormProvider {...methods}>
         <FmsKeyboardBridge />
         <FieldNameInspector allowedActions={allowedActions} />
+        <UicEditOverlay
+          enabled={uicEdit.enabled}
+          templateName={uicEdit.templateName}
+          tmplCode={uicEdit.templateCode}
+          objType={uicEdit.objType}
+          defaultOrder={INVENTORY_EDIT_ORDER}
+          fieldLabels={INVENTORY_FIELD_LABELS}
+          onExit={uicEdit.exit}
+        >
         <form onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)} className="flex flex-col min-h-screen bg-background overflow-x-hidden">
 
           <HeaderActionPortal>
@@ -830,6 +881,7 @@ export function InvDocumentLayout<T extends FieldValues>({
             onSelect={fmsSelectionData.onSelect}
           />
         </form>
+        </UicEditOverlay>
       </FormProvider>
      </FmsProvider>
     </InvDocContext.Provider>

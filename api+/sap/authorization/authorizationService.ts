@@ -9,6 +9,7 @@ export interface PortalUser {
   lastName: string;
   fullName: string;
   userId?: number;
+  enabled?: string;
 }
 
 export type OhemUser = PortalUser;

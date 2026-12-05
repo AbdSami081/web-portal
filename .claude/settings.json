@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(awk 'NR==680,NR==1000 && /finalData/ {print NR\": \"$0}' components/purchase/PurchaseDocumentLayout.tsx)",
+      "Bash(timeout 300 npx next build)",
+      "Bash(git checkout *)",
+      "Bash(grep -E \"\\\\.\\(tsx?|jsx?\\)$\")",
+      "Bash(npx next *)",
+      "Bash(git add *)"
+    ]
+  }
+}

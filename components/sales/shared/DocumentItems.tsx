@@ -48,6 +48,9 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
+import { AccountingTab } from "@/components/shared/AccountingTab";
+import { DocumentReference } from "@/types/documentReference.type";
+import { getDocumentReferences, getDocumentsReferencingThis, saveDocumentReferences } from "@/api+/sap/common/referencedDocumentService";
 
 export function DocumentItems() {
   const { watch, setValue, register } = useFormContext();
@@ -86,6 +89,18 @@ const setDocumentMode = useSalesDocument(
 
   const isARInvoice = config.type === DocumentType.ARInvoice;
 
+  const CONFIRMED_ACCOUNTING_DOC_TYPES = [
+    DocumentType.Quotation,
+    DocumentType.Order,
+    DocumentType.Delivery,
+    DocumentType.SalesReturn,
+    DocumentType.ARInvoice,
+    DocumentType.CreditMemo,
+    DocumentType.ARDownPaymentInvoice,
+  ];
+
+  const shouldShowAccountingTab = CONFIRMED_ACCOUNTING_DOC_TYPES.includes(config.type as any);
+
   const isTableDisabled = config.isDisabledTable(docStatus);
 
   const { freightsWithCharges, warehouses, loadDocumentEssentials } =
@@ -110,6 +125,8 @@ const setDocumentMode = useSalesDocument(
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [excelPasteResultOpen, setExcelPasteResultOpen] = useState(false);
   const [excelPasteResultRows, setExcelPasteResultRows] = useState<BulkResultRow[]>([]);
+  const [documentReferences, setDocumentReferences] = useState<DocumentReference[]>([]);
+  const [documentReferencedBy, setDocumentReferencedBy] = useState<DocumentReference[]>([]);
 
   useEffect(() => {
     loadDocumentEssentials("O");
@@ -715,7 +732,7 @@ console.log("UOM DEBUG", {
             )}
           </TabsTrigger>
 
-          {isARInvoice && (
+          {shouldShowAccountingTab && (
             <TabsTrigger
               value="accounting"
               className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
@@ -1022,31 +1039,52 @@ console.log("UOM DEBUG", {
           />
         </TabsContent>
 
-        {isARInvoice && (
+        {shouldShowAccountingTab && (
           <TabsContent
             value="accounting"
-            className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6"
+            className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 space-y-6"
           >
-            <div className="w-full space-y-4 border rounded p-4">
-              <div className="flex items-center gap-3">
-                <AppLabel className="w-40 shrink-0">
-                  Consolidation Type
-                </AppLabel>
-                <Select
-                  value={watch("FatherType") || ""}
-                  onValueChange={(val) =>
-                    setValue("FatherType", val, { shouldDirty: true })
-                  }
-                  disabled={isEditMode}
-                >
-                  <SelectTrigger className="w-64" data-fms-field="FatherType">
-                    <SelectValue placeholder="Select consolidation type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cPayments_sum">
-                      Payments Consolidation
-                    </SelectItem>
-                    <SelectItem value="cDelivery_sum">
+            <AccountingTab
+              documentReferences={documentReferences}
+              documentReferencedBy={documentReferencedBy}
+              currentBPCode={selectedCardCode}
+              currentDocType={config.type}
+              onAddReference={(ref) => {
+                setDocumentReferences([...documentReferences, ref]);
+              }}
+              onUpdateReference={(idx, ref) => {
+                const updated = [...documentReferences];
+                updated[idx] = ref;
+                setDocumentReferences(updated);
+              }}
+              onRemoveReference={(idx) => {
+                setDocumentReferences(documentReferences.filter((_, i) => i !== idx));
+              }}
+              isTableDisabled={isTableDisabled}
+              allowedDocTypes={CONFIRMED_ACCOUNTING_DOC_TYPES}
+            />
+
+            {isARInvoice && (
+              <div className="w-full space-y-4 border rounded p-4">
+                <div className="flex items-center gap-3">
+                  <AppLabel className="w-40 shrink-0">
+                    Consolidation Type
+                  </AppLabel>
+                  <Select
+                    value={watch("FatherType") || ""}
+                    onValueChange={(val) =>
+                      setValue("FatherType", val, { shouldDirty: true })
+                    }
+                    disabled={isEditMode}
+                  >
+                    <SelectTrigger className="w-64" data-fms-field="FatherType">
+                      <SelectValue placeholder="Select consolidation type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cPayments_sum">
+                        Payments Consolidation
+                      </SelectItem>
+                      <SelectItem value="cDelivery_sum">
                       Delivery Consolidation
                     </SelectItem>
                   </SelectContent>
@@ -1077,7 +1115,8 @@ console.log("UOM DEBUG", {
                   </Button>
                 </div>
               </div>
-            </div>
+              </div>
+            )}
           </TabsContent>
         )}
       </Tabs>

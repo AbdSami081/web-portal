@@ -13,6 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { DocumentConfig, getDocumentConfig } from "@/lib/config/sales/documentConfig";
+import { SALES_HEADER_FIELDS, SALES_FOOTER_FIELDS } from "@/lib/config/documentFieldsConfig";
+import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from "@/hooks/useDocumentTemplate";
+import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
+import { getUicTemplate, getUicTemplateUsers } from "@/api+/sap/uiCustomization/uiCustomizationService";
+import { UIC_SALES_HEADER_DEFAULT_ORDER, UIC_SALES_HEADER_HOME } from "@/lib/config/uiCustomization/salesFieldMap";
+import { uicDocumentKey } from "@/lib/config/uiCustomization/documentCatalog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
@@ -89,7 +95,19 @@ interface SalesDocumentLayoutProps<T extends FieldValues> {
   skipAutoReset?: boolean; 
 }
 
-export function SalesDocumentLayout<T extends FieldValues>({
+export function SalesDocumentLayout<T extends FieldValues>(props: SalesDocumentLayoutProps<T>) {
+  return (
+    <UicConfigProvider objType={props.docType}>
+      <SalesDocumentLayoutInner {...props} />
+    </UicConfigProvider>
+  );
+}
+
+const SALES_FIELD_LABELS: Record<string, string> = Object.fromEntries(
+  [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS].map((f) => [f.key, f.title])
+);
+
+function SalesDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
@@ -100,6 +118,7 @@ export function SalesDocumentLayout<T extends FieldValues>({
 }: SalesDocumentLayoutProps<T>) {
 
   const config = React.useMemo(() => getDocumentConfig(docType), [docType]);
+  const { mandatoryKeys } = useUicConfig();
   const { allowedActions, menuId } = useDocumentRights(docType);
   const { allowedActions: globalAllowedActions } = useGlobalRights();
   const searchParams = useSearchParams();
@@ -236,6 +255,30 @@ export function SalesDocumentLayout<T extends FieldValues>({
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
   const [isLoadingCopyTo, setIsLoadingCopyTo] = useState(false);
   const { user } = useAuth();
+
+  const uicEditParam = searchParams.get("uicEdit");
+  const uicTemplateCode = searchParams.get("uicTemplate");
+  const isUicEditMode = uicEditParam === "1" && !!uicTemplateCode;
+  const uicObjType = uicDocumentKey(pathname, docType);
+  const [uicTemplateName, setUicTemplateName] = useState("");
+  const [uicRightsUsers, setUicRightsUsers] = useState<{ code: string; name: string }[]>([]);
+
+  React.useEffect(() => {
+    if (!isUicEditMode || !uicTemplateCode) return;
+    void getUicTemplate(uicTemplateCode).then((t) => setUicTemplateName(t?.Descr ?? uicTemplateCode));
+    void getUicTemplateUsers(uicTemplateCode).then((rows) =>
+      setUicRightsUsers(rows.map((r) => ({ code: r.UserCode, name: r.UserName ?? r.UserCode })))
+    );
+  }, [isUicEditMode, uicTemplateCode]);
+
+  const exitUicEditMode = () => {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("uicEdit");
+    nextParams.delete("uicTemplate");
+    const query = nextParams.toString();
+    router.push(query ? `${pathname}?${query}` : pathname);
+  };
+
   const [serialModalOpen, setSerialModalOpen] = useState(false);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [pendingData, setPendingData] = useState<T | null>(null);
@@ -583,9 +626,21 @@ const documentMode = useSalesDocument(
       <FormProvider {...methods}>
         <FmsKeyboardBridge />
         <FieldNameInspector allowedActions={allowedActions} />
+        <UicEditOverlay
+          enabled={isUicEditMode}
+          templateName={uicTemplateName}
+          tmplCode={uicTemplateCode}
+          objType={uicObjType}
+          defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER}
+          fieldLabels={SALES_FIELD_LABELS}
+          home={UIC_SALES_HEADER_HOME}
+          rightsUsers={uicRightsUsers}
+          onExit={exitUicEditMode}
+        >
         <form
           ref={formRef}
           onSubmit={handleSubmit(async (data) => {
+          if (isUicEditMode) return;
 
           const state = useSalesDocument.getState();
           const isServiceDoc = state.documentMode === "service";
@@ -608,6 +663,16 @@ const documentMode = useSalesDocument(
                 : { ...line, ItemType: "dit_Item" }
             ),
           } as unknown as T;
+
+          const missingMandatoryFields = validateTemplateMandatoryFields(
+            mandatoryKeys,
+            finalData as unknown as Record<string, unknown>,
+            SALES_FIELD_LABELS
+          );
+          if (missingMandatoryFields.length > 0) {
+            toast.error(`Please fill in the required field(s): ${missingMandatoryFields.join(", ")}`);
+            return;
+          }
 
           console.log("[SQ submit] start", {
             docType,
@@ -1096,6 +1161,7 @@ const documentMode = useSalesDocument(
             onSelect={fmsSelectionData.onSelect}
           />
         </form>
+        </UicEditOverlay>
       </FormProvider>
      </FmsProvider>
     </SalesDocContext.Provider>
