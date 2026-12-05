@@ -7,6 +7,7 @@ import { useFormContext } from "react-hook-form";
 import { getDocumentReferences, getDocumentsReferencingThis } from "@/api+/sap/common/referencedDocumentService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
@@ -27,8 +28,10 @@ export function ReferencedDocumentField({ docType, disabled, fieldAccess = [] }:
   const pathname = usePathname();
   const { watch } = useFormContext();
   const docEntry = Number(watch("DocEntry") || watch("AbsoluteEntry") || 0);
-  const cardCode = String(watch("CardCode") || "");
-  const allowed = fieldAccess.includes(FIELD_KEY) && getFieldSettings(docType, "headerFieds", FIELD_KEY).visible !== false;
+  const editingLayout = useUicEditContext().enabled;
+  const allowed =
+    editingLayout ||
+    (fieldAccess.includes(FIELD_KEY) && getFieldSettings(docType, "headerFieds", FIELD_KEY).visible !== false);
   const supported = isReferencedDocumentPage(pathname);
   const visible = supported && allowed;
   const [open, setOpen] = useState(false);
@@ -94,7 +97,6 @@ export function ReferencedDocumentField({ docType, disabled, fieldAccess = [] }:
         onOpenChange={setOpen}
         references={references}
         referencedBy={referencedBy}
-        cardCode={cardCode}
         disabled={disabled}
         onUpdate={(next) => {
           setReferences(next);

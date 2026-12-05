@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { toast } from "sonner";
 import { AttachmentsTab } from "@/components/shared/AttachmentsTab";
 import { ReferencedDocumentField } from "@/components/shared/ReferencedDocumentField";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { isReferencedDocumentPage } from "@/lib/config/referencedDocuments";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { ItemSelectorDialog } from "@/modals/ItemSelectorDialog";
@@ -44,6 +45,7 @@ import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 export function PurchaseItems() {
   const pathname = usePathname();
   const showReferencedDocument = isReferencedDocumentPage(pathname);
+  const editingLayout = useUicEditContext().enabled;
   const { watch } = useFormContext();
   const selectedCardCode = watch("CardCode");
   const cardName = watch("CardName");
@@ -62,6 +64,7 @@ export function PurchaseItems() {
     documentMode,
     setDocumentMode,
   } = usePurchaseDocument();
+  const showReferenceField = showReferencedDocument && (editingLayout || fieldAccess.includes("ReferencedDocument"));
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("content");
   const uoms = useUoMStore((state) => state.uoms);
@@ -419,7 +422,7 @@ export function PurchaseItems() {
         onValueChange={setActiveTab}
         className="w-full pt-1 overflow-x-auto"
       >
-        <TabsList className={`grid ${showReferencedDocument && fieldAccess.includes("ReferencedDocument") ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
+        <TabsList className={`grid ${showReferenceField ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
           <TabsTrigger
             value="content"
             className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
@@ -437,7 +440,7 @@ export function PurchaseItems() {
               </span>
             )}
           </TabsTrigger>
-          {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+          {showReferenceField && (
             <TabsTrigger
               value="accounting"
               className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
@@ -629,7 +632,7 @@ export function PurchaseItems() {
             isTableDisabled={isTableDisabled}
           />
         </TabsContent>
-        {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+        {showReferenceField && (
           <TabsContent value="accounting" className="mt-0 pt-6">
             <ReferencedDocumentField docType={config.type} disabled={isTableDisabled} fieldAccess={fieldAccess} />
           </TabsContent>

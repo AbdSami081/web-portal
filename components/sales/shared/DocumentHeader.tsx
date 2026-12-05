@@ -34,6 +34,9 @@ import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { UicFieldSlot, UicFieldGrid, UicEditModeExtraFields } from "@/components/ui-customization/UicFieldSlot";
 import { UIC_SALES_HEADER_DEFAULT_ORDER } from "@/lib/config/uiCustomization/salesFieldMap";
+import { useDefaultSeries } from "@/hooks/useDefaultSeries";
+import { useSeriesName } from "@/hooks/useSeriesName";
+import { resolveSeriesObjectCode } from "@/lib/sap/helpers/seriesObjectCode";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -59,7 +62,7 @@ export function DocumentHeader() {
   const [modalOpen, setModalOpen] = useState(false);
   const [businessPartners, setBusinessPartners] = useState<BusinessPartner[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, setCurrency, setComments } = useSalesDocument();
+  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, setCurrency, setComments, setSeriesError } = useSalesDocument();
   const watchedStatus = watch("DocStatus") || "bost_Open";
   const docEntry = watch("DocEntry");
   const config = useSalesDocConfig();
@@ -82,6 +85,17 @@ export function DocumentHeader() {
     (config.type === DocumentType.ARInvoice || config.type === DocumentType.CreditMemo);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+
+  const seriesResult = useDefaultSeries(resolveSeriesObjectCode(config.type), { skip: isLoadedDocument });
+  const loadedSeriesName = useSeriesName(resolveSeriesObjectCode(config.type), watch("Series"), { skip: !isLoadedDocument });
+  useEffect(() => {
+    setSeriesError(isLoadedDocument ? null : seriesResult.error);
+  }, [isLoadedDocument, seriesResult.error, setSeriesError]);
+  useEffect(() => {
+    if (!isLoadedDocument && seriesResult.series != null) {
+      setValue("Series", seriesResult.series);
+    }
+  }, [isLoadedDocument, seriesResult.series, setValue]);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
   const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
@@ -445,6 +459,7 @@ const hasFieldAccess = (fieldName: string) =>
       setValue("Address", resolvedDocument.Address);
       setValue("DocEntry", resolvedDocument.DocEntry);
       setValue("DocNum", resolvedDocument.DocNum);
+      setValue("Series", (resolvedDocument as any).Series);
       setValue("Comments", resolvedDocument.Comments);
       setComments(String(resolvedDocument.Comments || ""));
       setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
@@ -723,6 +738,31 @@ const hasFieldAccess = (fieldName: string) =>
           )}
           </div>
           <div className={customLayout ? "contents" : "flex flex-col gap-2 w-full lg:w-1/2"}>
+
+          {hasFieldAccess("Series") && isUicVisible("Series") &&
+  getFieldSettings(config.type, "headerFieds", "Series").visible !== false && (
+            <UicFieldSlot fieldKey="Series" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.Series}>
+            <div className="flex justify-end items-center w-full gap-3">
+              <AppLabel className="w-28 shrink-0 text-right">
+                {getUicCaption("Series", "Series")}
+              </AppLabel>
+              <Input
+                value={
+                  isLoadedDocument
+                    ? loadedSeriesName.loading
+                      ? "Loading..."
+                      : loadedSeriesName.name || String(watch("Series") ?? "")
+                    : seriesResult.loading
+                      ? "Loading..."
+                      : seriesResult.seriesName || String(seriesResult.series ?? "")
+                }
+                className="h-8 w-48"
+                disabled
+                readOnly
+              />
+            </div>
+            </UicFieldSlot>
+          )}
 
           {hasFieldAccess("DocStatus") && isUicVisible("DocStatus") &&
   getFieldSettings(config.type, "headerFieds", "DocStatus").visible !== false && (

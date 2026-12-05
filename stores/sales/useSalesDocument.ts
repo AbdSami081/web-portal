@@ -63,6 +63,8 @@ interface SalesDocumentStore {
 
   fieldAccess: string[];
   setFieldAccess: (fields: string[]) => void;
+  seriesError: string | null;
+  setSeriesError: (error: string | null) => void;
   setCustomer: (c: BusinessPartner) => void;
   setDocDate: (d: string) => void;
   setDocDueDate: (d: string) => void;
@@ -161,10 +163,12 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     isCopying: false,
     loadedDraftData: null,
     fieldAccess: [],
+    seriesError: null,
     documentMode: "items",
 
     setDocumentMode: (mode) => set({ documentMode: mode }),
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setSeriesError: (error) => set({ seriesError: error }),
     setLoadedDraftData: (data) => set({ loadedDraftData: data }),
     setIsCopying: (val) => set({ isCopying: val }),
     setCustomer: (c) => set({ customer: c }),
@@ -499,6 +503,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         isCopying: false,
         loadedDraftData: null,
         documentMode: "items",
+        seriesError: null,
       });
     },
 

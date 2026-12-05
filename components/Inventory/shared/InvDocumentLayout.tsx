@@ -551,6 +551,15 @@ function InvDocumentLayoutInner<T extends FieldValues>({
       return;
     }
 
+    const isLoadedDocumentForSeries = Number((finalData as any).DocEntry) > 0;
+    if (!isLoadedDocumentForSeries && !(Number((finalData as any).Series) > 0)) {
+      toast.error(
+        state.seriesError ||
+          "A document series could not be determined for this document type. Please contact your SAP administrator before creating this document."
+      );
+      return;
+    }
+
     const buildDraftPatchPayload = () => buildInvDraftPayload(docType, finalData, state);
 
     // Validate serial/batch allocation up front, regardless of which submit path

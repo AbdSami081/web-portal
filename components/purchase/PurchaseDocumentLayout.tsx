@@ -730,6 +730,15 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               return;
             }
 
+            const isLoadedDocumentForSeries = Number((data as any).DocEntry) > 0;
+            if (!isLoadedDocumentForSeries && !(Number((data as any).Series) > 0)) {
+              toast.error(
+                usePurchaseDocument.getState().seriesError ||
+                  "A document series could not be determined for this document type. Please contact your SAP administrator before creating this document."
+              );
+              return;
+            }
+
             const isSerialBatchPurchaseDoc = [
               DocumentType.GoodsReceiptPO,
               DocumentType.APInvoice,

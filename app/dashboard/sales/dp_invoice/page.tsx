@@ -94,6 +94,7 @@ export default function ARDownPaymentInvoicePage() {
       salesPersonCode,
       documentMode,
       downPaymentType: "dptInvoice",
+      series: data.Series,
     });
 
     try {

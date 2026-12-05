@@ -57,9 +57,10 @@ export default function GoodsReturnRequestPage() {
     }
 
     const processedAttachments = [...existingAttachments, ...uploadedAttachments];
-    
+
+    const { Series: seriesValue, ...dataWithoutSeries } = data as Record<string, any>;
     const payload = {
-      ...data,
+      ...dataWithoutSeries,
       DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
       DocumentLines: lines.map((line) => {
         const lineData: any =
@@ -118,7 +119,10 @@ export default function GoodsReturnRequestPage() {
     }
 
     try {
-      const response = await postGoodsReturnRequest(payload);
+      const response = await postGoodsReturnRequest({
+        ...payload,
+        ...(Number(seriesValue) > 0 && { Series: Number(seriesValue) }),
+      });
    
       if (response?.IsDraft) {
         toast.success("Goods Return Request submitted for approval.");

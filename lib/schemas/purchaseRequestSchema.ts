@@ -35,6 +35,7 @@ export const purchaseRequestSchema = z.object({
   Comments: z.string().optional(),
   OwnerCode: z.number().optional(),
   DocStatus: z.string().optional(),
+  Series: z.coerce.number().nullish(),
 }).loose();
 
 export type PurchaseRequestFormData = z.infer<typeof purchaseRequestSchema>;

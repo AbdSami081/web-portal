@@ -102,6 +102,7 @@ export default function InvoicePage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
     //  console.log(payload,"response")
 

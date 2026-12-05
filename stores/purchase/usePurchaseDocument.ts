@@ -31,6 +31,8 @@ interface PurchaseDocumentStore {
   isDownPayment: boolean;
   currency: string;
   fieldAccess: string[];
+  seriesError: string | null;
+  setSeriesError: (error: string | null) => void;
   documentMode: "items" | "service";
   setDocumentMode: (mode: "items" | "service") => void;
 
@@ -146,6 +148,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
     isCopying: false,
     loadedDraftData: null,
     fieldAccess: [],
+    seriesError: null,
     documentMode: "items",
     setDocumentMode: (mode) => set({ documentMode: mode }),
 
@@ -173,6 +176,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
     setIsDownPayment: (v) => { set({ isDownPayment: !!v }); get().calculateTotals(); },
     setDiscountSum: (s) => { set({ discSum: s }); get().calculateTotals(); },
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setSeriesError: (error) => set({ seriesError: error }),
     setCurrency: (c) => set({ currency: c }),
     setDocTotal: (dt) => set({ DocTotal: dt }),
 
@@ -579,6 +583,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
       lastLoadedDocType: null,
       loadedDraftData: null,
       documentMode: "items",
+      seriesError: null,
       });
     },
   }))

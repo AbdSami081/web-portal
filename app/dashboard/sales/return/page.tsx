@@ -87,6 +87,7 @@ export default function ReturnPage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
 
     try {

@@ -31,6 +31,8 @@ interface IOPRDDocumentStore {
   batchModalOpen: boolean;
   selectedLineForModal: any | null;
   fieldAccess: string[];
+  seriesError: string | null;
+  setSeriesError: (error: string | null) => void;
 
   setLoadedDraftData: (data: any) => void;
   setSerialModalOpen: (open: boolean) => void;
@@ -109,8 +111,10 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
     batchModalOpen: false,
     selectedLineForModal: null,
     fieldAccess: [],
+    seriesError: null,
 
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setSeriesError: (error) => set({ seriesError: error }),
     setSalesPersonCode: (code) => set({ salesPersonCode: code }),
     setLoadedDraftData: (data) => set({ loadedDraftData: data }),
     setSerialModalOpen: (open) => set({ serialModalOpen: open }),
@@ -358,6 +362,7 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
         attachments: [],
         udfs: {},
         loadedDraftData: null,
+        seriesError: null,
         serialModalOpen: false,
         batchModalOpen: false,
         selectedLineForModal: null,

@@ -26,6 +26,7 @@ interface BuildPurchasePayloadOptions {
   rounding?: number;
   additionalExpenses?: Array<{ ExpenseCode: number; LineTotal: number; VatGroup?: string; TaxCode?: string }>;
   documentMode?: "items" | "service";
+  series?: number | null;
 }
 
 export interface BuildPurchasePatchPayloadOptions {
@@ -83,6 +84,7 @@ export function buildPurchaseDocumentPayload({
   rounding = 0,
   additionalExpenses = [],
   documentMode,
+  series,
 }: BuildPurchasePayloadOptions) {
   const hasCopyFrom =
     docEntry &&
@@ -121,6 +123,7 @@ export function buildPurchaseDocumentPayload({
     DiscountPercent: discountPercent || 0,
     Freight: freight || 0,
     Rounding: rounding || 0,
+    ...(series != null && Number(series) > 0 && { Series: Number(series) }),
     DocumentLines: lines.map((line, index) => {
       const baseFields: Record<string, unknown> =
         documentMode === "service"

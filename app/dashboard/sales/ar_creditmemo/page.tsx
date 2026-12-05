@@ -93,6 +93,7 @@ export default function ARCreditMemoPage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
 
     try {

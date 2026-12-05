@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -43,7 +42,6 @@ interface ReferenceInformationDialogProps {
   onOpenChange: (open: boolean) => void;
   references: DocumentReference[];
   referencedBy: DocumentReference[];
-  cardCode?: string;
   disabled?: boolean;
   onUpdate: (references: DocumentReference[]) => void;
 }
@@ -52,18 +50,35 @@ function emptyRow(): DocumentReference {
   return { TransactType: 0 };
 }
 
+function documentDate(doc: Record<string, unknown>): string | undefined {
+  const raw = doc.DocDate ?? doc.PostingDate ?? doc.StartDate ?? doc.TaxDate;
+  if (raw == null || raw === "") return undefined;
+  const value = String(raw).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
+}
+
+const REFERENCE_TABLE_HEIGHT = "h-[24rem]";
+
+function ReferenceTableScroll({ children }: { children: ReactNode }) {
+  return (
+    <div className={`${REFERENCE_TABLE_HEIGHT} overflow-auto rounded-md border`}>
+      <table className="w-full min-w-[760px] table-fixed text-sm">
+        {children}
+      </table>
+    </div>
+  );
+}
+
 export function ReferenceInformationDialog({
   open,
   onOpenChange,
   references,
   referencedBy,
-  cardCode,
   disabled,
   onUpdate,
 }: ReferenceInformationDialogProps) {
   const { user } = useAuth();
   const [rows, setRows] = useState<DocumentReference[]>([]);
-  const [onlySamePartner, setOnlySamePartner] = useState(false);
   const [options, setOptions] = useState<ReferenceableDocument[]>([]);
   const [pickerRow, setPickerRow] = useState<number | null>(null);
 
@@ -71,7 +86,6 @@ export function ReferenceInformationDialog({
     if (!open) return;
     setRows(references.length > 0 ? references.map((row) => ({ ...row })) : []);
     setOptions(referenceOptionsForUser(user?.allowedModules));
-    setOnlySamePartner(false);
     setPickerRow(null);
   }, [open, references, user?.allowedModules]);
 
@@ -90,18 +104,16 @@ export function ReferenceInformationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-5xl">
+        <DialogContent className="flex w-[min(72rem,calc(100%-2rem))] flex-col gap-3 overflow-hidden sm:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Reference Information</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
+          <div className="min-w-0">
             <ReferenceTabs
               rows={rows}
               referencedBy={referencedBy}
               options={options}
               disabled={disabled}
-              onlySamePartner={onlySamePartner}
-              onOnlySamePartner={setOnlySamePartner}
               onChange={updateRow}
               onBrowse={(index) => {
                 if (!rows[index]?.TransactType) {
@@ -123,7 +135,6 @@ export function ReferenceInformationDialog({
       <DocumentListDialog
         open={pickerRow != null}
         documentType={pickerType}
-        cardCode={onlySamePartner ? cardCode : undefined}
         onOpenChange={(next) => {
           if (!next) setPickerRow(null);
         }}
@@ -132,8 +143,8 @@ export function ReferenceInformationDialog({
           updateRow(pickerRow, {
             RefDocEntry: doc.DocEntry ?? doc.AbsoluteEntry,
             RefDocNum: String(doc.DocNum ?? doc.DocumentNumber ?? ""),
-            ExtDocNum: doc.NumAtCard || undefined,
-            Date: String(doc.DocDate ?? doc.PostingDate ?? doc.StartDate ?? "").slice(0, 10),
+            ExtDocNum: String(doc.NumAtCard ?? doc.Reference1 ?? "").trim() || undefined,
+            Date: documentDate(doc),
           });
           setPickerRow(null);
         }}
@@ -147,8 +158,6 @@ function ReferenceTabs({
   referencedBy,
   options,
   disabled,
-  onlySamePartner,
-  onOnlySamePartner,
   onChange,
   onBrowse,
   onAdd,
@@ -158,8 +167,6 @@ function ReferenceTabs({
   referencedBy: DocumentReference[];
   options: ReferenceableDocument[];
   disabled?: boolean;
-  onlySamePartner: boolean;
-  onOnlySamePartner: (value: boolean) => void;
   onChange: (index: number, patch: Partial<DocumentReference>) => void;
   onBrowse: (index: number) => void;
   onAdd: () => void;
@@ -175,35 +182,41 @@ function ReferenceTabs({
       </div>
       {tab === "to" ? (
         <div className="space-y-3">
-          <div className="border rounded-md overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
+          <ReferenceTableScroll>
+              <TableHeader className="sticky top-0 z-10 bg-slate-50 [&_th]:bg-slate-50">
+                <TableRow className="bg-slate-50 hover:bg-slate-50">
                   <TableHead className="w-12">#</TableHead>
-                  <TableHead>Transact. Type</TableHead>
-                  <TableHead>Doc. Number</TableHead>
-                  <TableHead>Ext. Doc. Number</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead className="w-[22%]">Transact. Type</TableHead>
+                  <TableHead className="w-[16%]">Doc. Number</TableHead>
+                  <TableHead className="w-[16%]">Ext. Doc. Number</TableHead>
+                  <TableHead className="w-[14%]">Date</TableHead>
                   <TableHead>Remarks</TableHead>
+                  <TableHead className="w-12" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-slate-500">No references</TableCell>
+                    <TableCell colSpan={7} className="text-center text-slate-500">No references</TableCell>
                   </TableRow>
-                ) : rows.map((row, index) => (
+                ) : rows.map((row, index) => {
+                  const documentSelected = Boolean(row.RefDocEntry);
+                  return (
                   <TableRow key={`${row.RefDocEntry ?? "new"}-${index}`}>
-                    <TableCell>
-                      <button type="button" className="text-xs text-slate-500" onClick={() => onRemove(index)} disabled={disabled}>{index + 1}</button>
-                    </TableCell>
+                    <TableCell className="text-xs text-slate-500">{index + 1}</TableCell>
                     <TableCell>
                       <Select
                         value={row.TransactType ? String(row.TransactType) : undefined}
-                        onValueChange={(value) => onChange(index, { TransactType: Number(value), RefDocEntry: undefined, RefDocNum: undefined })}
+                        onValueChange={(value) => onChange(index, {
+                          TransactType: Number(value),
+                          RefDocEntry: undefined,
+                          RefDocNum: undefined,
+                          ExtDocNum: undefined,
+                          Date: undefined,
+                        })}
                         disabled={disabled}
                       >
-                        <SelectTrigger className="h-8 w-52"><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectTrigger className="h-8 w-full min-w-0"><SelectValue placeholder="Select" /></SelectTrigger>
                         <SelectContent>
                           {options.map((option) => (
                             <SelectItem key={option.url} value={String(option.code)}>{option.label}</SelectItem>
@@ -213,39 +226,46 @@ function ReferenceTabs({
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Input className="h-8 w-28" value={row.RefDocNum ?? ""} readOnly />
-                        <Button type="button" size="icon" variant="outline" className="h-8 w-8" onClick={() => onBrowse(index)} disabled={disabled}>
+                        <Input className="h-8 min-w-0 flex-1" value={row.RefDocNum ?? ""} readOnly />
+                        <Button type="button" size="icon" variant="outline" className="h-8 w-8 shrink-0" onClick={() => onBrowse(index)} disabled={disabled}>
                           <ArrowRight className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell><Input className="h-8 w-36" value={row.ExtDocNum ?? ""} onChange={(event) => onChange(index, { ExtDocNum: event.target.value })} disabled={disabled} /></TableCell>
-                    <TableCell className="text-sm">{row.Date || "—"}</TableCell>
-                    <TableCell><Input className="h-8 w-40" value={row.Remarks ?? ""} onChange={(event) => onChange(index, { Remarks: event.target.value })} disabled={disabled} /></TableCell>
+                    <TableCell>
+                      <Input className="h-8 w-full min-w-0 bg-slate-100 text-slate-600 disabled:opacity-100" value={row.ExtDocNum ?? ""} disabled readOnly />
+                    </TableCell>
+                    <TableCell>
+                      <Input className="h-8 w-full min-w-0 bg-slate-100 text-slate-600 disabled:opacity-100" value={documentSelected ? (row.Date ?? "") : ""} disabled readOnly />
+                    </TableCell>
+                    <TableCell>
+                      <Input className="h-8 w-full min-w-0" value={row.Remarks ?? ""} onChange={(event) => onChange(index, { Remarks: event.target.value })} disabled={disabled} />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-slate-500 hover:text-red-600" onClick={() => onRemove(index)} disabled={disabled} aria-label="Remove row">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
-            </Table>
-          </div>
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={onlySamePartner} onCheckedChange={(checked) => onOnlySamePartner(checked === true)} disabled={disabled} />
-              Only Reference Business Partner on Main Document
-            </label>
+          </ReferenceTableScroll>
+          <div className="flex h-8 justify-end">
             <Button type="button" size="sm" variant="outline" onClick={onAdd} disabled={disabled}>Add Row</Button>
           </div>
         </div>
       ) : (
-        <div className="border rounded-md overflow-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
+        <div className="space-y-3">
+        <ReferenceTableScroll>
+            <TableHeader className="sticky top-0 z-10 bg-slate-50 [&_th]:bg-slate-50">
+              <TableRow className="bg-slate-50 hover:bg-slate-50">
                 <TableHead className="w-12">#</TableHead>
-                <TableHead>Transact. Type</TableHead>
-                <TableHead>Ref. Document</TableHead>
-                <TableHead>Reference Type</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Ref. Amount</TableHead>
+                <TableHead className="w-[18%]">Transact. Type</TableHead>
+                <TableHead className="w-[14%]">Ref. Document</TableHead>
+                <TableHead className="w-[16%]">Reference Type</TableHead>
+                <TableHead className="w-[14%]">Date</TableHead>
+                <TableHead className="w-[14%]">Ref. Amount</TableHead>
                 <TableHead>Remarks</TableHead>
               </TableRow>
             </TableHeader>
@@ -264,23 +284,36 @@ function ReferenceTabs({
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+        </ReferenceTableScroll>
+        <div className="h-8" />
         </div>
       )}
     </div>
   );
 }
 
+function listSelect(documentType: ReferenceableDocument): string {
+  switch (documentType.resource) {
+    case "ProductionOrders":
+      return "AbsoluteEntry,DocumentNumber,PostingDate,StartDate";
+    case "InventoryGenExits":
+      return "DocEntry,DocNum,DocDate";
+    case "InventoryTransferRequests":
+    case "StockTransfers":
+      return "DocEntry,DocNum,DocDate,CardCode,CardName";
+    default:
+      return "DocEntry,DocNum,DocDate,CardCode,CardName,NumAtCard";
+  }
+}
+
 function DocumentListDialog({
   open,
   documentType,
-  cardCode,
   onOpenChange,
   onChoose,
 }: {
   open: boolean;
   documentType?: ReferenceableDocument;
-  cardCode?: string;
   onOpenChange: (open: boolean) => void;
   onChoose: (doc: any) => void;
 }) {
@@ -291,21 +324,33 @@ function DocumentListDialog({
 
   useEffect(() => {
     if (!open || !documentType) return;
-    setSelected(null);
-    setLoading(true);
-    const partner = documentType.hasBusinessPartner ? cardCode : undefined;
-    getDocumentsList(documentType.resource, 0, 50, find, true, partner)
-      .then((docs) => setRows(docs))
-      .catch(() => {
-        setRows([]);
-        toast.error(`Could not load ${documentType.label}`);
-      })
-      .finally(() => setLoading(false));
-  }, [open, documentType, cardCode, find]);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setSelected(null);
+      setLoading(true);
+      getDocumentsList(documentType.resource, 0, 20, find, true, undefined, listSelect(documentType))
+        .then((docs) => {
+          if (!cancelled) setRows(Array.isArray(docs) ? docs : []);
+        })
+        .catch((error) => {
+          if (cancelled) return;
+          setRows([]);
+          const message = error?.response?.data?.error;
+          toast.error(message ? `${message}` : `Could not load ${documentType.label}`);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, find ? 300 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, documentType, find]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="w-[min(48rem,calc(100%-2rem))] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>List of {documentType?.label ?? "Documents"}</DialogTitle>
         </DialogHeader>

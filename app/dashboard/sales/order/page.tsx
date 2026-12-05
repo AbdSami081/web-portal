@@ -84,6 +84,7 @@ export default function OrderPage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
 
     try {

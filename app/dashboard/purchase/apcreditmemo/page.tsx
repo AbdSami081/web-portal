@@ -113,6 +113,7 @@ export default function APCreditMemoPage() {
       rounding,
       additionalExpenses,
       documentMode,
+      series: data.Series,
     });
 
     if (processedAttachments.length > 0) {

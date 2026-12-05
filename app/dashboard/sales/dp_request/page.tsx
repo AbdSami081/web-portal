@@ -81,6 +81,7 @@ export default function ARDownPaymentRequestPage() {
       salesPersonCode,
       documentMode,
       downPaymentType: "dptRequest",
+      series: data.Series,
     });
 console.log(payload);
     try {

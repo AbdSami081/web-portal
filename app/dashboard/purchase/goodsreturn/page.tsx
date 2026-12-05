@@ -100,6 +100,7 @@ export default function GoodReturnPage() {
       rounding,
       additionalExpenses,
       documentMode,
+      series: data.Series,
     });
 
     if (processedAttachments.length > 0) {

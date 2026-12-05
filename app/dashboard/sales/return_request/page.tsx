@@ -80,6 +80,7 @@ export default function ReturnRequestPage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
 
     try {

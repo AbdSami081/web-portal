@@ -90,6 +90,7 @@ export default function NewQuotationPage() {
       Comments: data.Comments,
       DiscountPercent: discountPercent || 0,
       ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
+      ...((data as any).Series != null && Number((data as any).Series) > 0 && { Series: Number((data as any).Series) }),
       DocumentLines: lines.map((line, index) => {
         const uoms = useUoMStore.getState().uoms;
         const baseFields: any =

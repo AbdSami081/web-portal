@@ -36,6 +36,9 @@ import { useDocumentRights } from "@/hooks/useDocumentRights";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
+import { useDefaultSeries } from "@/hooks/useDefaultSeries";
+import { useSeriesName } from "@/hooks/useSeriesName";
+import { resolveSeriesObjectCode } from "@/lib/sap/helpers/seriesObjectCode";
 
 const FormattedHeaderInput = ({ value, onChange, onBlur, placeholder, className, id }: any) => {
   const [localValue, setLocalValue] = useState(value ? value.toString() : "");
@@ -101,7 +104,7 @@ export function PRDDocumentHeader() {
   const [loadedStatus, setLoadedStatus] = useState<string>("");
   const LIST_PAGE_SIZE = 20;
 
-  const { loadFromDocument, warehouses, setWarehouses, loadFromBOM, recalculateFromHeader, reset: resetStore, selectedBOM, initialStatus, setBranch, setAllLinesProject } = useIFPRDDocument();
+  const { loadFromDocument, warehouses, setWarehouses, loadFromBOM, recalculateFromHeader, reset: resetStore, selectedBOM, initialStatus, setBranch, setAllLinesProject, setSeriesError } = useIFPRDDocument();
   const fieldAccess = useIFPRDDocument((s) => s.fieldAccess);
   const linesCount = useIFPRDDocument((s) => s.lines.length);
 
@@ -134,6 +137,17 @@ export function PRDDocumentHeader() {
   const config = usePRDDocConfig();
   const { allowedActions } = useDocumentRights(config.type);
   const docType = config.type;
+  const isLoadedDocumentForSeries = Number(docEntryForBranch) > 0;
+  const seriesResult = useDefaultSeries(resolveSeriesObjectCode(docType), { skip: isLoadedDocumentForSeries });
+  const loadedSeriesName = useSeriesName(resolveSeriesObjectCode(docType), watch("Series"), { skip: !isLoadedDocumentForSeries });
+  useEffect(() => {
+    setSeriesError(isLoadedDocumentForSeries ? null : seriesResult.error);
+  }, [isLoadedDocumentForSeries, seriesResult.error, setSeriesError]);
+  useEffect(() => {
+    if (!isLoadedDocumentForSeries && seriesResult.series != null) {
+      setValue("Series", seriesResult.series, { shouldDirty: true });
+    }
+  }, [isLoadedDocumentForSeries, seriesResult.series, setValue]);
   const fetchUdfDefinitions = useUDFStore(state => state.fetchDefinitions);
   const watchedPlannedQty = watch("PlannedQuantity");
 
@@ -392,6 +406,7 @@ export function PRDDocumentHeader() {
         const loadedBranch = documentData.BPL_IDAssignedToInvoice ?? documentData.BPLId ?? null;
         setValue("BPL_IDAssignedToInvoice", loadedBranch, { shouldDirty: true });
         setBranch(loadedBranch);
+        setValue("Series", (documentData as any).Series, { shouldDirty: true });
         if (docType === SAPDocumentType.ProductionOrder) {
           setValue("AbsoluteEntry", documentData.AbsoluteEntry, { shouldDirty: true });
           setValue("DocNum", documentData.DocumentNumber, { shouldDirty: true });
@@ -801,6 +816,30 @@ export function PRDDocumentHeader() {
           </div>
         )}
 
+        {hasFieldAccess("Series") && isUicVisible("Series") && (
+          <UicFieldSlot fieldKey="Series" defaultOrder={45}>
+          <div className="flex items-center gap-2">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("Series", "Series")}
+            </AppLabel>
+            <Input
+              value={
+                isLoadedDocumentForSeries
+                  ? loadedSeriesName.loading
+                    ? "Loading..."
+                    : loadedSeriesName.name || String(watch("Series") ?? "")
+                  : seriesResult.loading
+                    ? "Loading..."
+                    : seriesResult.seriesName || String(seriesResult.series ?? "")
+              }
+              className="h-8 flex-1"
+              disabled
+              readOnly
+            />
+          </div>
+          </UicFieldSlot>
+        )}
+
         {config.headerFields.productDescription && hasFieldAccess("ProductDescription") && isUicVisible("ProductDescription") && (
           <UicFieldSlot fieldKey="ProductDescription" defaultOrder={50}>
           <div className="flex items-center gap-2">
@@ -1038,8 +1077,6 @@ export function PRDDocumentHeader() {
           </div>
           </UicFieldSlot>
         )}
-
-
 
       </UicFieldGrid>
 

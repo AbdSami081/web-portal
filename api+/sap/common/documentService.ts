@@ -6,14 +6,18 @@ export const getDocumentsList = async (
   top: number = 20,
   search?: string,
   allUsers?: boolean,
-  cardCode?: string
+  cardCode?: string,
+  select?: string
 ): Promise<any[]> => {
   try {
     const trimmedSearch = search?.trim();
 
     const res = await apiClient.get(
       `api/Documents/getAll/${resourceName}`,
-      { params: { skip, top, search: trimmedSearch || undefined, allUsers: allUsers || undefined, cardCode: cardCode || undefined } }
+      {
+        params: { skip, top, search: trimmedSearch || undefined, allUsers: allUsers || undefined, cardCode: cardCode || undefined, select: select || undefined },
+        timeout: select ? 45000 : undefined,
+      }
     );
 
     const raw = typeof res.data === "string" ? JSON.parse(res.data) : res.data;

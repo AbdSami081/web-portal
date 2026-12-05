@@ -16,6 +16,7 @@ const vendorDocBase = z.object({
   Comments: z.string().optional(),
   DocNum: z.number().optional(),
   DocEntry: z.number().optional(),
+  Series: z.coerce.number().nullish(),
 }).loose();
 
 export const purchaseQuotationSchema = vendorDocBase.extend({

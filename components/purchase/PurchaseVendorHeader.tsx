@@ -58,6 +58,9 @@ import { getAdminSettings } from "@/api+/sap/administration/administrationServic
 import { useBranchStore } from "@/stores/useBranchStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
+import { useDefaultSeries } from "@/hooks/useDefaultSeries";
+import { useSeriesName } from "@/hooks/useSeriesName";
+import { resolveSeriesObjectCode } from "@/lib/sap/helpers/seriesObjectCode";
 import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
@@ -119,7 +122,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     watch,
     setValue,
   } = useFormContext();
-  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, fieldAccess } = usePurchaseDocument();
+  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { user } = useAuth();
@@ -135,6 +138,16 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const docNum = watch("DocNum");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  const seriesResult = useDefaultSeries(resolveSeriesObjectCode(config.type, pathname), { skip: !!isLoadedDocument });
+  const loadedSeriesName = useSeriesName(resolveSeriesObjectCode(config.type, pathname), watch("Series"), { skip: !isLoadedDocument });
+  useEffect(() => {
+    setSeriesError(isLoadedDocument ? null : seriesResult.error);
+  }, [isLoadedDocument, seriesResult.error, setSeriesError]);
+  useEffect(() => {
+    if (!isLoadedDocument && seriesResult.series != null) {
+      setValue("Series", seriesResult.series);
+    }
+  }, [isLoadedDocument, seriesResult.series, setValue]);
   // AP Invoice/Credit Memo are locked to a Comments/Attachments-only update once posted
   // (PostedDocumentUpdateDto on the backend - the Vendor can never actually be changed
   // on an existing one of these), so disable the picker once the document is loaded.
@@ -476,6 +489,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         setValue("DocStatus", (resolvedDocument.DocumentStatus as string) || (resolvedDocument.DocStatus as string) || "bost_Open");
         setValue("DocNum", resolvedDocument.DocNum);
         setValue("DocEntry", resolvedDocument.DocEntry);
+        setValue("Series", (resolvedDocument as any).Series);
         setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
         const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
         setValue("AuthorizationStatus", resolvedAuth);
@@ -810,6 +824,30 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         </div>
 
         <UicFieldGrid variant="stack" className="flex flex-col gap-2 w-full lg:w-1/2">
+          {hasFieldAccess("Series") && isUicVisible("Series") && (
+            <UicFieldSlot fieldKey="Series" defaultOrder={5}>
+            <div className="flex items-center w-full gap-3 justify-end">
+              <AppLabel className="w-28 shrink-0 text-right">
+                {getUicCaption("Series", "Series")}
+              </AppLabel>
+              <Input
+                value={
+                  isLoadedDocument
+                    ? loadedSeriesName.loading
+                      ? "Loading..."
+                      : loadedSeriesName.name || String(watch("Series") ?? "")
+                    : seriesResult.loading
+                      ? "Loading..."
+                      : seriesResult.seriesName || String(seriesResult.series ?? "")
+                }
+                className="h-8 w-48"
+                disabled
+                readOnly
+              />
+            </div>
+            </UicFieldSlot>
+          )}
+
           <div className="flex justify-end items-center w-full gap-3">
             <AppLabel className="w-28 shrink-0 text-right">Status</AppLabel>
             <Select

@@ -87,7 +87,7 @@ export default function APDownPaymentInvoicePage() {
       ...uploadedAttachments,
     ];
 
-    const { discountPercent: _dp, ...headerData } = data as Record<string, any>;
+    const { discountPercent: _dp, Series: seriesValue, ...headerData } = data as Record<string, any>;
     const payload = {
       ...headerData,
       DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
@@ -163,7 +163,10 @@ export default function APDownPaymentInvoicePage() {
     }
 
     try {
-      const response = await postAPDownPaymentInvoice(payload);
+      const response = await postAPDownPaymentInvoice({
+        ...payload,
+        ...(Number(seriesValue) > 0 && { Series: Number(seriesValue) }),
+      });
       if (response?.IsDraft) {
         toast.success("AP Down Payment Invoice submitted for approval.");
         return response;

@@ -151,7 +151,10 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
       payload.PickRemarks = data.PickRmrk || "Created via Web Portal";
       payload.ProductionOrderLines = lines.map(line => mapProductionOrderLine(line, data));
 
-      return await postProductionOrder(payload);
+      return await postProductionOrder({
+        ...payload,
+        ...(Number(data.Series) > 0 && { Series: Number(data.Series) }),
+      });
     }
   } else if (docType === DocumentType.IssueForProduction || docType === DocumentType.ReceiptFromProduction) {
     const isUpdate = !!(data.DocEntry && data.DocEntry > 0);
@@ -189,10 +192,14 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
         return await patchReceiptFromProduction(data.DocEntry, withDocumentReferences(payload));
       }
     } else {
+      const payloadWithSeries = {
+        ...payload,
+        ...(Number(data.Series) > 0 && { Series: Number(data.Series) }),
+      };
       if (docType === DocumentType.IssueForProduction) {
-        return await postIssueForProduction(payload);
+        return await postIssueForProduction(payloadWithSeries);
       } else {
-        return await postReceiptFromProduction(payload);
+        return await postReceiptFromProduction(payloadWithSeries);
       }
     }
   }

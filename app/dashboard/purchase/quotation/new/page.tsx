@@ -109,6 +109,7 @@ export default function NewPurchaseQuotationPage() {
       rounding,
       additionalExpenses,
       documentMode,
+      series: data.Series,
     });
 
     if (processedAttachments.length > 0) {

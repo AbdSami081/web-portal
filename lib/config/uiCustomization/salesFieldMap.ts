@@ -12,6 +12,7 @@ export const UIC_SALES_HEADER_DEFAULT_ORDER: Record<string, number> = {
   CardCode: 0,
   CardName: 10,
   BPLid: 20,
+  Series: 25,
   DocStatus: 30,
   DocDate: 40,
   DocDueDate: 50,
@@ -24,6 +25,7 @@ export const UIC_SALES_HEADER_DEFAULT_ORDER: Record<string, number> = {
   Rounding: 120,
   TaxTotal: 130,
   DocTotal: 140,
+  ReferencedDocument: 900,
 };
 
 export const UIC_SALES_HEADER_LABELS: Record<string, string> = {

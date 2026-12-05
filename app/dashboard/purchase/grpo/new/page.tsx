@@ -104,6 +104,7 @@ export default function NewGoodsReceiptPOPage() {
       rounding,
       additionalExpenses,
       documentMode,
+      series: data.Series,
     });
 
     if (processedAttachments.length > 0) {

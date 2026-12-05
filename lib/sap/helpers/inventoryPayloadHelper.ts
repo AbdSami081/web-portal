@@ -109,6 +109,7 @@ export function buildInventoryTransferRequestPayload({
     Comments: data.Comments || "",
     JournalMemo: data.JournalMemo || "",
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
+    ...(data.Series != null && Number(data.Series) > 0 && { Series: Number(data.Series) }),
     StockTransferLines: buildDocumentLines(lines, fromWarehouse, toWarehouse, false),
   }, data.BPL_IDAssignedToInvoice);
 }
@@ -144,6 +145,7 @@ export function buildInventoryTransferPayload({
     Comments: data.Comments || "",
     JournalMemo: data.JournalMemo || "",
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
+    ...(data.Series != null && Number(data.Series) > 0 && { Series: Number(data.Series) }),
     StockTransferLines: buildDocumentLines(lines, fromWarehouse, toWarehouse, false),
   }, data.BPL_IDAssignedToInvoice);
 }
@@ -224,6 +226,7 @@ export function buildGoodIssuePayload({
       data.PriceList !== "" && { PriceList: Number(data.PriceList) }),
     Comments: data.Comments || "",
     JournalMemo: data.JournalMemo || "",
+    ...(data.Series != null && Number(data.Series) > 0 && { Series: Number(data.Series) }),
     DocumentLines: buildGoodIssueLines(lines, false),
   }, data.BPL_IDAssignedToInvoice);
 }

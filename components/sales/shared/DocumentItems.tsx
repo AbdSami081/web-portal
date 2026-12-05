@@ -49,6 +49,7 @@ import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { ReferencedDocumentField } from "@/components/shared/ReferencedDocumentField";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 
 export function DocumentItems() {
   const { watch, setValue, register } = useFormContext();
@@ -87,6 +88,7 @@ const setDocumentMode = useSalesDocument(
 
   const isARInvoice = config.type === DocumentType.ARInvoice;
   const fieldAccess = useSalesDocument((state) => state.fieldAccess);
+  const editingLayout = useUicEditContext().enabled;
 
   const CONFIRMED_ACCOUNTING_DOC_TYPES = [
     DocumentType.Quotation,
@@ -98,10 +100,12 @@ const setDocumentMode = useSalesDocument(
     DocumentType.ARDownPaymentInvoice,
   ];
 
+  const referenceFieldAllowed =
+    editingLayout ||
+    (fieldAccess.includes("ReferencedDocument") &&
+      getFieldSettings(config.type, "headerFieds", "ReferencedDocument").visible !== false);
   const shouldShowAccountingTab =
-    (CONFIRMED_ACCOUNTING_DOC_TYPES.includes(config.type as any) &&
-      fieldAccess.includes("ReferencedDocument") &&
-      getFieldSettings(config.type, "headerFieds", "ReferencedDocument").visible !== false) ||
+    (CONFIRMED_ACCOUNTING_DOC_TYPES.includes(config.type as any) && referenceFieldAllowed) ||
     isARInvoice;
 
   const isTableDisabled = config.isDisabledTable(docStatus);

@@ -12,6 +12,7 @@ import { ItemSelectorDialog } from "@/modals/ItemSelectorDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AttachmentsTab } from "@/components/shared/AttachmentsTab";
 import { ReferencedDocumentField } from "@/components/shared/ReferencedDocumentField";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { isReferencedDocumentPage } from "@/lib/config/referencedDocuments";
 import { DocumentType } from "@/types/master/DocumentType";
 import { ResizableTable } from "@/components/Custom/ResizableTable";
@@ -24,12 +25,14 @@ import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 export function PRDDocumentItems() {
   const pathname = usePathname();
   const showReferencedDocument = isReferencedDocumentPage(pathname);
+  const editingLayout = useUicEditContext().enabled;
   const { watch } = useFormContext();
   const productionOrderType = watch("ProductionOrderType");
   const headerWarehouse = watch("Warehouse");
   const itemNo = watch("ItemNo");
   const { lines, addLine, customer, warehouses, attachments, addAttachment, removeAttachment, updateAttachment, initialStatus } = useIFPRDDocument();
   const fieldAccess = useIFPRDDocument((s) => s.fieldAccess);
+  const showReferenceField = showReferencedDocument && (editingLayout || fieldAccess.includes("ReferencedDocument"));
   const config = usePRDDocConfig();
   const uoms = useUoMStore((state) => state.uoms);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -162,7 +165,7 @@ export function PRDDocumentItems() {
   return (
     <div className="grid w-full relative pt-2 overflow-visible">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full pt-1 overflow-x-auto">
-        <TabsList className={`grid ${showReferencedDocument && fieldAccess.includes("ReferencedDocument") ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
+        <TabsList className={`grid ${showReferenceField ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
           <TabsTrigger
             value="content"
             className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
@@ -175,7 +178,7 @@ export function PRDDocumentItems() {
           >
             Attachments
           </TabsTrigger>
-          {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+          {showReferenceField && (
             <TabsTrigger
               value="accounting"
               className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
@@ -251,7 +254,7 @@ export function PRDDocumentItems() {
             isTableDisabled={initialStatus === "boposClosed"}
           />
         </TabsContent>
-        {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+        {showReferenceField && (
           <TabsContent value="accounting" className="mt-0 pt-6">
             <ReferencedDocumentField
               docType={config.type}

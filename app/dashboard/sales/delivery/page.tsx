@@ -51,6 +51,7 @@ export default function DeliveryPage() {
       additionalExpenses,
       salesPersonCode,
       documentMode,
+      series: data.Series,
     });
 
     if (DocEntry && Number(DocEntry) > 0 && lastLoadedDocType === DocumentType.Delivery) {

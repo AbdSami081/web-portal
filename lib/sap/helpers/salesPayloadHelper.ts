@@ -28,6 +28,7 @@ interface BuildSalesPayloadOptions {
   downPaymentType?: string;
   salesPersonCode?: number | null;
   documentMode?: "items" | "service";
+  series?: number | null;
 }
 
 function withBaseLineNumber<T extends object>(entries: T[] | undefined, lineIndex: number): T[] | undefined {
@@ -75,6 +76,7 @@ export function buildSalesDocumentPayload({
   downPaymentType,
   salesPersonCode,
   documentMode,
+  series,
 }: BuildSalesPayloadOptions) {
   const hasCopyFrom =
     docEntry &&
@@ -101,6 +103,7 @@ export function buildSalesDocumentPayload({
       ? { DownPaymentType: downPaymentType, DownPaymentPercentage: discountPercent || 0 }
       : { DiscountPercent: discountPercent || 0 }),
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
+    ...(series != null && Number(series) > 0 && { Series: Number(series) }),
     DocumentLines: lines.map((line, index) => {
       // const baseFields: Record<string, unknown> = {
       //   ItemCode: line.ItemCode,

@@ -45,7 +45,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-import { SERVER_MENUS, resolveFieldAuthDocType, filterMenusByAllowedModules } from "@/lib/menu-data";
+import { SERVER_MENUS, collectLeafItems, resolveFieldAuthDocType, filterMenusByAllowedModules } from "@/lib/menu-data";
 import { allowedFieldNames, readFieldProp } from "@/lib/field-access/fieldAccessState";
 import { cn } from "@/lib/utils";
 import { CopyFieldAccessDialog } from "./CopyFieldAccessDialog";
@@ -84,6 +84,34 @@ const normalizeField = (field: unknown): Field => {
     U_Active: text("U_Active") || "Y",
   };
 };
+
+function catalogFieldsForDocument(docType: string): Field[] {
+  const menuItem = collectLeafItems(SERVER_MENUS).find(
+    (item) => resolveFieldAuthDocType(item) === docType
+  );
+  const catalog = menuItem ? getFieldCatalog(menuItem.url, menuItem.objectCode) : null;
+  if (!catalog) return [];
+  const toField = (key: string, title: string, fieldType: "H" | "L"): Field => ({
+    FieldId: 0,
+    FieldName: key,
+    FieldTitle: title,
+    U_FieldType: fieldType,
+    U_DocType: docType,
+    U_Active: "Y",
+  });
+  return [
+    ...catalog.header.map((field) => toField(field.key, field.title, "H")),
+    ...catalog.line.map((field) => toField(field.key, field.title, "L")),
+  ];
+}
+
+function withCatalogFields(docType: string, fields: Field[]): Field[] {
+  const present = new Set(fields.map((field) => field.FieldName.toLowerCase()));
+  const missing = catalogFieldsForDocument(docType).filter(
+    (field) => field.FieldName && !present.has(field.FieldName.toLowerCase())
+  );
+  return [...fields, ...missing];
+}
 
 
 export default function FieldAccessManagement() {
@@ -181,26 +209,30 @@ export default function FieldAccessManagement() {
       setAssignmentsError(null);
       setHasChanges(false);
 
-      const menuItem = SERVER_MENUS
-        .flatMap((menu) => menu.items ?? [])
-        .find((item) => resolveFieldAuthDocType(item) === selectedDocument);
+      const menuItem = collectLeafItems(SERVER_MENUS).find(
+        (item) => resolveFieldAuthDocType(item) === selectedDocument
+      );
       const catalog = menuItem
         ? getFieldCatalog(menuItem.url, menuItem.objectCode)
         : null;
 
       if (catalog) {
-        await syncFieldsConfig(selectedDocument, [
-          ...catalog.header.map((field) => ({
-            fieldName: field.key,
-            fieldTitle: field.title,
-            fieldType: "H" as const,
-          })),
-          ...catalog.line.map((field) => ({
-            fieldName: field.key,
-            fieldTitle: field.title,
-            fieldType: "L" as const,
-          })),
-        ]);
+        try {
+          await syncFieldsConfig(selectedDocument, [
+            ...catalog.header.map((field) => ({
+              fieldName: field.key,
+              fieldTitle: field.title,
+              fieldType: "H" as const,
+            })),
+            ...catalog.line.map((field) => ({
+              fieldName: field.key,
+              fieldTitle: field.title,
+              fieldType: "L" as const,
+            })),
+          ]);
+        } catch (syncError) {
+          console.error("Field catalog sync failed:", syncError);
+        }
       }
 
       const response = await getAllFields(
@@ -210,7 +242,7 @@ export default function FieldAccessManagement() {
       if (cancelled) return;
 
       const data = Array.isArray(response) ? response : [];
-      setAllFields(data.map(normalizeField));
+      setAllFields(withCatalogFields(selectedDocument, data.map(normalizeField)));
       setSelectedFields(allowedFieldNames(data));
     } catch (error) {
       console.error("Failed to load fields:", error);

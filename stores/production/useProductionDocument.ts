@@ -30,6 +30,8 @@ interface IFPRDDocumentStore {
   udfs: Record<string, any>;
   loadedDraftData: any | null;
   fieldAccess: string[];
+  seriesError: string | null;
+  setSeriesError: (error: string | null) => void;
   setLoadedDraftData: (data: any) => void;
   setFieldAccess: (fields: string[]) => void;
   addAttachment: (file: File) => void;
@@ -67,9 +69,11 @@ export const useIFPRDDocument = create<IFPRDDocumentStore>()(
     udfs: {},
     loadedDraftData: null,
     fieldAccess: [],
+    seriesError: null,
 
     setLoadedDraftData: (data) => set({ loadedDraftData: data }),
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setSeriesError: (error) => set({ seriesError: error }),
     setWarehouses: (warehouses) => set({ warehouses }),
     setBranch: (branch) => set({ branch }),
     setCustomer: (customer) => set({ customer }),
@@ -312,6 +316,7 @@ export const useIFPRDDocument = create<IFPRDDocumentStore>()(
         attachments: [],
         udfs: {},
         loadedDraftData: null,
+        seriesError: null,
       })),
     recalculateFromHeader: (headerPlannedQty: number) => {
       set((state) => ({

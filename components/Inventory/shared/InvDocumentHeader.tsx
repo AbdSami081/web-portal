@@ -51,6 +51,9 @@ import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 import { resolveDocAuthStatus, resolveDocWpApprStatus } from "@/lib/approval/approvalHeaderBadge";
 import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/draftNavigation";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { useDefaultSeries } from "@/hooks/useDefaultSeries";
+import { useSeriesName } from "@/hooks/useSeriesName";
+import { resolveSeriesObjectCode } from "@/lib/sap/helpers/seriesObjectCode";
 
 const statusMap: Record<string, string> = {
   bost_Open: "Open",
@@ -90,6 +93,7 @@ export function InvDocumentHeader() {
     journalMemo,
     setJournalMemo,
     fieldAccess,
+    setSeriesError,
   } = useInventoryDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory } = useUicConfig();
@@ -126,6 +130,16 @@ export function InvDocumentHeader() {
   const [isClosing, setIsClosing] = useState(false);
   const isLoadedDocument = !!DocEntry && DocEntry > 0;
   const isHeaderDisabled = isLoadedDocument && watchedStatus === "bost_Close";
+  const seriesResult = useDefaultSeries(resolveSeriesObjectCode(config.type), { skip: isLoadedDocument });
+  const loadedSeriesName = useSeriesName(resolveSeriesObjectCode(config.type), watch("Series"), { skip: !isLoadedDocument });
+  useEffect(() => {
+    setSeriesError(isLoadedDocument ? null : seriesResult.error);
+  }, [isLoadedDocument, seriesResult.error, setSeriesError]);
+  useEffect(() => {
+    if (!isLoadedDocument && seriesResult.series != null) {
+      setValue("Series", seriesResult.series);
+    }
+  }, [isLoadedDocument, seriesResult.series, setValue]);
   const canChangeStatus =
     isLoadedDocument && !isClosing && watchedStatus === "bost_Open";
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
@@ -529,6 +543,7 @@ export function InvDocumentHeader() {
     fallbackDocNum?: number,
   ) => {
     setValue("DocEntry", documentData.DocEntry || 0);
+    setValue("Series", documentData.Series);
     setValue(
       "DocNum",
       documentData.DocNum ??
@@ -580,6 +595,7 @@ export function InvDocumentHeader() {
     if (isCopy) {
       setValue("DocEntry", 0);
       setValue("DocNum", 0);
+      setValue("Series", undefined);
       setValue("AuthorizationStatus", "");
     } else if (Number(documentData.DocEntry) > 0) {
       // SL GET omits line SerialNumbers/BatchNumbers — pull allocations from SAP.
@@ -816,6 +832,31 @@ export function InvDocumentHeader() {
             </Button>
           </div>
         </div>
+
+        {hasFieldAccess("Series") && isUicVisible("Series") &&
+          getFieldSettings(config.type, "headerFieds", "Series").visible !== false && (
+            <UicFieldSlot fieldKey="Series" defaultOrder={5}>
+            <div className="flex justify-end items-center gap-3 w-full">
+              <AppLabel className="w-28 shrink-0 text-right">
+                {getUicCaption("Series", "Series")}
+              </AppLabel>
+              <Input
+                value={
+                  isLoadedDocument
+                    ? loadedSeriesName.loading
+                      ? "Loading..."
+                      : loadedSeriesName.name || String(watch("Series") ?? "")
+                    : seriesResult.loading
+                      ? "Loading..."
+                      : seriesResult.seriesName || String(seriesResult.series ?? "")
+                }
+                className="h-8 w-56"
+                disabled
+                readOnly
+              />
+            </div>
+            </UicFieldSlot>
+          )}
 
         {config.type === DocumentType.InvTransferReq && (
           <div className="flex justify-end items-center gap-3 w-full">
