@@ -312,6 +312,7 @@ export function InvDocumentHeader() {
   };
 
   const searchRequestIdRef = useRef(0);
+  const fetchDocumentRequestIdRef = useRef(0);
 
   const fetchDocumentsList = async (
     isLoadMore = false,
@@ -440,6 +441,8 @@ export function InvDocumentHeader() {
       return;
     }
 
+    const requestId = ++fetchDocumentRequestIdRef.current;
+
     useInventoryDocument.getState().setLoadedDraftData(null);
     setIsLoading(true);
 
@@ -454,6 +457,8 @@ export function InvDocumentHeader() {
       } else if (config.type === DocumentType.GoodsReceipt) {
         documentData = await getGoodReceipt(docNumInt);
       }
+
+      if (requestId !== fetchDocumentRequestIdRef.current) return;
 
       if (documentData) {
         const returnedDocNum = documentData.DocNum ?? documentData.DocumentNumber;
@@ -471,16 +476,20 @@ export function InvDocumentHeader() {
         toast.error("Document not found.");
       }
     } catch (error: any) {
-      if (error.response?.status === 404) {
-        toast.info("Document not found.");
-      } else {
-        const message = getSapErrorMessage(error);
-        toast.error(
-          message || "An error occurred while fetching the document.",
-        );
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        if (error.response?.status === 404) {
+          toast.info("Document not found.");
+        } else {
+          const message = getSapErrorMessage(error);
+          toast.error(
+            message || "An error occurred while fetching the document.",
+          );
+        }
       }
     } finally {
-      setIsLoading(false);
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -738,6 +747,7 @@ export function InvDocumentHeader() {
               className="h-8 w-47"
               value={docNumSearch}
               onChange={(e) => setDocNumSearch(e.target.value)}
+              disabled={isLoading}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -751,6 +761,7 @@ export function InvDocumentHeader() {
               size="icon"
               className="h-8 w-8 cursor-pointer"
               onClick={() => fetchDocument(docNumSearch)}
+              disabled={isLoading}
             >
               {isLoading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

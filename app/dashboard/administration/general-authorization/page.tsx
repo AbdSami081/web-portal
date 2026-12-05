@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ShieldCheck, Search } from "lucide-react";
 
-import { getUsers, OhemUser, GLOBAL_RIGHTS_ACTIONS } from "@/api+/sap/authorization/authorizationService";
+import { getFieldAccessUsers, OhemUser, GLOBAL_RIGHTS_ACTIONS } from "@/api+/sap/authorization/authorizationService";
 import { GLOBAL_RIGHTS_MENU_ID } from "@/hooks/useDocumentRights";
 import { DocumentRightsChecklist } from "@/components/shared/DocumentRightsChecklist";
 
@@ -29,7 +29,7 @@ export default function GeneralAuthorizationPage() {
     const loadUsers = async () => {
       setIsLoadingUsers(true);
       try {
-        const data = await getUsers(selectedCompany);
+        const data = await getFieldAccessUsers(selectedCompany);
         setUsers(data);
       } catch (error: any) {
         toast.error("Failed to load users: " + error.message);

@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { login as apiLogin, saveTokens, clearTokens, getAccessToken, LoginPayload } from "../api+/sap/auth/authService";
+import { login as apiLogin, saveTokens, clearTokens, getAccessToken, logoutOnServer, LoginPayload } from "../api+/sap/auth/authService";
 import { getUserAccess, UserAccessEntry } from "../api+/sap/authorization/authorizationService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { clearPermissionsCache } from "@/lib/api/permissionsCache";
@@ -14,6 +14,7 @@ import { getBranches, getMyBranches } from "@/api+/sap/branch";
 import { toast } from "sonner";
 import {Field, getAllFields,assignUserFields, getAdminSettings} from "@/api+/sap/administration/administrationService";
 import { usePublicConfigStore } from "@/stores/usePublicConfigStore";
+import { queuePendingLogout, flushPendingLogout } from "@/lib/audit/pendingLogout";
 // import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 interface User {
@@ -181,6 +182,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     bootstrappedRef.current = true;
 
     void usePublicConfigStore.getState().load();
+    void flushPendingLogout();
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", () => void flushPendingLogout());
+    }
 
     const token = getAccessToken();
     if (!token) return;
@@ -321,7 +326,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const currentToken = getAccessToken();
+    const loggedOutOnServer = await logoutOnServer(false);
+    if (!loggedOutOnServer && currentToken) {
+      queuePendingLogout(currentToken, false);
+    }
     setUser(null);
     setAccessToken(null);
     setIsPermissionsLoading(false);

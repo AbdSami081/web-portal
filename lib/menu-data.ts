@@ -395,6 +395,50 @@ export const SERVER_MENUS: MenuItem[] = [
             },
         ],
     },
+    {
+        id: "f3a4b5c6-d7e8-4901-b234-56789abcdef01",
+        title: "Audit & Activity Logs",
+        url: "#",
+        isMain: true,
+        iconName: "ScrollText",
+        items: [
+            {
+                id: "a4b5c6d7-e8f9-4012-c345-6789abcdef012",
+                title: "Login / Logout Activity",
+                url: "/dashboard/audit-logs/login-activity",
+            },
+            {
+                id: "b5c6d7e8-f9a0-4123-d456-789abcdef0123",
+                title: "Authorization & Rights Change Log",
+                url: "/dashboard/audit-logs/authorization-changes",
+            },
+            {
+                id: "c6d7e8f9-a0b1-4234-e567-89abcdef01234",
+                title: "Document Audit Trail",
+                url: "/dashboard/audit-logs/document-trail",
+            },
+            {
+                id: "d7e8f9a0-b1c2-4345-f678-9abcdef012345",
+                title: "Approval Workflow Audit Trail",
+                url: "/dashboard/audit-logs/approval-trail",
+            },
+            {
+                id: "e8f9a0b1-c2d3-4456-0789-abcdef0123456",
+                title: "Clickstream Log",
+                url: "/dashboard/audit-logs/clickstream",
+            },
+            {
+                id: "f9a0b1c2-d3e4-4567-1890-bcdef01234567",
+                title: "Critical Incident Log",
+                url: "/dashboard/audit-logs/critical-incidents",
+            },
+            {
+                id: "a0b1c2d3-e4f5-4678-2901-cdef012345678",
+                title: "Reporting Dashboard",
+                url: "/dashboard/audit-logs/dashboard",
+            },
+        ],
+    },
 ];
 
 export const collectLeafItems = (items: MenuItem[]): MenuItem[] => {

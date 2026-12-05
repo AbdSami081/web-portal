@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useAuth } from "@/context/authContext";
 import { SERVER_MENUS, MenuItem } from "@/lib/menu-data";
-import { 
-  getUsers, 
-  getUserAccess, 
-  saveUserAccess, 
+import {
+  getFieldAccessUsers,
+  getUserAccess,
+  saveUserAccess,
   getModules,
-  OhemUser, 
+  OhemUser,
   UserAccessEntry,
   WebPortalConfigEntry
 } from "@/api+/sap/authorization/authorizationService";
@@ -107,6 +107,7 @@ export default function AuthorizationPage() {
   
   const [loadingAccess, setLoadingAccess] = useState(false);
   const [selectedPermissions, setSelectedPermissions] = useState<Record<string, boolean>>({});
+  const loadUserAccessRequestId = useRef(0);
   
   const [saving, setSaving] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -215,10 +216,9 @@ export default function AuthorizationPage() {
 
   // Fetch access when a user is selected
   useEffect(() => {
+    setSelectedPermissions({});
     if (selectedUser && selectedCompany) {
       loadUserAccess(selectedUser);
-    } else {
-      setSelectedPermissions({});
     }
   }, [selectedUser, selectedCompany]);
 
@@ -228,7 +228,7 @@ export default function AuthorizationPage() {
   const loadUsers = async () => {
     setLoadingUsers(true);
     try {
-      const data = await getUsers(selectedCompany);
+      const data = await getFieldAccessUsers(selectedCompany);
       setUsers(data);
     } catch (error: any) {
       toast.error("Failed to load users: " + error.message);
@@ -238,9 +238,11 @@ export default function AuthorizationPage() {
   };
 
   const loadUserAccess = async (userId: string) => {
+    const requestId = ++loadUserAccessRequestId.current;
     setLoadingAccess(true);
     try {
       const access = await getUserAccess(userId, selectedCompany);
+      if (requestId !== loadUserAccessRequestId.current) return;
       const perms: Record<string, boolean> = {};
       access.forEach(entry => {
         if (entry.componentId) {
@@ -251,9 +253,12 @@ export default function AuthorizationPage() {
       });
       setSelectedPermissions(perms);
     } catch (error: any) {
+      if (requestId !== loadUserAccessRequestId.current) return;
       toast.error("Error loading permissions: " + (error.response?.data?.message || error.message));
     } finally {
-      setLoadingAccess(false);
+      if (requestId === loadUserAccessRequestId.current) {
+        setLoadingAccess(false);
+      }
     }
   };
 
@@ -565,8 +570,8 @@ export default function AuthorizationPage() {
             </Button>
 
             <Button 
-              onClick={handleSave} 
-              disabled={saving || !selectedUser || !selectedCompany}
+              onClick={handleSave}
+              disabled={saving || !selectedUser || !selectedCompany || loadingAccess}
               className="h-9 px-6 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm disabled:opacity-50"
             >
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

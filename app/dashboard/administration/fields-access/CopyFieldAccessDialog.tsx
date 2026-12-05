@@ -71,6 +71,18 @@ export function CopyFieldAccessDialog({
     );
   };
 
+  const allVisibleSelected =
+    visibleUsers.length > 0 && visibleUsers.every((user) => selected.includes(userCodeOf(user)));
+
+  const toggleAllVisible = (checked: boolean) => {
+    const visibleCodes = visibleUsers.map(userCodeOf);
+    setSelected((current) =>
+      checked
+        ? Array.from(new Set([...current, ...visibleCodes]))
+        : current.filter((code) => !visibleCodes.includes(code))
+    );
+  };
+
   const copyAccess = async () => {
     if (!sourceUserCode || selected.length === 0) return;
     setCopying(true);
@@ -119,6 +131,15 @@ export function CopyFieldAccessDialog({
               className="h-9 pl-9 text-xs"
             />
           </div>
+          <label className="flex cursor-pointer items-center gap-2 px-1 text-xs text-slate-600">
+            <Checkbox
+              checked={allVisibleSelected}
+              onCheckedChange={(checked) => toggleAllVisible(!!checked)}
+              disabled={visibleUsers.length === 0}
+              aria-label="Select all visible users"
+            />
+            Select All ({visibleUsers.length})
+          </label>
           <div className="max-h-72 overflow-y-auto rounded-md border">
             {visibleUsers.length === 0 ? (
               <p className="px-3 py-6 text-center text-xs text-slate-400">No users found.</p>

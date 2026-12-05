@@ -229,6 +229,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const PAGE_SIZE = 20;
 
   const searchRequestIdRef = useRef(0);
+  const fetchDocumentRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (isPurchaseRequest) {
@@ -365,6 +366,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       return;
     }
 
+    const requestId = ++fetchDocumentRequestIdRef.current;
+
     setIsLoading(true);
 
     try {
@@ -415,6 +418,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         }
       }
 
+      if (requestId !== fetchDocumentRequestIdRef.current) return;
+
       if (documentData) {
         loadFromDocument(documentData, config.type);
 
@@ -449,6 +454,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           documentData as Record<string, unknown>,
           Number(documentData.DocEntry)
         );
+        if (requestId !== fetchDocumentRequestIdRef.current) return;
         if (isDraftLookup) {
           usePurchaseDocument.getState().setLoadedDraftData(resolvedDocument);
         } else {
@@ -525,11 +531,15 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         toast.error("Document not found.");
       }
     } catch (error) {
-      const status = (error as { response?: { status?: number } })?.response?.status;
-      toast.error(status === 404 ? "Document not found." : "Error fetching document.");
-      console.error(error);
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        toast.error(status === 404 ? "Document not found." : "Error fetching document.");
+        console.error(error);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -657,6 +667,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             className="h-8 w-38"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
+            disabled={isLoading}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -670,6 +681,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             size="icon"
             className="h-8 w-8 cursor-pointer"
             onClick={handleManualSearch}
+            disabled={isLoading}
           >
             {isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />

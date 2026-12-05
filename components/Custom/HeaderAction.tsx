@@ -23,6 +23,7 @@ import FMSSetupModal from "@/modals/FMSSetupModal";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
 import { getMenuUrlsByObjectCode } from "@/lib/menu-lookup";
 import { DocumentType } from "@/types/master/DocumentType";
+import { trackActivity } from "@/lib/audit/clickstream";
 
 interface Props {
   DocEntry: number;
@@ -87,6 +88,7 @@ const HeaderActions: React.FC<Props> = ({
   }, [allowedActions]);
 
   const handleNewDocument = () => {
+    trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: "New Document" });
     clearDocNavParams();
     const validUrls = getMenuUrlsByObjectCode(objectCode);
     if (validUrls.length > 0 && pathname && !validUrls.includes(pathname)) {
@@ -120,8 +122,10 @@ const HeaderActions: React.FC<Props> = ({
     if (!canUse("Print")) return;
     if (!DocEntry || DocEntry === 0) {
       toast.warning("Please open or save a document before printing.");
+      trackActivity("PRINT", pathname ?? undefined, { docEntry: DocEntry }, "ValidationError");
       return;
     }
+    trackActivity("PRINT", pathname ?? undefined, { docEntry: DocEntry }, "Success");
     setLayoutModalOpen(true);
   };
   const resolveResource = () => {
@@ -166,6 +170,7 @@ const HeaderActions: React.FC<Props> = ({
     const hasCurrentDocument = isBusinessPartner ? Boolean(currentDocumentKey) : Boolean(DocEntry);
     if (!resourceName || (needsCurrentDocument && !hasCurrentDocument) || isNavigating) return;
 
+    trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: `Navigate: ${type}` });
     setIsNavigating(true);
     setActiveArrow(type);
     try {
@@ -410,6 +415,7 @@ const HeaderActions: React.FC<Props> = ({
                   size="icon"
                   onClick={() => {
                     if (!canUse("RelationshipMap")) return;
+                    trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: "Relationship Map" });
                     if (isRelMapOpen) {
                       closeMap();
                     } else {
@@ -442,6 +448,7 @@ const HeaderActions: React.FC<Props> = ({
                   size="icon"
                   onClick={() => {
                     if (!FMS_FEATURE_ENABLED || !canUse("FMS")) return;
+                    trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: "FMS Setup" });
                     setFmsModalOpen(true);
                   }}
                   className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all"

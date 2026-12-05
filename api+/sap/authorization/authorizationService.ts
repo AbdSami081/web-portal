@@ -32,6 +32,14 @@ export const getUsers = async (companyDB: string): Promise<PortalUser[]> => {
   return response.data ?? [];
 };
 
+export const getFieldAccessUsers = async (companyDB: string): Promise<PortalUser[]> => {
+  const response = await cachedGet<{ success: boolean; data: PortalUser[] }>(
+    `api/Authorization/field-access-users`,
+    { params: { companyDB }, timeout: 10000 }
+  );
+  return response.data ?? [];
+};
+
 export const getUserAccess = async (
   empId: string,
   companyDB: string

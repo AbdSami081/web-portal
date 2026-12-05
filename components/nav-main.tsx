@@ -6,6 +6,7 @@ import { ChevronRight, Circle, Minus, Plus, type LucideIcon } from "lucide-react
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/authContext";
 import { clearDocNavParams } from "@/lib/docNavParams";
+import { trackActivity } from "@/lib/audit/clickstream";
 
 import {
   Collapsible,
@@ -95,7 +96,10 @@ function RecursiveMenuItem({
         <Link
           href={item.url}
           className={buttonClasses}
-          onClick={() => clearDocNavParams()}
+          onClick={() => {
+            clearDocNavParams();
+            trackActivity("MENU_CLICK", item.title);
+          }}
         >
           <div className="size-4 flex items-center justify-center shrink-0 mt-0.5">
             <div className={cn(
@@ -288,7 +292,10 @@ export function NavMain({ items }: { items: NavItem[] }) {
                     <Link
                       href={item.url}
                       className="flex items-start w-full gap-3"
-                      onClick={() => clearDocNavParams()}
+                      onClick={() => {
+                        clearDocNavParams();
+                        trackActivity("MENU_CLICK", item.title);
+                      }}
                     >
                       {item.icon && <item.icon size={19} className={cn("shrink-0", isDirectlyActive ? "mt-0.5" : "text-slate-400 mt-0.5")} />}
                       <span className="font-semibold text-[14px] text-left whitespace-normal break-words flex-1 leading-tight group-data-[collapsible=icon]:hidden">

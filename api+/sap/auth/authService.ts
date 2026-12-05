@@ -98,6 +98,16 @@ export const getAccessToken = () => {
   return null;
 };
 
+export const logoutOnServer = async (automatic: boolean): Promise<boolean> => {
+  try {
+    const { default: apiClient } = await import("@/lib/apiClient");
+    await apiClient.post(`api/Auth/logout`, null, { params: { automatic } });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const getRefreshToken = () => {
   const name = "refreshToken=";
   const decodedCookie = decodeURIComponent(document.cookie);

@@ -286,6 +286,7 @@ export function PRDDocumentHeader() {
   };
 
   const searchRequestIdRef = useRef(0);
+  const fetchDocumentRequestIdRef = useRef(0);
 
   const fetchDocumentsList = async (isLoadMore = false, searchText?: string) => {
     const resourceName = getResourceName(docType);
@@ -363,6 +364,8 @@ export function PRDDocumentHeader() {
       return;
     }
 
+    const requestId = ++fetchDocumentRequestIdRef.current;
+
     useIFPRDDocument.getState().setLoadedDraftData(null);
     setIsLoading(true);
     try {
@@ -373,6 +376,8 @@ export function PRDDocumentHeader() {
       } else if (docType === SAPDocumentType.ReceiptFromProduction) {
         documentData = await getReceiptFromProduction(Number(baseRef));
       }
+
+      if (requestId !== fetchDocumentRequestIdRef.current) return;
 
       if (documentData && (documentData.DocEntry || documentData.AbsoluteEntry)) {
         resetStore();
@@ -452,13 +457,17 @@ export function PRDDocumentHeader() {
         toast.info(`Document number ${baseRef} not found.`);
       }
     } catch (error: any) {
-      if (error.response?.status === 404) {
-        toast.info("Document not found.");
-      } else {
-        toast.error(error.message || "An error occurred while fetching the document.");
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        if (error.response?.status === 404) {
+          toast.info("Document not found.");
+        } else {
+          toast.error(error.message || "An error occurred while fetching the document.");
+        }
       }
     } finally {
-      setIsLoading(false);
+      if (requestId === fetchDocumentRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -726,6 +735,7 @@ export function PRDDocumentHeader() {
                 className="h-8 flex-1"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
+                disabled={isLoading}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -741,6 +751,7 @@ export function PRDDocumentHeader() {
                 size="icon"
                 className="h-8 w-8 cursor-pointer"
                 onClick={() => fetchDocument(searchValue)}
+                disabled={isLoading}
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin text-black" />

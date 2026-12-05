@@ -49,6 +49,7 @@ interface NotificationContextType {
   loadMorePendingApprovals: () => Promise<boolean>;
   clearUnread: () => void;
   optimisticRemoveApproval: (requestCode: number) => void;
+  hubConnection: HubConnection | null;
 }
 
 const PENDING_APPROVALS_PAGE_SIZE = 20;
@@ -67,6 +68,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [isLoadingMoreApprovals, setIsLoadingMoreApprovals] = useState(false);
   const router = useRouter();
   const connectionRef = useRef<HubConnection | null>(null);
+  const [hubConnection, setHubConnection] = useState<HubConnection | null>(null);
 
   const refreshNotifications = async (): Promise<boolean> => {
     if (!accessToken) return false;
@@ -164,6 +166,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       if (connectionRef.current) {
         void connectionRef.current.stop();
         connectionRef.current = null;
+        setHubConnection(null);
       }
       return;
     }
@@ -184,6 +187,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       .build();
 
     connectionRef.current = connection;
+    setHubConnection(connection);
 
     const startHubConnection = async () => {
       try {
@@ -292,6 +296,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
       if (connectionRef.current) {
         void connectionRef.current.stop();
         connectionRef.current = null;
+        setHubConnection(null);
       }
     };
   }, [accessToken]);
@@ -315,6 +320,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
         refreshPendingApprovals,
         loadMorePendingApprovals,
         clearUnread,
+        hubConnection,
         optimisticRemoveApproval,
       }}
     >

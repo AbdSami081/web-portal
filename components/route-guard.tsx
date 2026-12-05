@@ -3,7 +3,8 @@
 import { useAuth } from "@/context/authContext";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
-import { SERVER_MENUS } from "@/lib/menu-data";
+import { SERVER_MENUS, findMenuItemByPath } from "@/lib/menu-data";
+import { trackActivity } from "@/lib/audit/clickstream";
 import { ShieldAlert, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "./ui/card";
@@ -76,6 +77,13 @@ export function RouteGuard({ children }: { children: ReactNode }) {
             setIsAuthorized(isAllowed);
         }
     }, [pathname, user, isPermissionsLoading]);
+
+    useEffect(() => {
+        if (!user || isAuthorized !== true) return;
+        const matchedItem = findMenuItemByPath(pathname);
+        trackActivity("PAGE_VIEW", matchedItem?.title ?? pathname);
+    }, [pathname, user, isAuthorized]);
+
 
     if (!user) return null;
 

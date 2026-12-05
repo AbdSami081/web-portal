@@ -204,6 +204,7 @@ const hasFieldAccess = (fieldName: string) =>
   };
 
   const searchRequestIdRef = useRef(0);
+  const fetchDocumentRequestIdRef = useRef(0);
 
   const fetchDocumentsList = useCallback(async (isLoadMore = false, searchText?: string) => {
     const resourceName = getResourceName(config.type);
@@ -312,6 +313,8 @@ const hasFieldAccess = (fieldName: string) =>
   let documentData;
   let resolvedAsDraft = Boolean(opts?.isDraft);
 
+  const requestId = ++fetchDocumentRequestIdRef.current;
+
   clearLines();
   useSalesDocument.getState().setLoadedDraftData(null);
   setIsLoading(true);
@@ -377,6 +380,8 @@ const hasFieldAccess = (fieldName: string) =>
         }
       }
     }
+
+    if (requestId !== fetchDocumentRequestIdRef.current) return;
 
     if (!documentData?.DocEntry) {
       toast.info(
@@ -482,15 +487,19 @@ const hasFieldAccess = (fieldName: string) =>
       toast.success(`Document #${documentData.DocNum} loaded successfully.`);
     }
   } catch (error: any) {
-    if (error.response?.status === 404) {
-      toast.info("Document not found.");
-    } else {
-      toast.error(
-        error.message || "An error occurred while fetching the document."
-      );
+    if (requestId === fetchDocumentRequestIdRef.current) {
+      if (error.response?.status === 404) {
+        toast.info("Document not found.");
+      } else {
+        toast.error(
+          error.message || "An error occurred while fetching the document."
+        );
+      }
     }
   } finally {
-    setIsLoading(false);
+    if (requestId === fetchDocumentRequestIdRef.current) {
+      setIsLoading(false);
+    }
   }
 };
 
@@ -580,6 +589,7 @@ const hasFieldAccess = (fieldName: string) =>
             className="h-8 w-38"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
+            disabled={isLoading}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -593,6 +603,7 @@ const hasFieldAccess = (fieldName: string) =>
             size="icon"
             className="h-8 w-8 cursor-pointer"
             onClick={handleManualSearch}
+            disabled={isLoading}
           >
             {isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin" />

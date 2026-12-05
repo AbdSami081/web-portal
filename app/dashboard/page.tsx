@@ -570,6 +570,7 @@ export default function DashboardPage() {
         onLoadMore={loadMoreDocuments}
         hasMore={hasMoreDocuments}
       />
+
     </div>
   );
 

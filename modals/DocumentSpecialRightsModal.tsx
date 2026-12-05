@@ -49,6 +49,7 @@ export function DocumentSpecialRightsModal({
 
         {open && (
           <DocumentRightsChecklist
+            key={`${menuId}-${user.empId}`}
             menuId={menuId}
             documentType={documentType}
             user={user}

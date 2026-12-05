@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import {
-  getUsers,
+  getFieldAccessUsers,
   OhemUser,
 } from "@/api+/sap/authorization/authorizationService";
 
@@ -146,7 +146,7 @@ export default function FieldAccessManagement() {
       try {
         setIsLoadingUsers(true);
 
-        const response = await getUsers(selectedCompany);
+        const response = await getFieldAccessUsers(selectedCompany);
 
         setUsers(Array.isArray(response) ? response : []);
       } catch (error) {

@@ -147,7 +147,7 @@ export function InvDocumentLayout<T extends FieldValues>({
     mode: "onSubmit",
   });
 
-  const { handleSubmit, reset, setValue } = methods;
+  const { handleSubmit, reset, setValue, formState: { isSubmitting } } = methods;
   const { reset: resetStore, DocEntry, loadFromDocument, setIsCopyingTo } = useInventoryDocument(
     useShallow(state => ({
       reset: state.reset,
@@ -763,7 +763,7 @@ export function InvDocumentLayout<T extends FieldValues>({
 
             <Button
               type="submit"
-              disabled={isSaving || (isEditMode && isClosed)}
+              disabled={isSaving || isSubmitting || (isEditMode && isClosed)}
               className="min-w-[100px]"
             >
               {getSubmitButtonText()}

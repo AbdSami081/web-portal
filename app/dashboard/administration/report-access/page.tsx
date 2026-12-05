@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import {
   Eye
 } from "lucide-react";
 import { useAuth } from "@/context/authContext";
-import { getUsers, OhemUser } from "@/api+/sap/authorization/authorizationService";
+import { getFieldAccessUsers, OhemUser } from "@/api+/sap/authorization/authorizationService";
 import { getReports, saveReportAccess, getAuthorizedReports, ReportData } from "@/api+/sap/reporting/reportingService";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -32,13 +32,15 @@ export default function ReportAccessPage() {
   const [reportSearch, setReportSearch] = useState("");
   
   const [permissions, setPermissions] = useState<Record<string, boolean>>({});
+  const [loadingPermissions, setLoadingPermissions] = useState(false);
+  const fetchPermissionsRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (!currentUser?.companyDB) return;
     const fetchData = async () => {
       try {
         const [u, r] = await Promise.all([
-          getUsers(currentUser.companyDB),
+          getFieldAccessUsers(currentUser.companyDB),
           getReports(undefined, currentUser.companyDB)
         ]);
         setUsers(u);
@@ -56,10 +58,14 @@ export default function ReportAccessPage() {
   }, [currentUser?.companyDB]);
 
   useEffect(() => {
+    setPermissions({});
     if (selectedUser) {
+      const requestId = ++fetchPermissionsRequestIdRef.current;
       const fetchPermissions = async () => {
+        setLoadingPermissions(true);
         try {
           const authReports = await getAuthorizedReports(selectedUser.empId);
+          if (requestId !== fetchPermissionsRequestIdRef.current) return;
 
           const mapping: Record<string, boolean> = {};
 
@@ -72,13 +78,17 @@ export default function ReportAccessPage() {
 
           setPermissions(mapping);
         } catch (error) {
-          setPermissions({});
+          if (requestId === fetchPermissionsRequestIdRef.current) {
+            setPermissions({});
+          }
+        } finally {
+          if (requestId === fetchPermissionsRequestIdRef.current) {
+            setLoadingPermissions(false);
+          }
         }
       };
 
       fetchPermissions();
-    } else {
-      setPermissions({});
     }
   }, [selectedUser]);
 
@@ -150,8 +160,8 @@ export default function ReportAccessPage() {
         </div>
         {selectedUser && (
           <Button 
-            onClick={handleSave} 
-            disabled={saving}
+            onClick={handleSave}
+            disabled={saving || loadingPermissions}
             className="h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-md px-6 shadow-sm"
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-2" />}

@@ -4,6 +4,7 @@ import { getAccessToken } from "@/api+/sap/auth/authService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 import { dedupeRequest } from "@/lib/api/requestDedupe";
+import { AUDIT_LOGGING_ENABLED } from "@/lib/config/auditConfig";
 
 const useApiProxy = process.env.NEXT_PUBLIC_USE_API_PROXY === "true";
 
@@ -50,6 +51,10 @@ const requestInterceptor = (config: any) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Single source of truth for the whole audit module - the backend never has its own copy of
+    // this flag, it just reads whatever this header says on every request.
+    config.headers["X-Audit-Logging-Enabled"] = String(AUDIT_LOGGING_ENABLED);
 
     const method = (config.method || "get").toLowerCase();
     if (method === "get" && !config.timeout) {
