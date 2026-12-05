@@ -22,6 +22,7 @@ export const PURCHASE_HEADER_FIELDS: FieldDef[] = [
   { key: "DocDueDate", title: "Due Date", enabled: true },
   { key: "TaxDate", title: "Tax Date", enabled: true },
   { key: "RequiredDate", title: "Required Date", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
 ];
 
 export const PURCHASE_FOOTER_FIELDS: FieldDef[] = [
@@ -90,6 +91,7 @@ export const SALES_HEADER_FIELDS: FieldDef[] = [
   { key: "DocDate", title: "Posting Date", enabled: true },
   { key: "DocDueDate", title: "Due Date", enabled: true },
   { key: "TaxDate", title: "Tax Date", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
 ];
 
 export const SALES_FOOTER_FIELDS: FieldDef[] = [
@@ -153,6 +155,7 @@ export const SALES_SERVICE_LINE_FIELDS: FieldDef[] = [
 export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
   { key: "BPL_IDAssignedToInvoice", title: "Branch", enabled: true },
   { key: "DocDate", title: "Posting Date", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
 ];
 
 export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
@@ -162,6 +165,7 @@ export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
   { key: "FromWarehouse", title: "From Warehouse", enabled: true },
   { key: "ToWarehouse", title: "To Warehouse", enabled: true },
   { key: "DocDate", title: "Posting Date", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
 ];
 
 export const INVENTORY_GOOD_RECEIPT_HEADER_FIELDS : FieldDef[] = [
@@ -243,6 +247,7 @@ export const PRODUCTION_HEADER_FIELDS: FieldDef[] = [
   { key: "StartDate", title: "Start Date", enabled: true },
   { key: "DueDate", title: "Due Date", enabled: true },
   { key: "BPL_IDAssignedToInvoice", title: "Branch", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
 ];
 
 export const PRODUCTION_LINE_FIELDS: FieldDef[] = [

@@ -2,6 +2,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import apiClient from "@/lib/apiClient";
 import { DocumentType } from "@/types/master/DocumentType";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
+import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { sanitizeItemCode } from "@/lib/sap/helpers/sanitizeItemCode";
 
@@ -12,12 +13,12 @@ export const getBOMList = async (isMultiBom: boolean = false, search: string = "
 };
 
 export const postProductionOrder = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Production/Production`, data);
+  const res = await apiClient.post(`api/Production/Production`, withDocumentReferences(data));
   return res.data;
 };
 
 export const patchProductionOrder = async (docEntry: number, payload: any): Promise<any> => {
-  const res = await apiClient.patch(`api/Production/Production/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Production/Production/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -45,12 +46,12 @@ export const postReceiptFromProduction = async (data: any): Promise<any> => {
 };
 
 export const patchIssueForProduction = async (docEntry: number, payload: any): Promise<any> => {
-  const res = await apiClient.patch(`api/Production/IssueForProduction/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Production/IssueForProduction/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const patchReceiptFromProduction = async (docEntry: number, payload: any): Promise<any> => {
-  const res = await apiClient.patch(`api/Production/ReceiptForProduction/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Production/ReceiptForProduction/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -137,7 +138,7 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
 
     if (data.AbsoluteEntry && data.AbsoluteEntry > 0) {
       payload.ProductionOrderLines = lines.map(line => mapProductionOrderLine(line, data, true));
-      return await patchProductionOrder(data.AbsoluteEntry, payload);
+      return await patchProductionOrder(data.AbsoluteEntry, withDocumentReferences(payload));
     } else {
       payload.ItemNo = data.ItemNo;
       payload.PlannedQuantity = data.PlannedQuantity;
@@ -183,9 +184,9 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
 
     if (data.DocEntry && data.DocEntry > 0) {
       if (docType === DocumentType.IssueForProduction) {
-        return await patchIssueForProduction(data.DocEntry, payload);
+        return await patchIssueForProduction(data.DocEntry, withDocumentReferences(payload));
       } else {
-        return await patchReceiptFromProduction(data.DocEntry, payload);
+        return await patchReceiptFromProduction(data.DocEntry, withDocumentReferences(payload));
       }
     } else {
       if (docType === DocumentType.IssueForProduction) {

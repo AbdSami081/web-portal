@@ -116,7 +116,7 @@ export function ReferencedDocumentPicker({
       RefDocEntry: selectedDoc.DocEntry || selectedDoc.DocNum,
       RefDocNum: String(selectedDoc.DocNum),
       ExtDocNum: extDocNum || undefined,
-      RefType: docConfig?.refType,
+      RefType: "S",
       Remarks: remarks || undefined,
       Date: selectedDoc.DocDate,
     };

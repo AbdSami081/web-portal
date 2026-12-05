@@ -8,6 +8,8 @@ export interface DocumentReference {
   LineNum?: number;
   Date?: string;
   RefAmount?: number;
+  DocumentTitle?: string;
+  DocumentUrl?: string;
 }
 
 export interface DocumentReferenceRow {

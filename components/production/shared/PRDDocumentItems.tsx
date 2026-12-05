@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useFormContext } from "react-hook-form";
 import { Item } from "@/types/sales/Item.type";
@@ -10,6 +11,8 @@ import { Plus } from "lucide-react";
 import { ItemSelectorDialog } from "@/modals/ItemSelectorDialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AttachmentsTab } from "@/components/shared/AttachmentsTab";
+import { ReferencedDocumentField } from "@/components/shared/ReferencedDocumentField";
+import { isReferencedDocumentPage } from "@/lib/config/referencedDocuments";
 import { DocumentType } from "@/types/master/DocumentType";
 import { ResizableTable } from "@/components/Custom/ResizableTable";
 import { resolveUoMFromCandidates } from "@/utils/inventoryUom";
@@ -19,6 +22,8 @@ import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 export function PRDDocumentItems() {
+  const pathname = usePathname();
+  const showReferencedDocument = isReferencedDocumentPage(pathname);
   const { watch } = useFormContext();
   const productionOrderType = watch("ProductionOrderType");
   const headerWarehouse = watch("Warehouse");
@@ -157,7 +162,7 @@ export function PRDDocumentItems() {
   return (
     <div className="grid w-full relative pt-2 overflow-visible">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full pt-1 overflow-x-auto">
-        <TabsList className="grid w-[240px] grid-cols-2 mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800">
+        <TabsList className={`grid ${showReferencedDocument && fieldAccess.includes("ReferencedDocument") ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
           <TabsTrigger
             value="content"
             className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
@@ -170,6 +175,14 @@ export function PRDDocumentItems() {
           >
             Attachments
           </TabsTrigger>
+          {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+            <TabsTrigger
+              value="accounting"
+              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+            >
+              Accounting
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="content" className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 overflow-x-auto">
@@ -238,6 +251,15 @@ export function PRDDocumentItems() {
             isTableDisabled={initialStatus === "boposClosed"}
           />
         </TabsContent>
+        {showReferencedDocument && fieldAccess.includes("ReferencedDocument") && (
+          <TabsContent value="accounting" className="mt-0 pt-6">
+            <ReferencedDocumentField
+              docType={config.type}
+              disabled={initialStatus === "boposClosed"}
+              fieldAccess={fieldAccess}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
       <ItemSelectorDialog

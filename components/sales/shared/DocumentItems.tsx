@@ -48,9 +48,7 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
-import { AccountingTab } from "@/components/shared/AccountingTab";
-import { DocumentReference } from "@/types/documentReference.type";
-import { getDocumentReferences, getDocumentsReferencingThis, saveDocumentReferences } from "@/api+/sap/common/referencedDocumentService";
+import { ReferencedDocumentField } from "@/components/shared/ReferencedDocumentField";
 
 export function DocumentItems() {
   const { watch, setValue, register } = useFormContext();
@@ -88,6 +86,7 @@ const setDocumentMode = useSalesDocument(
   const config = useSalesDocConfig();
 
   const isARInvoice = config.type === DocumentType.ARInvoice;
+  const fieldAccess = useSalesDocument((state) => state.fieldAccess);
 
   const CONFIRMED_ACCOUNTING_DOC_TYPES = [
     DocumentType.Quotation,
@@ -99,7 +98,11 @@ const setDocumentMode = useSalesDocument(
     DocumentType.ARDownPaymentInvoice,
   ];
 
-  const shouldShowAccountingTab = CONFIRMED_ACCOUNTING_DOC_TYPES.includes(config.type as any);
+  const shouldShowAccountingTab =
+    (CONFIRMED_ACCOUNTING_DOC_TYPES.includes(config.type as any) &&
+      fieldAccess.includes("ReferencedDocument") &&
+      getFieldSettings(config.type, "headerFieds", "ReferencedDocument").visible !== false) ||
+    isARInvoice;
 
   const isTableDisabled = config.isDisabledTable(docStatus);
 
@@ -125,8 +128,6 @@ const setDocumentMode = useSalesDocument(
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [excelPasteResultOpen, setExcelPasteResultOpen] = useState(false);
   const [excelPasteResultRows, setExcelPasteResultRows] = useState<BulkResultRow[]>([]);
-  const [documentReferences, setDocumentReferences] = useState<DocumentReference[]>([]);
-  const [documentReferencedBy, setDocumentReferencedBy] = useState<DocumentReference[]>([]);
 
   useEffect(() => {
     loadDocumentEssentials("O");
@@ -423,7 +424,6 @@ console.log("UOM DEBUG", {
     });
   };
 
-  const fieldAccess = useSalesDocument((state) => state.fieldAccess);
   const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
   const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
@@ -711,7 +711,7 @@ console.log("UOM DEBUG", {
         className="w-full pt-1 overflow-x-auto"
       >
         <TabsList
-          className={`grid ${isARInvoice ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}
+          className={`grid ${shouldShowAccountingTab ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}
         >
           <TabsTrigger
             value="content"
@@ -1044,24 +1044,10 @@ console.log("UOM DEBUG", {
             value="accounting"
             className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 space-y-6"
           >
-            <AccountingTab
-              documentReferences={documentReferences}
-              documentReferencedBy={documentReferencedBy}
-              currentBPCode={selectedCardCode}
-              currentDocType={config.type}
-              onAddReference={(ref) => {
-                setDocumentReferences([...documentReferences, ref]);
-              }}
-              onUpdateReference={(idx, ref) => {
-                const updated = [...documentReferences];
-                updated[idx] = ref;
-                setDocumentReferences(updated);
-              }}
-              onRemoveReference={(idx) => {
-                setDocumentReferences(documentReferences.filter((_, i) => i !== idx));
-              }}
-              isTableDisabled={isTableDisabled}
-              allowedDocTypes={CONFIRMED_ACCOUNTING_DOC_TYPES}
+            <ReferencedDocumentField
+              docType={config.type}
+              disabled={isTableDisabled}
+              fieldAccess={fieldAccess}
             />
 
             {isARInvoice && (

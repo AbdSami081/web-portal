@@ -1,6 +1,7 @@
 import { BaseSalesDocument } from "@/types/sales/salesDocuments.type";
 import apiClient from "@/lib/apiClient";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
+import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 
 export const getQuotationDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
   const res = await apiClient.get(`api/Sales/Quotations?docNum=${docNum}`);
@@ -180,27 +181,27 @@ export const getSalesReturnRequestByBP = async (cardCode: string, skip = 0, top 
 };
 
 export const patchQuotation = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/Quotations/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/Quotations/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const patchSalesOrder = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/Orders/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/Orders/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const patchDeliveryNote = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/DeliveryNote/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/DeliveryNote/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const patchARInvoice = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/Invoices/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/Invoices/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const patchSalesReturn = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/Returns/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/Returns/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -260,7 +261,7 @@ export const postReturnRequest = async (payload: any): Promise<any | null> => {
 };
 
 export const patchReturnRequestNote = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/ReturnRequest/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/ReturnRequest/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -300,7 +301,7 @@ export const postCreditMemo = async (payload: any): Promise<any | null> => {
 };
 
 export const patchCreditMemo = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/CreditNotes/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/CreditNotes/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -344,7 +345,7 @@ export const postARDownPayment = async (payload: any): Promise<any | null> => {
 };
 
 export const patchARDownPayment = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Sales/DownPayments/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Sales/DownPayments/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 

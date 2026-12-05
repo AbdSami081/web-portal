@@ -1,6 +1,7 @@
 import apiClient from "@/lib/apiClient";
 import { BasePurchaseDocument } from "@/types/purchase/purchaseDocuments.type";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
+import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 
 // Close functions
 export const closePurchaseQuotation = async (docEntry: number): Promise<any | null> => {
@@ -164,7 +165,7 @@ export const postPurchaseOrder = async (payload: any): Promise<any | null> => {
 };
 
 export const patchPurchaseOrder = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseOrders/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseOrders/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -184,7 +185,7 @@ export const postPurchaseRequest = async (payload: any): Promise<any | null> => 
 };
 
 export const patchPurchaseRequest = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseRequests/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseRequests/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -194,7 +195,7 @@ export const postPurchaseQuotation = async (data: any): Promise<any> => {
 };
 
 export const patchPurchaseQuotation = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseQuotations/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseQuotations/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -204,7 +205,7 @@ export const postPurchaseGRPO = async (data: any): Promise<any> => {
 };
 
 export const patchGRPO = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseDeliveryNotes/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseDeliveryNotes/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -214,12 +215,12 @@ export const postPurchaseInvoice = async (data: any): Promise<any> => {
 };
 
 export const patchPurchaseInvoice = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseInvoices/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseInvoices/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
 export const getPurchaseQuotation = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseInvoices/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseInvoices/${docEntry}`, withDocumentReferences(payload));
   return res.data || [];
 };
 
@@ -324,7 +325,7 @@ export const postApCreditMemo = async (data: any): Promise<any> => {
 };
 
 export const patchApCreditMemo = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseCreditNotes/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseCreditNotes/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -334,7 +335,7 @@ export const postGoodsReturn = async (data: any): Promise<any> => {
 };
 
 export const patchGoodsReturn = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseReturns/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseReturns/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -344,7 +345,7 @@ export const postGoodsReturnRequest = async (data: any): Promise<any> => {
 };
 
 export const patchGoodsReturnRequest = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/GoodsReturnRequest/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/GoodsReturnRequest/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -354,7 +355,7 @@ export const postAPDownPaymentInvoice = async (data: any): Promise<any> => {
 };
 
 export const patchAPDownPaymentInvoice = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseDownPayments/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseDownPayments/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -364,7 +365,7 @@ export const postAPDownPaymentRequest = async (data: any): Promise<any> => {
 };
 
 export const patchAPDownPaymentRequest = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/PurchaseDownPayments/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/PurchaseDownPayments/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 
@@ -374,7 +375,7 @@ export const postReservePurchaseInvoice = async (data: any): Promise<any> => {
 };
 
 export const patchReservePurchaseInvoice = async (docEntry: number, payload: any): Promise<any | null> => {
-  const res = await apiClient.patch(`api/Purchase/ReservePurchaseInvoices/${docEntry}`, payload);
+  const res = await apiClient.patch(`api/Purchase/ReservePurchaseInvoices/${docEntry}`, withDocumentReferences(payload));
   return res.data;
 };
 

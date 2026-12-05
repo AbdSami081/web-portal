@@ -1,6 +1,7 @@
 import apiClient from "@/lib/apiClient";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
+import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 
 const GOOD_RECEIPT_ENDPOINT = "api/Inventory/GoodReciept";
 
@@ -35,7 +36,7 @@ export interface GoodIssuePayload {
 }
 
 export const postInventoryTransferRequest = async (payload: InventoryTransferPayload) => {
-    const response = await apiClient.post("api/Inventory/InventoryTransferRequest", payload);
+    const response = await apiClient.post("api/Inventory/InventoryTransferRequest", withDocumentReferences(payload));
     return response.data;
 };
 
@@ -55,7 +56,7 @@ export const postGoodReceipt = async (payload: any) => {
 }
 
 export const patchGoodReceipt = async (docEntry: number, payload: any) => {
-    const response = await apiClient.patch(`${GOOD_RECEIPT_ENDPOINT}/${docEntry}`, payload);
+    const response = await apiClient.patch(`${GOOD_RECEIPT_ENDPOINT}/${docEntry}`, withDocumentReferences(payload));
     return response.data;
 };
 
@@ -142,17 +143,17 @@ export const getInventoryTransferRequestList = async (
 };
 
 export const patchInventoryTransferRequest = async (docEntry: number, payload: any) => {
-    const response = await apiClient.patch(`api/Inventory/InventoryTransferRequest/${docEntry}`, payload);
+    const response = await apiClient.patch(`api/Inventory/InventoryTransferRequest/${docEntry}`, withDocumentReferences(payload));
     return response.data;
 };
 
 export const patchInventoryTransfer = async (docEntry: number, payload: any) => {
-    const response = await apiClient.patch(`api/Inventory/InventoryTransfer/${docEntry}`, payload);
+    const response = await apiClient.patch(`api/Inventory/InventoryTransfer/${docEntry}`, withDocumentReferences(payload));
     return response.data;
 };
 
 export const patchGoodIssue = async (docEntry: number, payload: any) => {
-    const response = await apiClient.patch(`api/Inventory/GoodIssue/${docEntry}`, payload);
+    const response = await apiClient.patch(`api/Inventory/GoodIssue/${docEntry}`, withDocumentReferences(payload));
     return response.data;
 };
 
