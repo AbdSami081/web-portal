@@ -114,11 +114,32 @@ export default function ReturnRequestPage() {
     }
   };
 
+  const handleSaveDraft = async (data: QuotationFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, additionalExpenses, salesPersonCode, documentMode } = useSalesDocument.getState();
+
+    const payload = buildSalesDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.ReturnRequest,
+      discountPercent,
+      freight,
+      additionalExpenses,
+      salesPersonCode,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postReturnRequest(payload, true);
+  };
+
   return (
     <SalesDocumentLayout
       schema={quotationSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.ReturnRequest}
     >
       <DocumentHeader />

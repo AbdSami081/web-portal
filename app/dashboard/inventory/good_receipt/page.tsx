@@ -137,8 +137,14 @@ export default function GoodReceiptPage() {
     }
   };
 
+  const handleSaveDraft = async (data: FormData) => {
+    const { lines } = useInventoryDocument.getState();
+    const payload = buildGoodReceiptPayload({ data, lines });
+    return await postGoodReceipt(payload, true);
+  };
+
   return (
-    <InvDocumentLayout schema={schema} defaultValues={defaultValues} onSubmit={handleSubmit} docType={DocumentType.GoodsReceipt}>
+    <InvDocumentLayout schema={schema} defaultValues={defaultValues} onSubmit={handleSubmit} onSaveDraft={handleSaveDraft} docType={DocumentType.GoodsReceipt}>
       <InvDocumentHeader />
       <InvDocumentItems />
       <InvDocumentFooter />

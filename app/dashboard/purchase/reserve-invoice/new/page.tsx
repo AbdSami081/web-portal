@@ -138,11 +138,32 @@ export default function NewReserveInvoicePage() {
     }
   };
 
+  const handleSaveDraft = async (data: APInvoiceFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.APReserveInvoice,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postReservePurchaseInvoice(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={apInvoiceSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.APReserveInvoice}
     >
       <div className="flex flex-col gap-6">

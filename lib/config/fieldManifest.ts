@@ -3,10 +3,14 @@ import { DocumentType } from "@/types/master/DocumentType";
 import {
   PURCHASE_HEADER_FIELDS,
   PURCHASE_FOOTER_FIELDS,
+  PURCHASE_INVOICE_FOOTER_FIELDS,
+  PURCHASE_DOWNPAYMENT_INVOICE_FOOTER_FIELDS,
   PURCHASE_LINE_FIELDS,
   PURCHASE_SERVICE_LINE_FIELDS,
   SALES_HEADER_FIELDS,
   SALES_FOOTER_FIELDS,
+  SALES_INVOICE_FOOTER_FIELDS,
+  SALES_DOWNPAYMENT_INVOICE_FOOTER_FIELDS,
   SALES_LINE_FIELDS,
   SALES_SERVICE_LINE_FIELDS,
   INVENTORY_GOOD_ISSUE_HEADER_FIELDS,
@@ -38,9 +42,35 @@ const PURCHASE_CATALOG: DocFieldCatalog = {
   line: dedupe(resolveFields([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS])),
 };
 
+// A/P Invoice and A/P Down Payment Invoice get their own catalog for the same
+// reason as the Sales side - see SALES_INVOICE_CATALOG above.
+const PURCHASE_INVOICE_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields([...PURCHASE_HEADER_FIELDS, ...PURCHASE_INVOICE_FOOTER_FIELDS])),
+  line: PURCHASE_CATALOG.line,
+};
+
+const PURCHASE_DOWNPAYMENT_INVOICE_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields([...PURCHASE_HEADER_FIELDS, ...PURCHASE_DOWNPAYMENT_INVOICE_FOOTER_FIELDS])),
+  line: PURCHASE_CATALOG.line,
+};
+
 const SALES_CATALOG: DocFieldCatalog = {
   header: dedupe(resolveFields([...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS])),
   line: dedupe(resolveFields([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS])),
+};
+
+// A/R Invoice and A/R Down Payment Invoice carry fields (Total Down Payment,
+// Applied Amount, Balance Due, WTax Amount) that no other Sales document has -
+// these two get their own catalog so those fields never leak into Quotation,
+// Order, Delivery, Down Payment Request, Credit Memo, etc.
+const SALES_INVOICE_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields([...SALES_HEADER_FIELDS, ...SALES_INVOICE_FOOTER_FIELDS])),
+  line: SALES_CATALOG.line,
+};
+
+const SALES_DOWNPAYMENT_INVOICE_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields([...SALES_HEADER_FIELDS, ...SALES_DOWNPAYMENT_INVOICE_FOOTER_FIELDS])),
+  line: SALES_CATALOG.line,
 };
 
 const PRODUCTION_CATALOG: DocFieldCatalog = {
@@ -76,8 +106,16 @@ export function getFieldCatalog(
   const code = Number(objectCode);
   if (Number.isNaN(code)) return null;
 
-  if (url.startsWith("/dashboard/purchase")) return PURCHASE_CATALOG;
-  if (url.startsWith("/dashboard/sales")) return SALES_CATALOG;
+  if (url.startsWith("/dashboard/purchase")) {
+    if (url === "/dashboard/purchase/invoice/new") return PURCHASE_INVOICE_CATALOG;
+    if (url === "/dashboard/purchase/apdownpaymentinvoice") return PURCHASE_DOWNPAYMENT_INVOICE_CATALOG;
+    return PURCHASE_CATALOG;
+  }
+  if (url.startsWith("/dashboard/sales")) {
+    if (url === "/dashboard/sales/invoice") return SALES_INVOICE_CATALOG;
+    if (url === "/dashboard/sales/dp_invoice") return SALES_DOWNPAYMENT_INVOICE_CATALOG;
+    return SALES_CATALOG;
+  }
   if (url.startsWith("/dashboard/production")) return PRODUCTION_CATALOG;
   if (url.startsWith("/dashboard/inventory")) {
     if (code === DocumentType.GoodIssue) return INVENTORY_GOOD_ISSUE_CATALOG;

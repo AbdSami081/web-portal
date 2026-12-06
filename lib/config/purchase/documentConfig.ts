@@ -4,6 +4,7 @@ import { PurchaseDocumentLine } from "@/types/purchase/purchaseDocuments.type";
 export interface DocumentConfig {
   type: DocumentType;
   title: string;
+  enableDraft?: boolean;
   isDownPayment?: boolean;
 
   headerFields: {
@@ -24,6 +25,7 @@ export interface DocumentConfig {
 export const requestConfig: DocumentConfig = {
   type: DocumentType.PurchaseRequests,
   title: "Purchase Request",
+  enableDraft: true,
   headerFields: {
     showValidUntil: true
   },
@@ -48,6 +50,7 @@ export const requestConfig: DocumentConfig = {
 export const quotationConfig: DocumentConfig = {
   type: DocumentType.PurchaseQuotation,
   title: "Purchase Quotation",
+  enableDraft: true,
   headerFields: {
     showValidUntil: true
   },
@@ -72,6 +75,7 @@ export const quotationConfig: DocumentConfig = {
 export const orderConfig: DocumentConfig = {
   type: DocumentType.PurchaseOrder,
   title: "Purchase Order",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -96,6 +100,7 @@ export const orderConfig: DocumentConfig = {
 export const GRPOConfig: DocumentConfig = {
   type: DocumentType.GoodsReceiptPO,
   title: "Goods Receipt PO",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -120,6 +125,7 @@ export const GRPOConfig: DocumentConfig = {
 export const returnConfig: DocumentConfig = {
   type: DocumentType.SalesReturn,
   title: "Return",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -144,6 +150,7 @@ export const returnConfig: DocumentConfig = {
 export const invoiceConfig: DocumentConfig = {
   type: DocumentType.APInvoice,
   title: "A/P Invoice",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -171,6 +178,7 @@ export const invoiceConfig: DocumentConfig = {
 export const APReserveInvoiceConfig: DocumentConfig = {
   type: DocumentType.APReserveInvoice,
   title: "A/P Reserve Invoice",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -195,6 +203,7 @@ export const APReserveInvoiceConfig: DocumentConfig = {
 export const APCreditMemoConfig: DocumentConfig = {
   type: DocumentType.APCreditMemo,
   title: "A/P Credit Memo",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false,
   },
@@ -220,6 +229,7 @@ export const APCreditMemoConfig: DocumentConfig = {
 export const GoodsReturnConfig: DocumentConfig = {
   type: DocumentType.GoodsReturn,
   title: "Goods Return",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false,
   },
@@ -245,6 +255,7 @@ export const GoodsReturnConfig: DocumentConfig = {
 export const APDownPaymentInvoiceConfig: DocumentConfig = {
   type: DocumentType.APDownPaymentInvoice,
   title: "A/P Down Payment Invoice",
+  enableDraft: true,
   isDownPayment: true,
   headerFields: {
     showValidUntil: false,
@@ -271,6 +282,7 @@ export const APDownPaymentInvoiceConfig: DocumentConfig = {
 export const APDownPaymentRequestConfig: DocumentConfig = {
   type: DocumentType.APDownPaymentRequest,
   title: "A/P Down Payment Request",
+  enableDraft: true,
   isDownPayment: true,
   headerFields: {
     showValidUntil: false,
@@ -297,6 +309,7 @@ export const APDownPaymentRequestConfig: DocumentConfig = {
 export const GoodsReturnRequestConfig: DocumentConfig = {
   type: DocumentType.GoodsReturnRequest,
   title: "Goods Return Request",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false,
   },

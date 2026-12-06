@@ -263,7 +263,7 @@ function ValueSection({ label, raw, eventType }: { label: string; raw: string | 
   if (!raw) return null;
 
   let body: React.ReactNode;
-  if (eventType.startsWith("DOCUMENT_CREATE")) {
+  if (eventType.startsWith("DOCUMENT_CREATE") || eventType.startsWith("DOCUMENT_DRAFT")) {
     body = <DocumentSummary raw={raw} />;
   } else if (eventType === "CRITICAL_INCIDENT_SNAPSHOT") {
     body = <SnapshotSummary raw={raw} />;

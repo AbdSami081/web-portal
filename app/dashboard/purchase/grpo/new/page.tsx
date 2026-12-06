@@ -137,11 +137,32 @@ export default function NewGoodsReceiptPOPage() {
     }
   };
 
+  const handleSaveDraft = async (data: GoodsReceiptPOFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.GoodsReceiptPO,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postPurchaseGRPO(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={goodsReceiptPOSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.GoodsReceiptPO}
     >
       <div className="flex flex-col gap-6">

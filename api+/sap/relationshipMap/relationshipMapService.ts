@@ -29,6 +29,7 @@ export interface RelationshipEdgeDto {
   FromObjType: number;
   ToDocEntry: number;
   ToObjType: number;
+  IsReference?: boolean;
 }
 
 export interface RelationshipMapResponseDto {
@@ -40,11 +41,13 @@ export interface RelationshipMapResponseDto {
 export const getRelationshipMap = async (
   docType: number,
   docEntry: number,
-  menuId?: string
+  menuId?: string,
+  includeReferences?: boolean
 ): Promise<RelationshipMapResponseDto> => {
   const menuIdParam = menuId ? `&menuId=${encodeURIComponent(menuId)}` : "";
+  const includeReferencesParam = includeReferences ? `&includeReferences=true` : "";
   const res = await apiClient.get<RelationshipMapResponseDto>(
-    `api/RelationshipMap?docType=${docType}&docEntry=${docEntry}${menuIdParam}`
+    `api/RelationshipMap?docType=${docType}&docEntry=${docEntry}${menuIdParam}${includeReferencesParam}`
   );
   return res.data;
 };

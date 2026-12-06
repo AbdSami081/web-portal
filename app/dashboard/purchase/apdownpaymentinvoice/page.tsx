@@ -188,12 +188,66 @@ export default function APDownPaymentInvoicePage() {
     }
   };
 
+  const handleSaveDraft = async (data: APDownPaymentInoviceFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, documentMode } = usePurchaseDocument.getState();
+    const wtaxRows = useWithholdingTaxStore.getState().rows;
+    const { discountPercent: _dp, Series: seriesValue, ...headerData } = data as Record<string, any>;
+
+    const payload = {
+      ...headerData,
+      DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+      DownPaymentType: "dptInvoice",
+      DownPaymentPercentage: Number(discountPercent) || 0,
+      DocumentLines: lines.map((line) => {
+        const lineData: any =
+          documentMode === "service"
+            ? {
+                AccountCode: line.AccountCode || "",
+                AccountName: line.AccountName || "",
+                ItemDescription: line.Description || "",
+                UnitPrice: Number(line.LineTotal) || 0,
+                LineTotal: Number(line.LineTotal) || 0,
+                DiscountPercent: Number(line.DiscountPercent) || 0,
+                VatGroup: line.TaxCode || "",
+              }
+            : { ...line };
+        lineData.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
+        applyDistributionFields(line, lineData);
+
+        if (
+          DocEntry &&
+          Number(DocEntry) > 0 &&
+          lastLoadedDocType &&
+          lastLoadedDocType !== DocumentType.APDownPaymentInvoice
+        ) {
+          lineData.BaseType = lastLoadedDocType;
+          lineData.BaseEntry = DocEntry;
+          lineData.BaseLine = line.LineNum;
+        } else if (!(DocEntry && Number(DocEntry) > 0)) {
+          lineData.BaseType = -1;
+          lineData.BaseEntry = null;
+          lineData.BaseLine = null;
+        }
+        return lineData;
+      }),
+      WithholdingTaxDataCollection: wtaxRows.map((r) => ({
+        WTCode: r.WTCode,
+        TaxableAmount: r.TaxableAmount,
+        WTAmount: r.WTAmount,
+      })),
+      ...(Number(seriesValue) > 0 && { Series: Number(seriesValue) }),
+    };
+
+    return await postAPDownPaymentInvoice(payload, true);
+  };
+
   return (
     <>
       <PurchaseDocumentLayout
         schema={APDownPaymentInvoiceSchema}
         defaultValues={defaultValues}
         onSubmit={handleSubmit}
+        onSaveDraft={handleSaveDraft}
         docType={DocumentType.APDownPaymentInvoice}
       >
         <div className="flex flex-col gap-6">

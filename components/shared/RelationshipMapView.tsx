@@ -49,6 +49,7 @@ export function RelationshipMapView({
   const [data, setData] = useState<RelationshipMapResponseDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [zoom, setZoom] = useState<number>(1);
+  const [showReferencedDocuments, setShowReferencedDocuments] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -61,7 +62,7 @@ export function RelationshipMapView({
   useEffect(() => {
     if (docType > 0 && docEntry > 0) {
       setIsLoading(true);
-      getRelationshipMap(docType, docEntry, menuId)
+      getRelationshipMap(docType, docEntry, menuId, showReferencedDocuments)
         .then((res) => {
           setData(res);
           setZoom(1);
@@ -76,7 +77,7 @@ export function RelationshipMapView({
     } else {
       setData(null);
     }
-  }, [docType, docEntry, menuId]);
+  }, [docType, docEntry, menuId, showReferencedDocuments]);
 
   // Layout calculations
   const CARD_WIDTH = 185;
@@ -295,6 +296,15 @@ export function RelationshipMapView({
 
         {/* Zoom and Reset Controls */}
         <div className="flex items-center gap-2">
+          <label className="flex items-center gap-1.5 text-xs font-medium text-white/90 cursor-pointer select-none bg-white/10 rounded px-2 py-1">
+            <input
+              type="checkbox"
+              checked={showReferencedDocuments}
+              onChange={(e) => setShowReferencedDocuments(e.target.checked)}
+              className="h-3.5 w-3.5 cursor-pointer accent-emerald-400"
+            />
+            Referenced Document
+          </label>
           <div className="flex items-center gap-1 bg-white/10 rounded px-1.5 py-0.5">
             <Button
               type="button"
@@ -418,6 +428,19 @@ export function RelationshipMapView({
                 >
                   <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#E5A823" />
                 </marker>
+
+                {/* Green Referenced Document Arrow Marker */}
+                <marker
+                  id="sap-arrow-green-view"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="8"
+                  markerHeight="8"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2F9E62" />
+                </marker>
               </defs>
 
               {(data.Edges || []).map((edge, idx) => {
@@ -432,10 +455,16 @@ export function RelationshipMapView({
 
                 const isPaymentLink =
                   edge.ToObjType === 24 || edge.ToObjType === 46;
-                const strokeColor = isPaymentLink ? "#E5A823" : "#85A4BD";
-                const markerId = isPaymentLink
-                  ? "url(#sap-arrow-gold-view)"
-                  : "url(#sap-arrow-blue-view)";
+                const strokeColor = edge.IsReference
+                  ? "#2F9E62"
+                  : isPaymentLink
+                    ? "#E5A823"
+                    : "#85A4BD";
+                const markerId = edge.IsReference
+                  ? "url(#sap-arrow-green-view)"
+                  : isPaymentLink
+                    ? "url(#sap-arrow-gold-view)"
+                    : "url(#sap-arrow-blue-view)";
 
                 const dx = endX - startX;
 
@@ -454,6 +483,7 @@ export function RelationshipMapView({
                     fill="none"
                     stroke={strokeColor}
                     strokeWidth="2.5"
+                    strokeDasharray={edge.IsReference ? "5 3" : undefined}
                     markerEnd={markerId}
                   />
                 );

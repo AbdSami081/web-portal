@@ -140,11 +140,58 @@ export default function GoodsReturnRequestPage() {
     }
   };
 
+  const handleSaveDraft = async (data: GoodsReturnRequestFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, documentMode } = usePurchaseDocument.getState();
+    const { Series: seriesValue, ...dataWithoutSeries } = data as Record<string, any>;
+
+    const payload = {
+      ...dataWithoutSeries,
+      DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+      DocumentLines: lines.map((line) => {
+        const lineData: any =
+          documentMode === "service"
+            ? {
+                AccountCode: line.AccountCode || "",
+                AccountName: line.AccountName || "",
+                ItemDescription: line.Description || "",
+                UnitPrice: Number(line.LineTotal) || 0,
+                LineTotal: Number(line.LineTotal) || 0,
+                DiscountPercent: Number(line.DiscountPercent) || 0,
+                VatGroup: line.TaxCode || "",
+              }
+            : { ...line };
+        lineData.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
+        applyDistributionFields(line, lineData);
+
+        if (
+          DocEntry &&
+          Number(DocEntry) > 0 &&
+          lastLoadedDocType &&
+          lastLoadedDocType !== DocumentType.Delivery &&
+          lastLoadedDocType !== DocumentType.GoodsReturnRequest
+        ) {
+          lineData.BaseType = lastLoadedDocType;
+          lineData.BaseEntry = DocEntry;
+          lineData.BaseLine = line.LineNum;
+        } else if (!(DocEntry && Number(DocEntry) > 0)) {
+          lineData.BaseType = -1;
+          lineData.BaseEntry = null;
+          lineData.BaseLine = null;
+        }
+        return lineData;
+      }),
+      ...(Number(seriesValue) > 0 && { Series: Number(seriesValue) }),
+    };
+
+    return await postGoodsReturnRequest(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={GoodsReturnRequestSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.GoodsReturnRequest}
     >
       <div className="flex flex-col gap-6">

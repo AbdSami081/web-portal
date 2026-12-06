@@ -1,10 +1,11 @@
 import { BaseSalesDocument } from "@/types/sales/salesDocuments.type";
+import { OpenDownPaymentDocument } from "@/types/downPaymentDraw.type";
 import apiClient from "@/lib/apiClient";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
 import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 
-export const getQuotationDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/Quotations?docNum=${docNum}`);
+export const getQuotationDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/Quotations?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -18,8 +19,8 @@ export const getQuotationDocument = async (docNum: number): Promise<BaseSalesDoc
   return doc;
 };
 
-export const getSalesOrderDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/Orders?docNum=${docNum}`);
+export const getSalesOrderDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/Orders?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -33,8 +34,8 @@ export const getSalesOrderDocument = async (docNum: number): Promise<BaseSalesDo
   return doc;
 };
 
-export const getSalesDeliveryDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/DeliveryNote?docNum=${docNum}`);
+export const getSalesDeliveryDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/DeliveryNote?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -48,8 +49,8 @@ export const getSalesDeliveryDocument = async (docNum: number): Promise<BaseSale
   return doc;
 };
 
-export const getARInvoiceDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/Invoices?docNum=${docNum}`);
+export const getARInvoiceDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/Invoices?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;
 // console.log(res.data, "res.data")
 // console.log(res.data.DocumentLines, "res.data.DocumentLines")
@@ -65,8 +66,8 @@ export const getARInvoiceDocument = async (docNum: number): Promise<BaseSalesDoc
   return doc;
 };
 
-export const getSalesReturnDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/Returns?docNum=${docNum}`);
+export const getSalesReturnDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/Returns?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -80,8 +81,8 @@ export const getSalesReturnDocument = async (docNum: number): Promise<BaseSalesD
   return doc;
 };
 
-export const postQuotation = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/Quotations`, withDefaultBPLId(payload));
+export const postQuotation = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/Quotations?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -95,8 +96,8 @@ export const postQuotation = async (payload: any): Promise<any | null> => {
   return doc;
 };
 
-export const postSalesReturn = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/Returns`, withDefaultBPLId(payload));
+export const postSalesReturn = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/Returns?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -110,8 +111,8 @@ export const postSalesReturn = async (payload: any): Promise<any | null> => {
   return doc;
 };
 
-export const postSalesOrder = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/Orders`, withDefaultBPLId(payload));
+export const postSalesOrder = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/Orders?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -125,8 +126,8 @@ export const postSalesOrder = async (payload: any): Promise<any | null> => {
   return doc;
 };
 
-export const postDelivery = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/DeliveryNote`, withDefaultBPLId(payload));
+export const postDelivery = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/DeliveryNote?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -140,8 +141,8 @@ export const postDelivery = async (payload: any): Promise<any | null> => {
   return doc;
 };
 
-export const postARInvoice = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/Invoices`, withDefaultBPLId(payload));
+export const postARInvoice = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/Invoices?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -230,8 +231,8 @@ export const closeSalesReturn = async (docEntry: number): Promise<any | null> =>
   return res.data;
 };
 
-export const getSalesReturnRequestDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/ReturnRequest/${docNum}`);
+export const getSalesReturnRequestDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/ReturnRequest/${docNum}?byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -245,8 +246,8 @@ export const getSalesReturnRequestDocument = async (docNum: number): Promise<Bas
   return doc;
 };
 
-export const postReturnRequest = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/ReturnRequest`, withDefaultBPLId(payload));
+export const postReturnRequest = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/ReturnRequest?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -270,8 +271,8 @@ export const closeReturnRequest = async (docEntry: number): Promise<any | null> 
   return res.data;
 };
 
-export const getSalesCreditMemoDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/CreditNotes/${docNum}`);
+export const getSalesCreditMemoDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/CreditNotes/${docNum}?byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -285,8 +286,8 @@ export const getSalesCreditMemoDocument = async (docNum: number): Promise<BaseSa
   return doc;
 };
 
-export const postCreditMemo = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/CreditNotes`, withDefaultBPLId(payload));
+export const postCreditMemo = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/CreditNotes?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -310,8 +311,8 @@ export const closeCreditMemo = async (docEntry: number): Promise<any | null> => 
   return res.data;
 };
 
-export const getARDownPaymentRequestDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  const res = await apiClient.get(`api/Sales/DownPayments/${docNum}`);
+export const getARDownPaymentRequestDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  const res = await apiClient.get(`api/Sales/DownPayments/${docNum}?byEntry=${byEntry}`);
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -325,12 +326,12 @@ export const getARDownPaymentRequestDocument = async (docNum: number): Promise<B
   return doc;
 };
 
-export const getARDownPaymentInvoiceDocument = async (docNum: number): Promise<BaseSalesDocument | null> => {
-  return getARDownPaymentRequestDocument(docNum);
+export const getARDownPaymentInvoiceDocument = async (docNum: number, byEntry = true): Promise<BaseSalesDocument | null> => {
+  return getARDownPaymentRequestDocument(docNum, byEntry);
 };
 
-export const postARDownPayment = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Sales/DownPayments`, withDefaultBPLId(payload));
+export const postARDownPayment = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/DownPayments?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BaseSalesDocument = {
@@ -375,6 +376,12 @@ export const getDraftDocument = async (draftID: number): Promise<BaseSalesDocume
   };
 
   return doc;
+};
+
+export const getOpenDownPaymentsToDraw = async (cardCode: string): Promise<OpenDownPaymentDocument[]> => {
+  const res = await apiClient.get(`api/Sales/OpenDownPaymentsToDraw`, { params: { cardCode } });
+  const data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  return Array.isArray(data) ? data : [];
 };
 
 export { getDocumentsList } from "@/api+/sap/common/documentService";

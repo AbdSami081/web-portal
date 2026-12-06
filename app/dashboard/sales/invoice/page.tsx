@@ -44,7 +44,7 @@ export default function InvoicePage() {
     DocumentLines: [],
   };
   const handleSubmit = async (data: QuotationFormData) => {
-    const { lines, DocEntry, lastLoadedDocType, attachments, discountPercent, freight, additionalExpenses, salesPersonCode } = useSalesDocument.getState();
+    const { lines, DocEntry, lastLoadedDocType, attachments, discountPercent, freight, additionalExpenses, salesPersonCode, downPaymentsToDraw } = useSalesDocument.getState();
 
     const wtaxRows = useWithholdingTaxStore.getState().rows;
     if (wtaxRows.length > 0) {
@@ -103,6 +103,7 @@ export default function InvoicePage() {
       salesPersonCode,
       documentMode,
       series: data.Series,
+      downPaymentsToDraw,
     });
     //  console.log(payload,"response")
 
@@ -140,13 +141,34 @@ export default function InvoicePage() {
   };
   
 
+  const handleSaveDraft = async (data: QuotationFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, additionalExpenses, salesPersonCode, downPaymentsToDraw } = useSalesDocument.getState();
+
+    const payload = buildSalesDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.ARInvoice,
+      discountPercent,
+      freight,
+      additionalExpenses,
+      salesPersonCode,
+      documentMode,
+      series: data.Series,
+      downPaymentsToDraw,
+    });
+
+    return await postARInvoice(payload, true);
+  };
+
   return (
     <SalesDocumentLayout
       schema={quotationSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.ARInvoice}
-      // documentMode={document}
     >
       <DocumentHeader />
       <DocumentItems />

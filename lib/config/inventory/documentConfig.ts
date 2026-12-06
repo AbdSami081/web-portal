@@ -3,6 +3,7 @@ import { DocumentType } from "@/types/master/DocumentType";
 export interface DocumentConfig {
   type: DocumentType;
   title: string;
+  enableDraft?: boolean;
 }
 
 export const InvTransferConfig: DocumentConfig = {
@@ -18,10 +19,12 @@ export const InvTransferReqConfig: DocumentConfig = {
 export const GoodIssueConfig: DocumentConfig = {
   type: DocumentType.GoodIssue,
   title: "Good Issue",
+  enableDraft: true,
 };
 export const GoodReceiptConfig: DocumentConfig = {
   type: DocumentType.GoodsReceipt,
   title: "Good Receipt",
+  enableDraft: true,
 };
 
 export const getDocumentConfig = (type: DocumentType): DocumentConfig => {

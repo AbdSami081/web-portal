@@ -146,11 +146,32 @@ export default function APCreditMemoPage() {
     }
   };
 
+  const handleSaveDraft = async (data: APCreditMemoFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.APCreditMemo,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postApCreditMemo(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={apCreditMemoSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.APCreditMemo}
     >
       <div className="flex flex-col gap-6">

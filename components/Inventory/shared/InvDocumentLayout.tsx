@@ -9,7 +9,9 @@ import { useInventoryDocument } from "@/stores/inventory/useInventoryDocument";
 import { useShallow } from "zustand/react/shallow";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
+import { resolveDocNavParams, clearDocNavParams, stageDocNavParams } from "@/lib/docNavParams";
+import { DraftSplitButton } from "@/components/shared/DraftSplitButton";
+import { DraftSubmitChoice } from "@/lib/draft/draftPreference";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
 import { getInventoryTransferRequest, getInventoryTransferRequestList } from "@/api+/sap/inventory/inventoryService";
@@ -110,10 +112,11 @@ interface InvDocumentLayoutProps<T extends FieldValues> {
   schema: z.ZodType<T>;
   defaultValues: T;
   onSubmit: (data: T) => Promise<void>;
+  onSaveDraft?: (data: T) => Promise<{ DraftEntry?: number; DocEntry?: number; DocNum?: number } | void>;
   children?: React.ReactNode;
   actions?: React.ReactNode;
   docType: DocumentType;
-  skipAutoReset?: boolean; 
+  skipAutoReset?: boolean;
 }
 
 export function InvDocumentLayout<T extends FieldValues>(props: InvDocumentLayoutProps<T>) {
@@ -141,6 +144,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
+  onSaveDraft,
   children,
   actions,
   docType,
@@ -193,6 +197,29 @@ function InvDocumentLayoutInner<T extends FieldValues>({
     reset(defaultValues as any);
     resetStore();
     clearDocNavParams(router, pathname);
+  };
+
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+
+  const handleSaveDraft = async (choice: DraftSubmitChoice) => {
+    if (!onSaveDraft) return;
+    setIsSavingDraft(true);
+    try {
+      const data = methods.getValues();
+      const result = await onSaveDraft(data);
+      toast.success("Document saved as draft.");
+      const draftEntry = (result as any)?.DraftEntry;
+      if (choice === "view" && draftEntry) {
+        stageDocNavParams(pathname, { draft: "1", draftEntry: String(draftEntry) });
+        window.location.href = pathname;
+        return;
+      }
+      resetFormAndNav();
+    } catch (err) {
+      toast.error(getSapErrorMessage(err) || "Failed to save draft.");
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
   const store = useInventoryDocument(
     useShallow(state => ({
@@ -769,7 +796,40 @@ function InvDocumentLayoutInner<T extends FieldValues>({
           </div>
 
           {!relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end gap-4 bg-white shadow-md">
+            <div className="border-t px-6 py-4 flex items-center justify-end gap-4 bg-white shadow-md">
+
+            {config.enableDraft && onSaveDraft && !isEditMode && (
+              <div className="mr-auto">
+                <DraftSplitButton
+                  docTypeKey={String(docType)}
+                  disabled={isSaving || isSubmitting || isSavingDraft}
+                  isSaving={isSavingDraft}
+                  onSaveDraft={handleSaveDraft}
+                />
+              </div>
+            )}
+
+            {canCopyTo && (
+              <Select
+                value={selectedCopyTo}
+                disabled={!DocEntry || DocEntry === 0 || isLoadingCopyFrom}
+                onValueChange={handleCopyTo}
+              >
+                <SelectTrigger className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0">
+                  <div className="flex items-center gap-2">
+                    {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                    <SelectValue placeholder="Copy To" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value={DocumentType.InvTransfer.toString()}>
+                      Inventory Transfer
+                    </SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            )}
 
             {canCopyFrom && (!DocEntry || DocEntry === 0) && (
               <Select
@@ -792,29 +852,6 @@ function InvDocumentLayoutInner<T extends FieldValues>({
                   <SelectGroup>
                     <SelectItem value={DocumentType.InvTransferReq.toString()}>
                       Inventory Transfer Req
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-
-            {/* Copy To — only on Inventory Transfer Request */}
-            {canCopyTo && (
-              <Select
-                value={selectedCopyTo}
-                disabled={!DocEntry || DocEntry === 0 || isLoadingCopyFrom}
-                onValueChange={handleCopyTo}
-              >
-                <SelectTrigger className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0">
-                  <div className="flex items-center gap-2">
-                    {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                    <SelectValue placeholder="Copy To" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value={DocumentType.InvTransfer.toString()}>
-                      Inventory Transfer
                     </SelectItem>
                   </SelectGroup>
                 </SelectContent>

@@ -71,7 +71,7 @@ export default function NewAPInvoicePage() {
 
     const processedAttachments = [...existingAttachments, ...uploadedAttachments];
 
-    const { discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+    const { discountPercent, freight, rounding, additionalExpenses, documentMode, downPaymentsToDraw } = usePurchaseDocument.getState();
 
     if (DocEntry && Number(DocEntry) > 0 && lastLoadedDocType === DocumentType.APInvoice) {
       const payload = buildPurchaseDocumentPatchPayload({
@@ -117,6 +117,7 @@ export default function NewAPInvoicePage() {
       additionalExpenses,
       documentMode,
       series: data.Series,
+      downPaymentsToDraw,
     });
 
     if (processedAttachments.length > 0) {
@@ -149,11 +150,33 @@ export default function NewAPInvoicePage() {
     }
   };
 
+  const handleSaveDraft = async (data: APInvoiceFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode, downPaymentsToDraw } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.APInvoice,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+      downPaymentsToDraw,
+    });
+
+    return await postPurchaseInvoice(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={apInvoiceSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.APInvoice}
     >
       <div className="flex flex-col gap-6">

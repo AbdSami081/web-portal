@@ -128,11 +128,33 @@ export default function ARDownPaymentInvoicePage() {
     }
   };
 
+  const handleSaveDraft = async (data: QuotationFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, additionalExpenses, salesPersonCode, documentMode } = useSalesDocument.getState();
+
+    const payload = buildSalesDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.DownPaymentInvoice,
+      discountPercent,
+      freight,
+      additionalExpenses,
+      salesPersonCode,
+      documentMode,
+      downPaymentType: "dptInvoice",
+      series: data.Series,
+    });
+
+    return await postARDownPayment(payload, true);
+  };
+
   return (
     <SalesDocumentLayout
       schema={quotationSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.DownPaymentInvoice}
     >
       <DocumentHeader />

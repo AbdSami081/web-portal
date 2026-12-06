@@ -15,6 +15,7 @@ import { resolveSerialBatchFlags } from "@/lib/sap/helpers/serialBatchHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { DownPaymentDrawRow } from "@/types/downPaymentDraw.type";
 
 interface SalesDocumentStore {
   docType: DocumentType;
@@ -36,6 +37,10 @@ interface SalesDocumentStore {
   discSum: number;
   DocTotal: number;
   TotalFreight: number;
+  totalDownPayment: number;
+  totalDownPaymentTax: number;
+  downPaymentsToDraw: DownPaymentDrawRow[];
+  paidToDate: number;
   DocumentStatus: string;
   salesPersonCode: number | null;
   additionalExpenses: {
@@ -79,6 +84,8 @@ interface SalesDocumentStore {
   setSalesPersonCode: (code: number | null) => void;
 
   setDocTotal: (dt: number) => void;
+  setDownPaymentsToDraw: (rows: DownPaymentDrawRow[]) => void;
+  setPaidToDate: (amount: number) => void;
 
   addLine: (line: SalesDocumentLine) => void;
   addLines: (lines: SalesDocumentLine[]) => void;
@@ -152,6 +159,10 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     discSum: 0,
     DocTotal: 0,
     TotalFreight: 0,
+    totalDownPayment: 0,
+    totalDownPaymentTax: 0,
+    downPaymentsToDraw: [],
+    paidToDate: 0,
     DocumentStatus: "bost_Open",
     salesPersonCode: null,
     DocEntry: 0,
@@ -207,6 +218,13 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     setCurrency: (c) => set({ currency: c }),
     setSalesPersonCode: (code) => set({ salesPersonCode: code }),
     setDocTotal: (dt) => set({ DocTotal: parseSafe(dt) }),
+    setDownPaymentsToDraw: (rows) => {
+      const totalDownPayment = rows.reduce((sum, r) => sum + parseSafe(r.NetAmountToDraw), 0);
+      const totalDownPaymentTax = rows.reduce((sum, r) => sum + parseSafe(r.TaxAmountToDraw), 0);
+      set({ downPaymentsToDraw: rows, totalDownPayment, totalDownPaymentTax });
+      get().calculateTotals();
+    },
+    setPaidToDate: (amount) => set({ paidToDate: parseSafe(amount) }),
     setTaxTotal: (tt) => set({ TaxTotal: parseSafe(tt) }),
 
     addLine: (line) => {
@@ -365,6 +383,9 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         additionalExpenses,
         discountPercent,
         isDownPayment,
+        totalDownPayment,
+        totalDownPaymentTax,
+        downPaymentsToDraw,
       } = get();
       const { freightsWithCharges } = useMasterDataStore.getState();
       const headerDiscountPercent = isDownPayment ? 0 : discountPercent;
@@ -451,18 +472,42 @@ export const useSalesDocument = create<SalesDocumentStore>()(
       const calculatedDiscSum =
         (overallTotalBeforeDiscount * discountPercent) / 100;
 
-      const finalDocTotal =
-        overallTotalBeforeDiscount +
-        totalTaxAmount +
-        totalFreightAmount +
-        parseSafe(rounding) +
-        totalAdditionalExpenses -
-        (isDownPayment ? 0 : calculatedDiscSum);
+      const downPaymentTax = (totalTaxAmount * discountPercent) / 100;
+
+      // A drawn down payment was already taxed in full when it was originally
+      // invoiced/paid - so this invoice's own Tax must only apply to the portion
+      // of TotalBeforeDiscount not already covered by the down payment, otherwise
+      // that slice of value gets taxed twice (confirmed against a live SAP B1
+      // invoice). While a draw is active in this session, totalDownPaymentTax
+      // carries the exact Tax Amount To Draw from the picker (the same figure
+      // SAP itself tracks per down payment) - use that directly. Once the
+      // document is reloaded fresh (downPaymentsToDraw empty) only the net
+      // totalDownPayment survives the round-trip, so fall back to prorating by
+      // its share of TotalBeforeDiscount, which is exact whenever a single tax
+      // rate applies and a close approximation otherwise.
+      const downPaymentTaxReduction = isDownPayment
+        ? 0
+        : downPaymentsToDraw.length > 0
+          ? Math.min(totalTaxAmount, parseSafe(totalDownPaymentTax))
+          : overallTotalBeforeDiscount > 0
+            ? (totalTaxAmount * parseSafe(totalDownPayment)) / overallTotalBeforeDiscount
+            : 0;
+      const effectiveTaxTotal = Math.max(0, totalTaxAmount - downPaymentTaxReduction);
+
+      const finalDocTotal = isDownPayment
+        ? calculatedDiscSum + downPaymentTax
+        : overallTotalBeforeDiscount +
+          effectiveTaxTotal +
+          totalFreightAmount +
+          parseSafe(rounding) +
+          totalAdditionalExpenses -
+          calculatedDiscSum -
+          parseSafe(totalDownPayment);
 
       set({
         lines: processedLines,
         TotalBeforeDiscount: parseSafe(overallTotalBeforeDiscount),
-        TaxTotal: parseSafe(totalTaxAmount),
+        TaxTotal: parseSafe(isDownPayment ? totalTaxAmount : effectiveTaxTotal),
         TotalFreight: totalFreightAmount,
         discSum: calculatedDiscSum,
         DocTotal: parseSafe(finalDocTotal),
@@ -490,6 +535,10 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         TaxTotal: 0,
         discSum: 0,
         DocTotal: 0,
+        totalDownPayment: 0,
+        totalDownPaymentTax: 0,
+        downPaymentsToDraw: [],
+        paidToDate: 0,
         DocEntry: 0,
         DocNum: 0,
         DocumentStatus: "bost_Open",
@@ -670,6 +719,9 @@ export const useSalesDocument = create<SalesDocumentStore>()(
             ? parseSafe(doc.DownPaymentPercentage)
             : parseSafe(doc.DiscountPercent || doc.discountPercent),
         currency: doc.DocCurrency || doc.Currency || "USD",
+        paidToDate: isCopy ? 0 : parseSafe(doc.PaidToDate),
+        totalDownPayment: isCopy ? 0 : parseSafe(doc.DownPaymentAmount),
+        downPaymentsToDraw: [],
         DocEntry: isCopy ? 0 : parseSafe(doc.DocEntry),
         DocNum: isCopy ? 0 : parseSafe(doc.DocNum),
         DocumentStatus: doc.DocumentStatus || doc.DocStatus || "bost_Open",

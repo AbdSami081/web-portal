@@ -24,7 +24,10 @@ export const UIC_SALES_HEADER_DEFAULT_ORDER: Record<string, number> = {
   TotalFreight: 110,
   Rounding: 120,
   TaxTotal: 130,
+  TotalDownPayment: 135,
   DocTotal: 140,
+  AppliedAmount: 150,
+  BalanceDue: 160,
   ReferencedDocument: 900,
 };
 

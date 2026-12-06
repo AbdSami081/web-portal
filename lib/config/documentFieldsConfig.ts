@@ -42,6 +42,21 @@ export const PURCHASE_DOWNPAYMENT_FOOTER_FIELDS: FieldDef[] = withTitle(
   "DPM"
 );
 
+export const PURCHASE_INVOICE_FOOTER_FIELDS: FieldDef[] = [
+  ...PURCHASE_FOOTER_FIELDS,
+  { key: "TotalDownPayment", title: "Total Down Payment", enabled: true },
+  { key: "WTaxAmount", title: "WTax Amount", enabled: true },
+  { key: "AppliedAmount", title: "Applied Amount", enabled: true },
+  { key: "BalanceDue", title: "Balance Due", enabled: true },
+];
+
+export const PURCHASE_DOWNPAYMENT_INVOICE_FOOTER_FIELDS: FieldDef[] = [
+  ...PURCHASE_DOWNPAYMENT_FOOTER_FIELDS,
+  { key: "WTaxAmount", title: "WTax Amount", enabled: true },
+  { key: "AppliedAmount", title: "Applied Amount", enabled: true },
+  { key: "BalanceDue", title: "Balance Due", enabled: true },
+];
+
 export const PURCHASE_LINE_FIELDS: FieldDef[] = [
   { key: "ItemCode", title: "Item Code", enabled: true },
   { key: "ItemName", title: "Item Description", enabled: true },
@@ -112,6 +127,21 @@ export const SALES_DOWNPAYMENT_FOOTER_FIELDS: FieldDef[] = withTitle(
   "DiscountPercent",
   "DPM"
 );
+
+export const SALES_INVOICE_FOOTER_FIELDS: FieldDef[] = [
+  ...SALES_FOOTER_FIELDS,
+  { key: "TotalDownPayment", title: "Total Down Payment", enabled: true },
+  { key: "WTaxAmount", title: "WTax Amount", enabled: true },
+  { key: "AppliedAmount", title: "Applied Amount", enabled: true },
+  { key: "BalanceDue", title: "Balance Due", enabled: true },
+];
+
+export const SALES_DOWNPAYMENT_INVOICE_FOOTER_FIELDS: FieldDef[] = [
+  ...SALES_DOWNPAYMENT_FOOTER_FIELDS,
+  { key: "WTaxAmount", title: "WTax Amount", enabled: true },
+  { key: "AppliedAmount", title: "Applied Amount", enabled: true },
+  { key: "BalanceDue", title: "Balance Due", enabled: true },
+];
 
 export const SALES_LINE_FIELDS: FieldDef[] = [
   { key: "ItemCode", title: "Item Code", enabled: true },
@@ -288,21 +318,23 @@ const HEADER_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
   [DocumentType.PurchaseQuotation]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.PurchaseOrder]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.GoodsReceiptPO]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
-  [DocumentType.APInvoice]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
+  [DocumentType.APInvoice]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.APCreditMemo]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
   [DocumentType.GoodsReturn]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
   [DocumentType.GoodsReturnRequest]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
-  [DocumentType.APDownPaymentInvoice]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_DOWNPAYMENT_FOOTER_FIELDS, ...SALES_HEADER_FIELDS, ...SALES_DOWNPAYMENT_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
+  // APDownPaymentInvoice (204) is Purchase-only — a prior version incorrectly
+  // merged in the Sales arrays as well, leaking Sales-only fields into this doc's catalog.
+  [DocumentType.APDownPaymentInvoice]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_DOWNPAYMENT_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
 
   [DocumentType.Quotation]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", false), copyField("CopyTo", true)],
   [DocumentType.Order]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.Delivery]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
-  [DocumentType.ARInvoice]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
+  [DocumentType.ARInvoice]: [...SALES_HEADER_FIELDS, ...SALES_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.SalesReturn]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.SalesReturnRequest]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", false), copyField("CopyTo", true)],
   [DocumentType.ARCreditMemo]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
   // AR Down Payment Invoice (203, unambiguous) — DPM footer.
-  [DocumentType.ARDownPaymentInvoice]: [...SALES_HEADER_FIELDS, ...SALES_DOWNPAYMENT_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
+  [DocumentType.ARDownPaymentInvoice]: [...SALES_HEADER_FIELDS, ...SALES_DOWNPAYMENT_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
 
   // GoodIssue and IssueForProduction share object code 60 — merged (Issue for
   // Production never offers Copy From, Inventory Good Issue has no copy concept).

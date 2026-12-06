@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { useSalesDocConfig } from "./SalesDocumentLayout";
@@ -13,10 +14,13 @@ import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
 import { useSalesPersonsStore } from "@/stores/useSalesPersonsStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
-import { sumFooterWTax, sumInvoiceCategoryWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { sumFooterWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { UIC_SALES_HEADER_DEFAULT_ORDER } from "@/lib/config/uiCustomization/salesFieldMap";
+import { useState } from "react";
+import { DownPaymentsToDrawModal } from "@/modals/DownPaymentsToDrawModal";
+import { getOpenDownPaymentsToDraw } from "@/api+/sap/sales/salesService";
 
 export default function DocumentFooter() {
   const { watch, register, setValue } = useFormContext();
@@ -37,7 +41,15 @@ export default function DocumentFooter() {
     fieldAccess,
     salesPersonCode,
     setSalesPersonCode,
+    totalDownPayment = 0,
+    downPaymentsToDraw,
+    setDownPaymentsToDraw,
+    paidToDate = 0,
+    customer,
   } = useSalesDocument();
+
+  const [isDownPaymentPickerOpen, setIsDownPaymentPickerOpen] = useState(false);
+  const balanceDue = Number(DocTotal) - Number(paidToDate);
 
   const salesPersons = useSalesPersonsStore((s) => s.salesPersons);
 
@@ -51,7 +63,6 @@ export default function DocumentFooter() {
     (approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES") ||
     wtaxRows.length > 0;
   const wtaxFooterAmount = sumFooterWTax(wtaxRows);
-  const wtaxInvoiceAmount = sumInvoiceCategoryWTax(wtaxRows);
 
   const isFieldEnabled = (fieldName: string) => {
     return getFieldSettings(config.type, "headerFieds", fieldName).enable !== false;
@@ -62,6 +73,9 @@ export default function DocumentFooter() {
   const isFieldVisible = (fieldName: string) => {
     return fieldAccess.includes(fieldName) && getFieldSettings(config.type, "headerFieds", fieldName).visible !== false && isUicVisible(fieldName);
   };
+
+  const isARInvoice = config.type === DocumentType.ARInvoice;
+  const isInvoiceOrDownPaymentInvoice = config.type === DocumentType.ARInvoice || config.type === DocumentType.DownPaymentInvoice;
 
   const docStatus = watch("DocStatus");
   const docEntry = watch("DocEntry");
@@ -270,7 +284,7 @@ export default function DocumentFooter() {
             </UicFieldSlot>
           )}
 
-          {isWTaxUiEnabled && (
+          {isWTaxUiEnabled && (!isInvoiceOrDownPaymentInvoice || isFieldVisible("WTaxAmount")) && (
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>WTax Amount</AppLabel>
               <div className="relative">
@@ -285,22 +299,82 @@ export default function DocumentFooter() {
             </div>
           )}
 
-          {isWTaxUiEnabled && (
+          {isARInvoice && isFieldVisible("TotalDownPayment") && (
+            <UicFieldSlot fieldKey="TotalDownPayment" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalDownPayment}>
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel>Total Down Payment</AppLabel>
+              <div className="flex gap-2 items-center">
+                <div className="relative flex-1">
+                  <Input
+                    className="h-6 text-right bg-slate-200 pr-10"
+                    value={totalDownPayment.toFixed(2)}
+                    disabled
+                    readOnly
+                  />
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-6 w-8 px-0"
+                  disabled={isFooterDisabled}
+                  onClick={() => setIsDownPaymentPickerOpen(true)}
+                >
+                  ...
+                </Button>
+              </div>
+            </div>
+            </UicFieldSlot>
+          )}
+
+          {isInvoiceOrDownPaymentInvoice && isFieldVisible("AppliedAmount") && (
+            <UicFieldSlot fieldKey="AppliedAmount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.AppliedAmount}>
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel>Applied Amount</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-6 text-right bg-slate-200 pr-10"
+                  value={paidToDate.toFixed(2)}
+                  disabled
+                  readOnly
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              </div>
+            </div>
+            </UicFieldSlot>
+          )}
+
+          {isInvoiceOrDownPaymentInvoice && isFieldVisible("BalanceDue") && (
+            <UicFieldSlot fieldKey="BalanceDue" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.BalanceDue}>
             <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
-              <AppLabel className="font-bold text-sm">Total Payment Due</AppLabel>
+              <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
               <div className="relative">
                 <Input
                   className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
-                  value={(Number(DocTotal) - wtaxInvoiceAmount).toFixed(2)}
+                  value={balanceDue.toFixed(2)}
                   disabled
                   readOnly
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
               </div>
             </div>
+            </UicFieldSlot>
           )}
         </UicFieldGrid>
       </div>
+
+      {isARInvoice && (
+        <DownPaymentsToDrawModal
+          open={isDownPaymentPickerOpen}
+          onClose={() => setIsDownPaymentPickerOpen(false)}
+          cardCode={customer?.CardCode}
+          currency={currency}
+          fetchOpenDownPayments={getOpenDownPaymentsToDraw}
+          existingRows={downPaymentsToDraw}
+          onConfirm={setDownPaymentsToDraw}
+        />
+      )}
     </>
   );
 }

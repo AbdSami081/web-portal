@@ -188,7 +188,7 @@ const hasFieldAccess = (fieldName: string) =>
     lastAutoNavKeyRef.current = navKey;
 
     setSearchValue(docEntryParam);
-    fetchDocument(docEntryParam, { isDraft: draftParam }, Number(draftEntryParam));
+    fetchDocument(docEntryParam, { isDraft: draftParam, byEntry: true }, Number(draftEntryParam));
   }, [docNav.docEntry, docNav.draftEntry, docNav.draft, searchParams]);
 
   useEffect(() => {
@@ -330,7 +330,7 @@ const hasFieldAccess = (fieldName: string) =>
 
   const fetchDocument = async (
   docNum: string,
-  opts?: { isDraft?: boolean },
+  opts?: { isDraft?: boolean; byEntry?: boolean },
   draftEntry?: number
 ) => {
   let documentData;
@@ -353,41 +353,48 @@ const hasFieldAccess = (fieldName: string) =>
         return;
       }
 
+      // DocEntry and DocNum are independent SAP series - a manual search, the document
+      // list picker, or the prev/next navigation arrows all give the user-facing DocNum,
+      // so those must resolve by DocNum only (byEntry: false). Only the URL-param
+      // auto-load on mount (after a Save redirect, which hands back a real DocEntry)
+      // defaults to byEntry: true.
+      const byEntry = opts?.byEntry ?? false;
+
       switch (config.type) {
         case DocumentType.Quotation:
-          documentData = await getQuotationDocument(docNumInt);
+          documentData = await getQuotationDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.Order:
-          documentData = await getSalesOrderDocument(docNumInt);
+          documentData = await getSalesOrderDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.Delivery:
-          documentData = await getSalesDeliveryDocument(docNumInt);
+          documentData = await getSalesDeliveryDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.ARInvoice:
-          documentData = await getARInvoiceDocument(docNumInt);
+          documentData = await getARInvoiceDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.SalesReturn:
-          documentData = await getSalesReturnDocument(docNumInt);
+          documentData = await getSalesReturnDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.SalesReturnRequest:
-          documentData = await getSalesReturnRequestDocument(docNumInt);
+          documentData = await getSalesReturnRequestDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.ARDownPaymentRequest:
-          documentData = await getARDownPaymentRequestDocument(docNumInt);
+          documentData = await getARDownPaymentRequestDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.ARDownPaymentInvoice:
-          documentData = await getARDownPaymentInvoiceDocument(docNumInt);
+          documentData = await getARDownPaymentInvoiceDocument(docNumInt, byEntry);
           break;
 
         case DocumentType.ARCreditMemo:
-          documentData = await getSalesCreditMemoDocument(docNumInt);
+          documentData = await getSalesCreditMemoDocument(docNumInt, byEntry);
           break;
 
         default:

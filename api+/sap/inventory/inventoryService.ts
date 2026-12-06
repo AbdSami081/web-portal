@@ -45,13 +45,13 @@ export const postInventoryTransfer = async (payload: any) => {
     return response.data;
 };
 
-export const postGoodIssue = async (payload: any) => {
-    const response = await apiClient.post("api/Inventory/GoodIssue", withDefaultBPLId(payload));
+export const postGoodIssue = async (payload: any, asDraft = false) => {
+    const response = await apiClient.post(`api/Inventory/GoodIssue?asDraft=${asDraft}`, withDefaultBPLId(payload));
     return response.data;
 };
 
-export const postGoodReceipt = async (payload: any) => {
-    const response = await apiClient.post(GOOD_RECEIPT_ENDPOINT, withDefaultBPLId(payload));
+export const postGoodReceipt = async (payload: any, asDraft = false) => {
+    const response = await apiClient.post(`${GOOD_RECEIPT_ENDPOINT}?asDraft=${asDraft}`, withDefaultBPLId(payload));
     return response.data;
 }
 

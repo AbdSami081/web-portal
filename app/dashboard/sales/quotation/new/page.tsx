@@ -173,11 +173,71 @@ export default function NewQuotationPage() {
     }
   };
 
+  const handleSaveDraft = async (data: QuotationFormData) => {
+    const { lines, freight, discountPercent, DocEntry, lastLoadedDocType, additionalExpenses, salesPersonCode, documentMode } = useSalesDocument.getState();
+
+    const payload = {
+      CardCode: data.CardCode,
+      CardName: data.CardName,
+      DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+      DocDate: data.DocDate,
+      DocDueDate: data.DocDueDate,
+      TaxDate: data.TaxDate,
+      Comments: data.Comments,
+      DiscountPercent: discountPercent || 0,
+      ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
+      ...((data as any).Series != null && Number((data as any).Series) > 0 && { Series: Number((data as any).Series) }),
+      DocumentLines: lines.map((line, index) => {
+        const uoms = useUoMStore.getState().uoms;
+        const baseFields: any =
+          documentMode === "service"
+            ? {
+                AccountCode: line.AccountCode || "",
+                AccountName: line.AccountName || "",
+                ItemDescription: line.Description || "",
+                UnitPrice: Number(line.LineTotal) || 0,
+                LineTotal: Number(line.LineTotal) || 0,
+                DiscountPercent: Number(line.DiscountPercent) || 0,
+                VatGroup: line.TaxCode || "",
+              }
+            : {
+                ItemCode: line.ItemCode,
+                Quantity: Number(line.Quantity) || 0,
+                UnitPrice: Number(line.Price) || 0,
+                DiscountPercent: Number(line.DiscountPercent) || 0,
+                VatGroup: line.TaxCode || "",
+                WarehouseCode: line.WarehouseCode || "",
+                UoMCode: line.UoMCode || "",
+                UoMEntry: resolveUoMEntryByCode(line.UoMCode, uoms),
+              };
+        baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
+        applyDistributionFields(line, baseFields);
+        if (DocEntry && Number(DocEntry) > 0 && lastLoadedDocType && lastLoadedDocType !== DocumentType.Quotation) {
+          baseFields.BaseType = lastLoadedDocType;
+          baseFields.BaseEntry = DocEntry;
+          baseFields.BaseLine = line.LineNum;
+        }
+        return baseFields;
+      }),
+      ...(additionalExpenses.length > 0 && {
+        DocumentAdditionalExpenses: additionalExpenses.map(e => ({
+          ExpenseCode: e.ExpenseCode,
+          LineTotal: e.LineTotal,
+          VatGroup: e.VatGroup || e.TaxCode || "",
+        }))
+      }),
+      ...(freight > 0 && { Freight: freight }),
+    };
+
+    return await postQuotation(payload, true);
+  };
+
   return (
     <SalesDocumentLayout
       schema={quotationSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.Quotation}
     >
       <DocumentHeader />

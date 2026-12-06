@@ -133,11 +133,32 @@ export default function GoodReturnPage() {
     }
   };
 
+  const handleSaveDraft = async (data: GoodsReturnFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.GoodsReturn,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postGoodsReturn(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={GoodsReturnSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.GoodsReturn}
     >
       <div className="flex flex-col gap-6">

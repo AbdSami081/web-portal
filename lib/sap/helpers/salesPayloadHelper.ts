@@ -7,6 +7,7 @@ import { sanitizeItemCode } from "./sanitizeItemCode";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { DownPaymentDrawRow } from "@/types/downPaymentDraw.type";
 
 function mapWTaxRowsForPayload() {
   return useWithholdingTaxStore.getState().rows.map((r) => ({
@@ -29,6 +30,7 @@ interface BuildSalesPayloadOptions {
   salesPersonCode?: number | null;
   documentMode?: "items" | "service";
   series?: number | null;
+  downPaymentsToDraw?: DownPaymentDrawRow[];
 }
 
 function withBaseLineNumber<T extends object>(entries: T[] | undefined, lineIndex: number): T[] | undefined {
@@ -77,6 +79,7 @@ export function buildSalesDocumentPayload({
   salesPersonCode,
   documentMode,
   series,
+  downPaymentsToDraw = [],
 }: BuildSalesPayloadOptions) {
   const hasCopyFrom =
     docEntry &&
@@ -104,6 +107,13 @@ export function buildSalesDocumentPayload({
       : { DiscountPercent: discountPercent || 0 }),
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
     ...(series != null && Number(series) > 0 && { Series: Number(series) }),
+    ...(downPaymentsToDraw.length > 0 && {
+      DownPaymentsToDraw: downPaymentsToDraw.map((row) => ({
+        DocEntry: row.DocEntry,
+        AmountToDraw: row.NetAmountToDraw,
+        GrossAmountToDraw: row.GrossAmountToDraw,
+      })),
+    }),
     DocumentLines: lines.map((line, index) => {
       // const baseFields: Record<string, unknown> = {
       //   ItemCode: line.ItemCode,

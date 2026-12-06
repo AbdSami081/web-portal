@@ -139,11 +139,32 @@ export default function NewPurchaseQuotationPage() {
     }
   };
 
+  const handleSaveDraft = async (data: PurchaseQuotationFormData) => {
+    const { lines, freight, discountPercent, DocEntry, lastLoadedDocType, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.PurchaseQuotation,
+      discountPercent,
+      freight,
+      rounding: 0,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postPurchaseQuotation(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={purchaseQuotationSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.PurchaseQuotation}
     >
       <div className="flex flex-col gap-6">

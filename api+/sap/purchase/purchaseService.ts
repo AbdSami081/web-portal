@@ -1,5 +1,6 @@
 import apiClient from "@/lib/apiClient";
 import { BasePurchaseDocument } from "@/types/purchase/purchaseDocuments.type";
+import { OpenDownPaymentDocument } from "@/types/downPaymentDraw.type";
 import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
 import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 
@@ -139,8 +140,8 @@ export const getPurchaseReturnDocument = async (docNum: number, byEntry = true):
   return doc;
 };
 
-export const postPurchaseOrder = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseOrders`, payload, {
+export const postPurchaseOrder = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseOrders?asDraft=${asDraft}`, payload, {
     headers: {
       Prefer: "return-no-content",
     },
@@ -169,8 +170,8 @@ export const patchPurchaseOrder = async (docEntry: number, payload: any): Promis
   return res.data;
 };
 
-export const postPurchaseRequest = async (payload: any): Promise<any | null> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseRequests`, withDefaultBPLId(payload));
+export const postPurchaseRequest = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseRequests?asDraft=${asDraft}`, withDefaultBPLId(payload));
   if (!res.data) return null;
 
   const doc: BasePurchaseDocument = {
@@ -189,8 +190,8 @@ export const patchPurchaseRequest = async (docEntry: number, payload: any): Prom
   return res.data;
 };
 
-export const postPurchaseQuotation = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseQuotations`, withDefaultBPLId(data));
+export const postPurchaseQuotation = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseQuotations?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -199,8 +200,8 @@ export const patchPurchaseQuotation = async (docEntry: number, payload: any): Pr
   return res.data;
 };
 
-export const postPurchaseGRPO = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseDeliveryNotes`, withDefaultBPLId(data));
+export const postPurchaseGRPO = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseDeliveryNotes?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -209,8 +210,8 @@ export const patchGRPO = async (docEntry: number, payload: any): Promise<any | n
   return res.data;
 };
 
-export const postPurchaseInvoice = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseInvoices`, withDefaultBPLId(data));
+export const postPurchaseInvoice = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseInvoices?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -319,8 +320,8 @@ export const getAPDownPaymentInvoiceDocument = async (docNum: number, byEntry = 
   return doc;
 };
 
-export const postApCreditMemo = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseCreditNotes`, withDefaultBPLId(data));
+export const postApCreditMemo = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseCreditNotes?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -329,8 +330,8 @@ export const patchApCreditMemo = async (docEntry: number, payload: any): Promise
   return res.data;
 };
 
-export const postGoodsReturn = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseReturns`, withDefaultBPLId(data));
+export const postGoodsReturn = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseReturns?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -339,8 +340,8 @@ export const patchGoodsReturn = async (docEntry: number, payload: any): Promise<
   return res.data;
 };
 
-export const postGoodsReturnRequest = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/GoodsReturnRequest`, withDefaultBPLId(data));
+export const postGoodsReturnRequest = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/GoodsReturnRequest?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -349,8 +350,8 @@ export const patchGoodsReturnRequest = async (docEntry: number, payload: any): P
   return res.data;
 };
 
-export const postAPDownPaymentInvoice = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseDownPayments`, withDefaultBPLId(data));
+export const postAPDownPaymentInvoice = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseDownPayments?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -359,8 +360,8 @@ export const patchAPDownPaymentInvoice = async (docEntry: number, payload: any):
   return res.data;
 };
 
-export const postAPDownPaymentRequest = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/PurchaseDownPayments`, withDefaultBPLId(data));
+export const postAPDownPaymentRequest = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseDownPayments?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -369,8 +370,8 @@ export const patchAPDownPaymentRequest = async (docEntry: number, payload: any):
   return res.data;
 };
 
-export const postReservePurchaseInvoice = async (data: any): Promise<any> => {
-  const res = await apiClient.post(`api/Purchase/ReservePurchaseInvoices`, withDefaultBPLId(data));
+export const postReservePurchaseInvoice = async (data: any, asDraft = false): Promise<any> => {
+  const res = await apiClient.post(`api/Purchase/ReservePurchaseInvoices?asDraft=${asDraft}`, withDefaultBPLId(data));
   return res.data;
 };
 
@@ -382,4 +383,10 @@ export const patchReservePurchaseInvoice = async (docEntry: number, payload: any
 export const closeReservePurchaseInvoice = async (docEntry: number): Promise<any | null> => {
   const res = await apiClient.post(`api/Purchase/ReservePurchaseInvoices/${docEntry}/Close`);
   return res.data;
+};
+
+export const getOpenDownPaymentsToDraw = async (cardCode: string): Promise<OpenDownPaymentDocument[]> => {
+  const res = await apiClient.get(`api/Purchase/OpenDownPaymentsToDraw`, { params: { cardCode } });
+  const data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  return Array.isArray(data) ? data : [];
 };

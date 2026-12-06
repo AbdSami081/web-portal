@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { usePurchaseDocument } from "@/stores/purchase/usePurchaseDocument";
 import { useFormContext } from "react-hook-form";
 import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
@@ -9,8 +10,11 @@ import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
 import { usePurchaseDocConfig } from "./PurchaseDocumentLayout";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
-import { sumFooterWTax, sumInvoiceCategoryWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { sumFooterWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 import { DocumentType } from "@/types/master/DocumentType";
+import { useState } from "react";
+import { DownPaymentsToDrawModal } from "@/modals/DownPaymentsToDrawModal";
+import { getOpenDownPaymentsToDraw } from "@/api+/sap/purchase/purchaseService";
 
 export function PurchaseFooter() {
   const { watch, register, setValue } = useFormContext();
@@ -34,10 +38,21 @@ export function PurchaseFooter() {
     TotalFreight = 0,
     discSum = 0,
     fieldAccess,
+    totalDownPayment = 0,
+    downPaymentsToDraw,
+    setDownPaymentsToDraw,
+    paidToDate = 0,
   } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
 
+  const [isDownPaymentPickerOpen, setIsDownPaymentPickerOpen] = useState(false);
+  const balanceDue = Number(DocTotal) - Number(paidToDate);
+  const isAPInvoice = (config.type as number) === DocumentType.APInvoice;
+  const isInvoiceOrDownPaymentInvoice =
+    (config.type as number) === DocumentType.APInvoice || (config.type as number) === DocumentType.APDownPaymentInvoice;
+
   const docStatus = watch("DocStatus");
+  const cardCode = watch("CardCode");
   const docEntry = watch("DocEntry");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isFooterDisabled = isLoadedDocument && docStatus === "bost_Close";
@@ -57,7 +72,6 @@ export function PurchaseFooter() {
     ((approvalSettingsLoaded && WithholdingTaxPHandle === "Y" && bpSubjectToWithholdingTax === "boYES") ||
       wtaxRows.length > 0);
   const wtaxFooterAmount = sumFooterWTax(wtaxRows);
-  const wtaxInvoiceAmount = sumInvoiceCategoryWTax(wtaxRows);
 
   return (
     <>
@@ -206,7 +220,7 @@ export function PurchaseFooter() {
           </div>
           )}
 
-          {isWTaxUiEnabled && (
+          {isWTaxUiEnabled && (!isInvoiceOrDownPaymentInvoice || hasFieldAccess("WTaxAmount")) && (
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>WTax Amount</AppLabel>
               <div className="relative">
@@ -221,13 +235,55 @@ export function PurchaseFooter() {
             </div>
           )}
 
-          {isWTaxUiEnabled && (
+          {isAPInvoice && hasFieldAccess("TotalDownPayment") && (
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel>Total Down Payment</AppLabel>
+              <div className="flex gap-2 items-center">
+                <div className="relative flex-1">
+                  <Input
+                    className="h-6 text-right bg-slate-200 pr-10"
+                    value={totalDownPayment.toFixed(2)}
+                    disabled
+                    readOnly
+                  />
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-6 w-8 px-0"
+                  disabled={isFooterDisabled}
+                  onClick={() => setIsDownPaymentPickerOpen(true)}
+                >
+                  ...
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {isInvoiceOrDownPaymentInvoice && hasFieldAccess("AppliedAmount") && (
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel>Applied Amount</AppLabel>
+              <div className="relative">
+                <Input
+                  className="h-6 text-right bg-slate-200 pr-10"
+                  value={paidToDate.toFixed(2)}
+                  disabled
+                  readOnly
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              </div>
+            </div>
+          )}
+
+          {isInvoiceOrDownPaymentInvoice && hasFieldAccess("BalanceDue") && (
             <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
-              <AppLabel className="font-bold text-sm">Total Payment Due</AppLabel>
+              <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
               <div className="relative">
                 <Input
                   className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
-                  value={(Number(DocTotal) - wtaxInvoiceAmount).toFixed(2)}
+                  value={balanceDue.toFixed(2)}
                   disabled
                   readOnly
                 />
@@ -237,6 +293,18 @@ export function PurchaseFooter() {
           )}
         </div>
       </div>
+
+      {isAPInvoice && (
+        <DownPaymentsToDrawModal
+          open={isDownPaymentPickerOpen}
+          onClose={() => setIsDownPaymentPickerOpen(false)}
+          cardCode={cardCode}
+          currency={currency}
+          fetchOpenDownPayments={getOpenDownPaymentsToDraw}
+          existingRows={downPaymentsToDraw}
+          onConfirm={setDownPaymentsToDraw}
+        />
+      )}
     </>
   );
 }

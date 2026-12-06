@@ -5,6 +5,7 @@ import {  SalesDocumentLine } from "@/types/sales/salesDocuments.type";
 export interface DocumentConfig {
   type: DocumentType;
   title: string;
+  enableDraft?: boolean;
   isDownPayment?: boolean;
 
   headerFields: {
@@ -25,6 +26,7 @@ export interface DocumentConfig {
 export const quotationConfig: DocumentConfig = {
   type: DocumentType.Quotation,
   title: "Sales Quotation",
+  enableDraft: true,
   headerFields: {
     showValidUntil: true
   },
@@ -49,6 +51,7 @@ export const quotationConfig: DocumentConfig = {
 export const orderConfig: DocumentConfig = {
   type: DocumentType.Order,
   title: "Sales Order",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -74,6 +77,7 @@ export const orderConfig: DocumentConfig = {
 export const deliveryConfig: DocumentConfig = {
   type: DocumentType.Delivery,
   title: "Delivery",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -99,6 +103,7 @@ export const deliveryConfig: DocumentConfig = {
 export const returnConfig: DocumentConfig = {
   type: DocumentType.SalesReturn,
   title: "Sales Return",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -125,6 +130,7 @@ export const returnConfig: DocumentConfig = {
 export const invoiceConfig: DocumentConfig = {
   type: DocumentType.ARInvoice,
   title: "A/R Invoice",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -149,6 +155,7 @@ export const invoiceConfig: DocumentConfig = {
 export const returnRequestConfig: DocumentConfig = {
   type: DocumentType.ReturnRequest,
   title: "Sales Return Request",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -172,6 +179,7 @@ export const returnRequestConfig: DocumentConfig = {
 export const creditMemoConfig: DocumentConfig = {
   type: DocumentType.CreditMemo,
   title: "A/R Credit Memo",
+  enableDraft: true,
   headerFields: {
     showValidUntil: false
   },
@@ -195,6 +203,7 @@ export const creditMemoConfig: DocumentConfig = {
 export const downPaymentRequestConfig: DocumentConfig = {
   type: DocumentType.DownPaymentRequest,
   title: "A/R Down Payment Request",
+  enableDraft: true,
   isDownPayment: true,
   headerFields: {
     showValidUntil: false
@@ -219,6 +228,7 @@ export const downPaymentRequestConfig: DocumentConfig = {
 export const downPaymentInvoiceConfig: DocumentConfig = {
   type: DocumentType.DownPaymentInvoice,
   title: "A/R Down Payment Invoice",
+  enableDraft: true,
   isDownPayment: true,
   headerFields: {
     showValidUntil: false

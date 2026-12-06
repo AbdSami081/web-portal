@@ -21,7 +21,10 @@ import { UIC_SALES_HEADER_DEFAULT_ORDER, UIC_SALES_HEADER_HOME } from "@/lib/con
 import { uicDocumentKey } from "@/lib/config/uiCustomization/documentCatalog";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
+import { resolveDocNavParams, clearDocNavParams, stageDocNavParams } from "@/lib/docNavParams";
+import { getSapErrorMessage } from "@/lib/errorHelper";
+import { DraftSplitButton } from "@/components/shared/DraftSplitButton";
+import { DraftSubmitChoice } from "@/lib/draft/draftPreference";
 import { toast } from "sonner";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
@@ -89,10 +92,11 @@ interface SalesDocumentLayoutProps<T extends FieldValues> {
   schema: z.ZodType<T>;
   defaultValues: T;
   onSubmit: (data: T) => Promise<void | { DocEntry?: number; IsDraft?: boolean | string; [key: string]: any }>;
+  onSaveDraft?: (data: T) => Promise<{ DraftEntry?: number; DocEntry?: number; DocNum?: number } | void>;
   children?: React.ReactNode;
   actions?: React.ReactNode;
   docType: DocumentType;
-  skipAutoReset?: boolean; 
+  skipAutoReset?: boolean;
 }
 
 export function SalesDocumentLayout<T extends FieldValues>(props: SalesDocumentLayoutProps<T>) {
@@ -111,6 +115,7 @@ function SalesDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
+  onSaveDraft,
   children,
   actions,
   docType,
@@ -360,17 +365,20 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     setIsLoadingDocument(true);
     try {
       let doc: any = null;
+      // The picker above selects by DocNum (getSelectValue returns item.DocNum), so this
+      // must resolve by DocNum only - DocEntry and DocNum are independent SAP series, and
+      // defaulting to byEntry:true here would silently copy from the wrong document.
       if (copyFromType === DocumentType.Quotation) {
-        doc = await getQuotationDocument(docNum);
+        doc = await getQuotationDocument(docNum, false);
       } else if (copyFromType === DocumentType.Order) {
-        doc = await getSalesOrderDocument(docNum);
+        doc = await getSalesOrderDocument(docNum, false);
       } else if (copyFromType === DocumentType.Delivery) {
-        doc = await getSalesDeliveryDocument(docNum);
+        doc = await getSalesDeliveryDocument(docNum, false);
       } else if (copyFromType === DocumentType.ARInvoice) {
-        doc = await getARInvoiceDocument(docNum);
+        doc = await getARInvoiceDocument(docNum, false);
         // console.log(doc, "doc")
       } else if (copyFromType === DocumentType.ReturnRequest) {
-        doc = await getSalesReturnRequestDocument(docNum);
+        doc = await getSalesReturnRequestDocument(docNum, false);
       }
 
       if (doc && copyFromType) {
@@ -464,6 +472,29 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
   const finishAndReset = () => {
     ResetForm();
     clearDocNavParams(router, pathname);
+  };
+
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+
+  const handleSaveDraft = async (choice: DraftSubmitChoice) => {
+    if (!onSaveDraft) return;
+    setIsSavingDraft(true);
+    try {
+      const data = methods.getValues();
+      const result = await onSaveDraft(data);
+      toast.success("Document saved as draft.");
+      const draftEntry = (result as any)?.DraftEntry;
+      if (choice === "view" && draftEntry) {
+        stageDocNavParams(pathname, { draft: "1", draftEntry: String(draftEntry) });
+        window.location.href = pathname;
+        return;
+      }
+      finishAndReset();
+    } catch (err) {
+      toast.error(getSapErrorMessage(err) || "Failed to save draft.");
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   const finishSubmit = async (
@@ -892,44 +923,19 @@ const documentMode = useSalesDocument(
           />
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
-              <div className="flex items-center gap-3">
-                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
-                <Select
-                  value={selectedCopyFrom}
-                  disabled={!customer?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
-                  onValueChange={(value) => {
-                    const type = parseInt(value) as DocumentType;
-                    setCopyFromType(type);
-                    fetchCopyFromData(type);
-                    setTimeout(() => setSelectedCopyFrom(""), 0);
-                  }}
-                >
-                  <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
-                    disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
-                  >
-                    <div className="flex items-center gap-2">
-                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy From" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {copyFromOptions.map((type) => (
-                        <SelectItem key={type} value={type.toString()}>
-                          {type === DocumentType.Quotation ? "Sales Quotation" :
-                            type === DocumentType.Order ? "Sales Order" :
-                              type === DocumentType.Delivery ? "Delivery" :
-                                type === DocumentType.ARInvoice ? "A/R Invoice" :
-                                  type === DocumentType.ReturnRequest ? "Sales Return Request" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                )}
+            <div className="border-t px-6 py-4 flex items-center justify-end bg-white shadow-md gap-4 shrink-0">
+              {config.enableDraft && onSaveDraft && !isEditMode && (
+                <div className="mr-auto">
+                  <DraftSplitButton
+                    docTypeKey={String(docType)}
+                    disabled={isSubmitting || isSavingDraft || isLoadingDocument}
+                    isSaving={isSavingDraft}
+                    onSaveDraft={handleSaveDraft}
+                  />
+                </div>
+              )}
 
+              <div className="flex items-center gap-3">
                 {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
                 <Select
                   value={selectedCopyTo}
@@ -985,6 +991,42 @@ const documentMode = useSalesDocument(
                           Sales Return
                         </SelectItem>
                       )}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                )}
+
+                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
+                <Select
+                  value={selectedCopyFrom}
+                  disabled={!customer?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
+                  onValueChange={(value) => {
+                    const type = parseInt(value) as DocumentType;
+                    setCopyFromType(type);
+                    fetchCopyFromData(type);
+                    setTimeout(() => setSelectedCopyFrom(""), 0);
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
+                  >
+                    <div className="flex items-center gap-2">
+                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                      <SelectValue placeholder="Copy From" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {copyFromOptions.map((type) => (
+                        <SelectItem key={type} value={type.toString()}>
+                          {type === DocumentType.Quotation ? "Sales Quotation" :
+                            type === DocumentType.Order ? "Sales Order" :
+                              type === DocumentType.Delivery ? "Delivery" :
+                                type === DocumentType.ARInvoice ? "A/R Invoice" :
+                                  type === DocumentType.ReturnRequest ? "Sales Return Request" : ""}
+                        </SelectItem>
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>

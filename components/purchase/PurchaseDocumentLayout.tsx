@@ -29,7 +29,10 @@ import { FilePlus2, Loader2, Keyboard, ChevronDown } from "lucide-react";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
+import { resolveDocNavParams, clearDocNavParams, stageDocNavParams } from "@/lib/docNavParams";
+import { getSapErrorMessage } from "@/lib/errorHelper";
+import { DraftSplitButton } from "@/components/shared/DraftSplitButton";
+import { DraftSubmitChoice } from "@/lib/draft/draftPreference";
 import { patchDraftDocument } from "@/api+/sap/draft/draftService";
 import { buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
 import { hasDraftChanges } from "@/lib/approval/approvalChanges";
@@ -142,6 +145,7 @@ interface PurchaseDocumentLayoutProps<T extends FieldValues> {
   schema: z.ZodType<T>;
   defaultValues: T;
   onSubmit: (data: T) => Promise<void | { DocEntry?: number; IsDraft?: boolean | string; [key: string]: any }>;
+  onSaveDraft?: (data: T) => Promise<{ DraftEntry?: number; DocEntry?: number; DocNum?: number } | void>;
   children?: React.ReactNode;
   actions?: React.ReactNode;
   docType: DocumentType;
@@ -168,6 +172,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   schema,
   defaultValues,
   onSubmit,
+  onSaveDraft,
   children,
   actions,
   docType,
@@ -311,6 +316,29 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   const finishAndReset = () => {
     ResetForm();
     clearDocNavParams(router, pathname);
+  };
+
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+
+  const handleSaveDraft = async (choice: DraftSubmitChoice) => {
+    if (!onSaveDraft) return;
+    setIsSavingDraft(true);
+    try {
+      const data = methods.getValues();
+      const result = await onSaveDraft(data);
+      toast.success("Document saved as draft.");
+      const draftEntry = (result as any)?.DraftEntry;
+      if (choice === "view" && draftEntry) {
+        stageDocNavParams(pathname, { draft: "1", draftEntry: String(draftEntry) });
+        window.location.href = pathname;
+        return;
+      }
+      finishAndReset();
+    } catch (err) {
+      toast.error(getSapErrorMessage(err) || "Failed to save draft.");
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   const finishSubmit = async (
@@ -942,45 +970,19 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
           />
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
-              <div className="flex items-center gap-3">
-                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
-                <Select
-                  value={selectedCopyFrom}
-                  disabled={!requester?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
-                  onValueChange={(value) => {
-                    const type = parseInt(value) as DocumentType;
-                    setCopyFromType(type);
-                    fetchCopyFromData(type);
-                    setTimeout(() => setSelectedCopyFrom(""), 0);
-                  }}
-                >
-                  <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
-                    disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
-                  >
-                    <div className="flex items-center gap-2">
-                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy From" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {copyFromOptions.map((type) => (
-                        <SelectItem key={type} value={type.toString()}>
-                          {type === DocumentType.PurchaseQuotation ? "Purchase Quotation" :
-                            type === DocumentType.PurchaseOrder ? "Purchase Order" :
-                              type === DocumentType.GoodsReceiptPO ? "Goods Receipt PO" :
-                                type === DocumentType.APInvoice ? "A/P Invoice" :
-                                  type === DocumentType.GoodsReturnRequest ? "Goods Return Request" :
-                                    type === DocumentType.PurchaseRequests ? "Purchase Request" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                )}
+            <div className="border-t px-6 py-4 flex items-center justify-end bg-white shadow-md gap-4 shrink-0">
+              {config.enableDraft && onSaveDraft && !isEditMode && (
+                <div className="mr-auto">
+                  <DraftSplitButton
+                    docTypeKey={String(docType)}
+                    disabled={isSubmitting || isSavingDraft || isLoadingDocument}
+                    isSaving={isSavingDraft}
+                    onSaveDraft={handleSaveDraft}
+                  />
+                </div>
+              )}
 
+              <div className="flex items-center gap-3">
                 {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
                 <Select
                   value={selectedCopyTo}
@@ -1046,6 +1048,43 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
                           A/P Down Payment Request
                         </SelectItem>
                       )}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                )}
+
+                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
+                <Select
+                  value={selectedCopyFrom}
+                  disabled={!requester?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
+                  onValueChange={(value) => {
+                    const type = parseInt(value) as DocumentType;
+                    setCopyFromType(type);
+                    fetchCopyFromData(type);
+                    setTimeout(() => setSelectedCopyFrom(""), 0);
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
+                  >
+                    <div className="flex items-center gap-2">
+                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                      <SelectValue placeholder="Copy From" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {copyFromOptions.map((type) => (
+                        <SelectItem key={type} value={type.toString()}>
+                          {type === DocumentType.PurchaseQuotation ? "Purchase Quotation" :
+                            type === DocumentType.PurchaseOrder ? "Purchase Order" :
+                              type === DocumentType.GoodsReceiptPO ? "Goods Receipt PO" :
+                                type === DocumentType.APInvoice ? "A/P Invoice" :
+                                  type === DocumentType.GoodsReturnRequest ? "Goods Return Request" :
+                                    type === DocumentType.PurchaseRequests ? "Purchase Request" : ""}
+                        </SelectItem>
+                      ))}
                     </SelectGroup>
                   </SelectContent>
                 </Select>

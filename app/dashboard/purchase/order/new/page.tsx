@@ -135,11 +135,32 @@ export default function NewPurchaseOrderPage() {
     }
   };
 
+  const handleSaveDraft = async (data: PurchaseOrderFormData) => {
+    const { lines, DocEntry, lastLoadedDocType, discountPercent, freight, rounding, additionalExpenses, documentMode } = usePurchaseDocument.getState();
+
+    const payload = buildPurchaseDocumentPayload({
+      data,
+      lines,
+      docEntry: DocEntry,
+      lastLoadedDocType,
+      targetDocType: DocumentType.PurchaseOrder,
+      discountPercent,
+      freight,
+      rounding,
+      additionalExpenses,
+      documentMode,
+      series: data.Series,
+    });
+
+    return await postPurchaseOrder(payload, true);
+  };
+
   return (
     <PurchaseDocumentLayout
       schema={purchaseOrderSchema}
       defaultValues={defaultValues}
       onSubmit={handleSubmit}
+      onSaveDraft={handleSaveDraft}
       docType={DocumentType.PurchaseOrder}
     >
       <div className="flex flex-col gap-6">

@@ -139,8 +139,14 @@ export default function InvTransferPage() {
     }
   };
 
+  const handleSaveDraft = async (data: FormData) => {
+    const { lines } = useInventoryDocument.getState();
+    const payload = buildGoodIssuePayload({ data, lines });
+    return await postGoodIssue(payload, true);
+  };
+
   return (
-    <InvDocumentLayout schema={schema} defaultValues={defaultValues} onSubmit={handleSubmit} docType={DocumentType.GoodIssue}>
+    <InvDocumentLayout schema={schema} defaultValues={defaultValues} onSubmit={handleSubmit} onSaveDraft={handleSaveDraft} docType={DocumentType.GoodIssue}>
       <InvDocumentHeader />
       <InvDocumentItems />
       <InvDocumentFooter />
