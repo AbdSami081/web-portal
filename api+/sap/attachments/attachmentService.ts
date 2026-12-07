@@ -20,15 +20,7 @@ export const uploadAttachments = async (
     formData.append("files", file);
   });
 
-  const response = await apiClient.post(
-    "api/Attachments/upload",
-    formData,
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
-  );
+   const response = await apiClient.post("api/Attachments/upload", formData);
 
   return response.data;
 };
