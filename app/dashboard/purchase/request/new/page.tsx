@@ -13,6 +13,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { postPurchaseRequest, patchPurchaseRequest } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 
 import { useAuth } from "@/context/authContext";
 
@@ -159,7 +160,8 @@ export default function PurchaseRequestPage() {
       docType={DocumentType.PurchaseRequests}
     >
       <div className="flex flex-col gap-6">
-        <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseRequests} />
+        {/* <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseRequests} /> */}
+        <DummyPurchaseVendorHeader docType={PurchaseDocumentType.PurchaseRequests} />
         <PurchaseItems />
         <PurchaseFooter />
       </div>

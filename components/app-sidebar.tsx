@@ -60,33 +60,72 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     loadMenu();
   }, [accessToken, user]);
 
+      const companyName = user?.companyName || user?.companyDB || "Company";
+
   return (
-    <Sidebar collapsible="icon" variant="sidebar" {...props} className="bg-black">
-      <SidebarHeader className="group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:pt-2">
-        <SidebarMenu className="group-data-[collapsible=icon]:p-0">
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild className="hover:bg-white/5 active:bg-white/10 transition-all py-6 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:h-16">
-              <Link href="/dashboard" className="flex items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
-                <div className="flex flex-col text-left leading-none ml-4 group-data-[collapsible=icon]:hidden overflow-hidden">
-                  <span className="font-bold text-white tracking-tight text-xl truncate">
-                    {(user?.companyName || user?.companyDB || "Company")}
-                  </span>
-                  <div className="h-[2px] w-8 bg-white/60 my-1" />
-                  <span className="text-[9px] text-slate-400 font-black tracking-widest opacity-80 leading-none truncate">
-                    {user?.companyDB || "—"}
-                  </span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={menuItems} />
-      </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
-    </Sidebar>
+    // <Sidebar collapsible="icon" variant="sidebar" {...props} className="bg-black">
+    //   <SidebarHeader className="group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:pt-2">
+    //     <SidebarMenu className="group-data-[collapsible=icon]:p-0">
+    //       <SidebarMenuItem>
+    //         <SidebarMenuButton size="lg" asChild className="hover:bg-white/5 active:bg-blue-500 transition-all py-6 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:h-16">
+    //           <Link href="/dashboard" className="flex items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
+    //             <div className="flex flex-col text-left leading-none ml-4 group-data-[collapsible=icon]:hidden overflow-hidden">
+    //               <span className="font-outfit,sans text-black tracking-tight text-xl truncate font-semibold ">
+    //                 {(user?.companyName || user?.companyDB || "Company")}
+    //               </span>
+    //               <div className="h-[2px] w-8 bg-white/60 my-1" />
+    //               <span className="text-[9px] text-slate-400 font-black tracking-widest opacity-80 leading-none truncate">
+    //                 {/* {user?.companyDB || "—"} Company database */}
+    //                 Company database
+    //               </span>
+    //             </div>
+    //           </Link>
+    //         </SidebarMenuButton>
+    //       </SidebarMenuItem>
+    //     </SidebarMenu>
+    //   </SidebarHeader>
+    //   <SidebarContent>
+    //     <NavMain items={menuItems} />
+    //   </SidebarContent>
+    //   <SidebarFooter>
+    //     <NavUser />
+    //   </SidebarFooter>
+    // </Sidebar>
+
+
+<Sidebar collapsible="icon" variant="sidebar" {...props}>
+  <SidebarHeader className="h-14 justify-center border-b p-0 px-2 group-data-[collapsible=icon]:px-0">
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          asChild
+          className="h-12 gap-2.5 group-data-[collapsible=icon]:!size-12 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:!p-0"
+        >
+          <Link href="/dashboard">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-slate-800 text-sm font-bold text-white">
+              {companyName.charAt(0).toUpperCase()}
+            </div>
+            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="truncate text-sm font-semibold text-sidebar-foreground">
+                {companyName}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                Company database
+              </span>
+            </div>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  </SidebarHeader>
+
+  <SidebarContent>
+    <NavMain items={menuItems} />
+  </SidebarContent>
+  <SidebarFooter>
+    <NavUser />
+  </SidebarFooter>
+</Sidebar>
   );
 }

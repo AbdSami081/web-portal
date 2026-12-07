@@ -14,6 +14,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchReservePurchaseInvoice, postReservePurchaseInvoice } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 
 const today = new Date().toISOString().split("T")[0];
 
@@ -145,7 +146,9 @@ export default function NewReserveInvoicePage() {
       docType={DocumentType.APReserveInvoice}
     >
       <div className="flex flex-col gap-6">
-        <PurchaseVendorHeader docType={PurchaseDocumentType.APReserveInvoice} />
+        {/* <PurchaseVendorHeader docType={PurchaseDocumentType.APReserveInvoice} /> */}
+        <DummyPurchaseVendorHeader docType={PurchaseDocumentType.APReserveInvoice} />
+     
         <PurchaseItems />
         <PurchaseFooter />
       </div>

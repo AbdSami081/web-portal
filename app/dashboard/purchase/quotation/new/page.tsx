@@ -13,6 +13,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchPurchaseQuotation, postPurchaseQuotation } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 
 const today = new Date().toISOString().split("T")[0];
 
@@ -146,7 +147,10 @@ export default function NewPurchaseQuotationPage() {
       docType={DocumentType.PurchaseQuotation}
     >
       <div className="flex flex-col gap-6">
-        <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseQuotation} />
+        {/* <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseQuotation} /> */}
+       
+       <DummyPurchaseVendorHeader docType={PurchaseDocumentType.PurchaseQuotation} />
+       
         <PurchaseItems />
         <PurchaseFooter />
       </div>

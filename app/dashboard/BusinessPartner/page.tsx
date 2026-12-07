@@ -639,8 +639,8 @@ export default function BPMasterDataPage() {
       </HeaderActionPortal>
 
       <div className="mx-auto max-w-[1500px] bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b bg-muted px-6 py-3">
-          <h1 className="text-xl font-semibold">Business Partner Master Data</h1>
+        <div className="flex items-center justify-between border-b bg-[#ECF3FF]  px-6 py-3">
+          <h1 className="text-xl font-semibold  text-[#465fff]">Business Partner Master Data</h1>
         </div>
 
         <GenericModal

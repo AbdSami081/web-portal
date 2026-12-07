@@ -16,6 +16,8 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildSalesDocumentPayload, buildSalesDocumentPatchPayload } from "@/lib/sap/helpers/salesPayloadHelper";
 import { DocumentType } from "@/types/master/DocumentType";
+import { DummyDocumentHeader } from "@/components/sales/shared/DummyDocumentHeader";
+import DummyDocumentFooter from "@/components/sales/shared/DummyDocumentFooter";
 
 export default function DeliveryPage() {
   const router = useRouter();
@@ -129,6 +131,7 @@ export default function DeliveryPage() {
       <DocumentHeader />
       <DocumentItems />
       <DocumentFooter />
+   
     </SalesDocumentLayout>
   );
 }

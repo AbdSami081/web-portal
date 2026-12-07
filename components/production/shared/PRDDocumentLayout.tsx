@@ -416,8 +416,8 @@ export function PRDDocumentLayout<T extends FieldValues>({
 
           <div className="flex justify-between items-center px-6 py-3 border-b bg-muted">
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center gap-2">
-                {config.title}
+              <h1 className="text-xl font-semibold flex items-center bg-[#ECF3FF]  text-[#465fff] gap-2">
+                {config.title} 
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
                     Draft

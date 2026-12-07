@@ -86,7 +86,7 @@ const HeaderNav = () => {
 
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-b-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-50">
+      <header className="fixed w-full flex h-14 shrink-0 items-center gap-2 border-b border-b-slate-200 bg-white/80 backdrop-blur-md top-0 z-50">
         <div className="flex items-center gap-4 px-4 w-full">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />

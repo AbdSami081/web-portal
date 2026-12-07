@@ -135,6 +135,7 @@ export default function InvoicePage() {
       docType={DocumentType.ARInvoice}
       // documentMode={document}
     >
+      
       <DocumentHeader />
       <DocumentItems />
       <DocumentFooter />

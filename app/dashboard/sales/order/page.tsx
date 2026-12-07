@@ -16,6 +16,9 @@ import { postSalesOrder, patchSalesOrder } from "@/api+/sap/sales/salesService";
 import { toast } from "sonner";
 import { buildSalesDocumentPayload, buildSalesDocumentPatchPayload } from "@/lib/sap/helpers/salesPayloadHelper";
 import { DocumentType } from "@/types/master/DocumentType";
+import DummyDocumentItems from "@/components/sales/shared/DummyDocumentItem";
+import DummyDocumentFooter from "@/components/sales/shared/DummyDocumentFooter";
+import { DummyDocumentHeader } from "@/components/sales/shared/DummyDocumentHeader";
 
 export default function OrderPage() {
   const router = useRouter();
@@ -119,15 +122,17 @@ export default function OrderPage() {
   };
 
   return (
-    <SalesDocumentLayout
-      schema={quotationSchema}
-      defaultValues={defaultValues}
-      onSubmit={handleSubmit}
-      docType={DocumentType.Order}
-    >
-      <DocumentHeader />
-      <DocumentItems />
-      <DocumentFooter />
-    </SalesDocumentLayout>
+    <div className="">
+      <SalesDocumentLayout
+        schema={quotationSchema}
+        defaultValues={defaultValues}
+        onSubmit={handleSubmit}
+        docType={DocumentType.Order}
+      >
+        <DocumentHeader />
+        <DocumentItems />
+        <DocumentFooter />
+      </SalesDocumentLayout>
+    </div>
   );
 }

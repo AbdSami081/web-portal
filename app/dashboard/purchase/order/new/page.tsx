@@ -13,6 +13,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchPurchaseOrder, postPurchaseOrder } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 
 const today = new Date().toISOString().split("T")[0];
 
@@ -142,7 +143,10 @@ export default function NewPurchaseOrderPage() {
       docType={DocumentType.PurchaseOrder}
     >
       <div className="flex flex-col gap-6">
-        <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseOrder} />
+        {/* <PurchaseVendorHeader docType={PurchaseDocumentType.PurchaseOrder} /> */}
+       
+       <DummyPurchaseVendorHeader docType={PurchaseDocumentType.PurchaseOrder} />
+       
         <PurchaseItems />
         <PurchaseFooter />
       </div>

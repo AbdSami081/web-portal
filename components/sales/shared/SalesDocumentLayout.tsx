@@ -19,7 +19,7 @@ import { resolveDocNavParams, clearDocNavParams } from "@/lib/docNavParams";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
 import { getQuotationByBP, getSalesOrderByBP, getSalesDeliveryByBP, getQuotationDocument, getSalesOrderDocument, getSalesDeliveryDocument, getARInvoiceByBP, getSalesReturnRequestByBP, getARInvoiceDocument, getSalesReturnRequestDocument } from "@/api+/sap/sales/salesService";
-import { FilePlus2, Loader2, Keyboard, Circle, ChevronDown } from "lucide-react";
+import { FilePlus2, Loader2, Keyboard, Circle, ChevronDown, Send, Copy } from "lucide-react";
 import { HeaderActionPortal } from "@/components/header-portal";
 import { HeaderModalAction } from "@/components/header-modal-action";
 import { KeyboardShortcutsContent } from "@/components/keyboard-shortcuts-content";
@@ -78,11 +78,11 @@ export const useHeaderFetchRef = () => useContext(HeaderFetchContext);
 interface SalesDocumentLayoutProps<T extends FieldValues> {
   schema: z.ZodType<T>;
   defaultValues: T;
-  onSubmit: (data: T) => Promise<void | { DocEntry?: number; IsDraft?: boolean | string; [key: string]: any }>;
+  onSubmit: (data: T) => Promise<void | { DocEntry?: number; IsDraft?: boolean | string;[key: string]: any }>;
   children?: React.ReactNode;
   actions?: React.ReactNode;
   docType: DocumentType;
-  skipAutoReset?: boolean; 
+  skipAutoReset?: boolean;
 }
 
 export function SalesDocumentLayout<T extends FieldValues>({
@@ -107,7 +107,7 @@ export function SalesDocumentLayout<T extends FieldValues>({
     const draftEntryParam = docNav.draftEntry;
     const docEntryParam = docNav.docEntry;
 
-    if (draftEntryParam) return "draft";       
+    if (draftEntryParam) return "draft";
     if (docEntryParam) return "approved";
     return null;
   });
@@ -200,7 +200,7 @@ export function SalesDocumentLayout<T extends FieldValues>({
   const normalizedStatus = docStatus?.toString().replace("bost_", "");
   const shouldHideSubmit = isEditMode && normalizedStatus === "Close";
   const router = useRouter();
-  
+
   const [selectedCopyTo, setSelectedCopyTo] = useState<string>("");
   const [copyFromOpen, setCopyFromOpen] = useState(false);
   const [copyFromType, setCopyFromType] = useState<DocumentType | null>(null);
@@ -225,42 +225,42 @@ export function SalesDocumentLayout<T extends FieldValues>({
     columns: string[];
     targetField: string;
     onSelect: (val: string) => void;
-  }>({ rows: [], columns: [], targetField: "", onSelect: () => {} });
+  }>({ rows: [], columns: [], targetField: "", onSelect: () => { } });
 
 
 
-const setFieldAccess = useSalesDocument(
-  (state) => state.setFieldAccess
-);
-const fieldAccess = useSalesDocument((state) => state.fieldAccess);
+  const setFieldAccess = useSalesDocument(
+    (state) => state.setFieldAccess
+  );
+  const fieldAccess = useSalesDocument((state) => state.fieldAccess);
 
-useEffect(() => {
-  let cancelled = false;
-  const loadAccess = async () => {
-    if (!user?.empId) return;
+  useEffect(() => {
+    let cancelled = false;
+    const loadAccess = async () => {
+      if (!user?.empId) return;
 
-    const menuItem = findMenuItemByPath(pathname);
-    const fieldAuthDocType = menuItem ? resolveFieldAuthDocType(menuItem) : String(docType);
+      const menuItem = findMenuItemByPath(pathname);
+      const fieldAuthDocType = menuItem ? resolveFieldAuthDocType(menuItem) : String(docType);
 
-    const fields = await getAllFields(
-      user.empId,
-      fieldAuthDocType
-    );
+      const fields = await getAllFields(
+        user.empId,
+        fieldAuthDocType
+      );
 
-    if (cancelled) return;
+      if (cancelled) return;
 
-    const allowed = fields
-      .filter((x: any) => x.Enabled === "Y")
-      .map((x: any) => x.U_FieldName);
+      const allowed = fields
+        .filter((x: any) => x.Enabled === "Y")
+        .map((x: any) => x.U_FieldName);
 
-    setFieldAccess(allowed);
-  };
+      setFieldAccess(allowed);
+    };
 
-  loadAccess();
-  return () => {
-    cancelled = true;
-  };
-}, [user?.empId, pathname, docType]);
+    loadAccess();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.empId, pathname, docType]);
 
 
 
@@ -338,10 +338,10 @@ useEffect(() => {
         }
         const sourceLabel =
           copyFromType === DocumentType.Quotation ? 'Sales Quotation' :
-          copyFromType === DocumentType.Order ? 'Sales Order' :
-          copyFromType === DocumentType.Delivery ? 'Delivery' :
-          copyFromType === DocumentType.ARInvoice ? 'A/R Invoice' :
-          copyFromType === DocumentType.ReturnRequest ? 'Sales Return Request' : 'Document';
+            copyFromType === DocumentType.Order ? 'Sales Order' :
+              copyFromType === DocumentType.Delivery ? 'Delivery' :
+                copyFromType === DocumentType.ARInvoice ? 'A/R Invoice' :
+                  copyFromType === DocumentType.ReturnRequest ? 'Sales Return Request' : 'Document';
         loadFromDocument({ ...doc, DocumentLines: openLines }, copyFromType);
         const existingComments = ((doc.Comments !== undefined && doc.Comments !== null) ? doc.Comments : (doc.comments || "")).trim();
         const copyFromText = `Copy From Based on ${sourceLabel} ${docNum}`;
@@ -425,7 +425,7 @@ useEffect(() => {
 
   const finishSubmit = async (
     data: T,
-    result?: void | { DocEntry?: number; DocNum?: number; IsDraft?: boolean | string; [key: string]: any }
+    result?: void | { DocEntry?: number; DocNum?: number; IsDraft?: boolean | string;[key: string]: any }
   ) => {
     const mode = submitModeRef.current;
     submitModeRef.current = "default";
@@ -528,7 +528,7 @@ useEffect(() => {
       toast.error("Please save or select a document first!");
       return;
     }
-    
+
     setIsLoadingCopyTo(true);
 
     const state = useSalesDocument.getState();
@@ -571,507 +571,515 @@ useEffect(() => {
       toast.info("Copy to this document type is not implemented yet.");
     }
   };
-const documentMode = useSalesDocument(
-  (state) => state.documentMode
-);
+  const documentMode = useSalesDocument(
+    (state) => state.documentMode
+  );
 
 
   return (
     <SalesDocContext.Provider value={config}>
-     <FmsProvider value={fms}>
-      <FormProvider {...methods}>
-        <FmsKeyboardBridge />
-        <FieldNameInspector allowedActions={allowedActions} />
-        <form
-          ref={formRef}
-          onSubmit={handleSubmit(async (data) => {
+      <FmsProvider value={fms}>
+        <FormProvider {...methods}>
+          <FmsKeyboardBridge />
+          <FieldNameInspector allowedActions={allowedActions} />
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit(async (data) => {
 
-          const state = useSalesDocument.getState();
-          const finalData = {
-            ...data,
-            DocType: state.documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
-            DocumentLines: state.lines,
-          } as unknown as T;
-
-          console.log("[SQ submit] start", {
-            docType,
-            draftEntry: docNav.draftEntry,
-            approvalRequestCode: docNav.approvalRequestCode,
-            isApprovedDraft,
-            isRejectedApproval,
-            isPendingApproval,
-            approvalApplies,
-            authStatus,
-          });
-
-          if (linesHaveInvalidQuantity(state.lines) && documentMode == "items") {
-            toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
-            return;
-          }
-          if (
-            linesHaveInvalidPrice(state.lines) &&
-            documentMode == "items" &&
-            !globalAllowedActions.includes("ZeroPriceDocument")
-          ) {
-            toast.error("You don't have rights to save document with zero price. Contact your administrator.");
-            return;
-          }
-          if (isBranchMissing((data as any).BPL_IDAssignedToInvoice)) {
-            toast.error("Please select a branch before submitting.");
-            return;
-          }
-
-          if (isBranchInactive((data as any).BPL_IDAssignedToInvoice)) {
-            toast.error("The selected branch is inactive. Please choose an active branch before submitting.");
-            return;
-          }
-
-          const isSerialBatchDocument = [
-            DocumentType.Delivery,
-            DocumentType.ARInvoice,
-            DocumentType.SalesReturn,
-            DocumentType.Return,
-            DocumentType.CreditMemo,
-            DocumentType.ARCreditMemo,
-          ].includes(docType);
-
-          if (isSerialBatchDocument && linesNeedSerialAllocation(state.lines)) {
-            setPendingData(finalData);
-            setSerialModalOpen(true);
-            return;
-          }
-
-          if (isSerialBatchDocument && linesNeedBatchAllocation(state.lines)) {
-            setPendingData(finalData);
-            setBatchModalOpen(true);
-            return;
-          }
-
-          if (isRejectedApproval && docNav.draftEntry) {
-            toast.info(REJECTED_DOC_EDIT_BLOCKED_MSG);
-            return;
-          }
-
-          if (isPendingApproval && docNav.draftEntry) {
-            toast.info("This document is currently awaiting approval. You cannot modify it until it has been approved or rejected.");
-            return;
-          }
-
-          if (isApprovedDraft && docNav.draftEntry) {
-            const approvedChanged = hasDraftChanges(state.loadedDraftData, state.lines, finalData);
-            const confirmedUnchanged = approvedChanged
-              ? false
-              : !(await validateDraftChanged(Number(docNav.draftEntry), state.lines, finalData));
-            console.log("[SQ submit] approved-draft branch", { approvedChanged, confirmedUnchanged });
-            if (confirmedUnchanged) {
-              try {
-                const result = await onSubmit(finalData);
-                await finishSubmit(finalData, result);
-                setBadgeState(null);
-                return;
-              } catch (err: any) {
-                const msg = err?.response?.data?.Message || err?.message || "";
-                if (!/updated after it was approved|already updated after|updated after approval|re-?approv/i.test(msg)) {
-                  toast.error(msg || "Failed to create the document");
-                  return;
-                }
-              }
-            }
-
-            toast.info(APPROVED_DOC_EDIT_BLOCKED_MSG);
-            return;
-          }
-
-          const currentUserId = user?.sapUserId;
-          if (currentUserId) {
-            setIsCheckingApproval(true);
-            try {
-              const activeTemplates = await planDocumentApproval(
-                currentUserId,
-                docType,
-                finalData as unknown as Record<string, unknown>
-              );
-              console.log("[SQ submit] new-doc approval check", { templatesFound: activeTemplates?.length ?? 0 });
-              if (activeTemplates && activeTemplates.length > 0) {
-                setApprovalTemplates(activeTemplates);
-                setPendingReApproval(null);
-                setPendingFinalData(finalData);
-                setApprovalModalOpen(true);
-                setIsCheckingApproval(false);
-                return;
-              }
-            } catch (err: any) {
-              const message = err?.response?.data?.Message || err?.response?.data?.message;
-              toast.error(message || "The approval query could not be checked. The document was not saved.");
-              return;
-            } finally {
-              setIsCheckingApproval(false);
-            }
-          }
-
-          try {
-            const result = await onSubmit(finalData);
-            await finishSubmit(finalData, result);
-          } catch (error) {
-            console.error("Submit Error:", error);
-          }
-        })}
-          className="flex flex-col min-h-screen bg-background"
-        >
-
-          <HeaderActionPortal>
-            <HeaderActions
-              DocEntry={DocEntry}
-              objectCode={docType}
-              reset={reset}
-              defaultValues={defaultValues}
-              resetStore={handleNewDocumentClick}
-              allowedActions={allowedActions}
-              menuId={menuId ?? undefined}
-            />
-          </HeaderActionPortal>
-
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted shrink-0">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center gap-2">
-                {config.title}
-                {draftBadgeVisible && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
-                    Draft
-                  </span>
-                )}
-                {statusBadge === "pending" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-sky-600 bg-sky-50 border border-sky-200/60 rounded px-1.5 py-0.5">
-                    Pending
-                  </span>
-                )}
-                {statusBadge === "approved" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-600 bg-emerald-50 border border-emerald-200/60 rounded px-1.5 py-0.5">
-                    Approved
-                  </span>
-                )}
-                {statusBadge === "rejected" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 bg-rose-50 border border-rose-200/60 rounded px-1.5 py-0.5">
-                    Rejected
-                  </span>
-                )}
-                {statusBadge === "generated" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-violet-600 bg-violet-50 border border-violet-200/60 rounded px-1.5 py-0.5">
-                    Generated
-                  </span>
-                )}
-                {statusBadge === "canceled" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 bg-slate-50 border border-slate-200/60 rounded px-1.5 py-0.5">
-                    Canceled
-                  </span>
-                )}
-                <WpDraftApprovalActions
-                  engine={String(watch("U_WP_ApprEngine" as never) || "")}
-                  status={statusBadge}
-                  draftEntry={Number(docNav.draftEntry) || undefined}
-                />
-              </h1>
-            </div>
-            {actions && <div>{actions}</div>}
-          </div>
-
-          <div className="flex flex-col min-h-0 overflow-hidden px-6 py-4 flex-1">
-            {relMapStore.isOpen ? (
-              <RelationshipMapView
-                docType={relMapStore.docType || docType}
-                docEntry={relMapStore.docEntry || DocEntry}
-                docNum={relMapStore.docNum || (watch as any)("DocNum")}
-                menuId={relMapStore.menuId}
-                onClose={relMapStore.closeMap}
-              />
-            ) : (
-              <HeaderFetchContext.Provider value={headerFetchRef}>
-                {children}
-              </HeaderFetchContext.Provider>
-            )}
-          </div>
-
-          {!shouldHideSubmit && !relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
-              <div className="flex items-center gap-3">
-                {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
-                <Select
-                  value={selectedCopyFrom}
-                  disabled={!customer?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
-                  onValueChange={(value) => {
-                    const type = parseInt(value) as DocumentType;
-                    setCopyFromType(type);
-                    fetchCopyFromData(type);
-                    setTimeout(() => setSelectedCopyFrom(""), 0);
-                  }}
-                >
-                  <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
-                    disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
-                  >
-                    <div className="flex items-center gap-2">
-                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy From" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {copyFromOptions.map((type) => (
-                        <SelectItem key={type} value={type.toString()}>
-                          {type === DocumentType.Quotation ? "Sales Quotation" :
-                            type === DocumentType.Order ? "Sales Order" :
-                              type === DocumentType.Delivery ? "Delivery" :
-                                type === DocumentType.ARInvoice ? "A/R Invoice" :
-                                  type === DocumentType.ReturnRequest ? "Sales Return Request" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                )}
-
-                {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
-                <Select
-                  value={selectedCopyTo}
-                  disabled={allowedCopyToOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom || isLoadingCopyTo}
-                  onValueChange={(value) => {
-                    setSelectedCopyTo(value);
-                    handleCopyClick(value);
-                  }}
-                >
-                  <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
-                    disabled={isLoadingCopyTo}
-                  >
-                    <div className="flex items-center gap-2">
-                      {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy To" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {allowedCopyToOptions.includes(DocumentType.Order) && (
-                        <SelectItem value={DocumentType.Order.toString()}>
-                          Sales Order
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.Delivery) && (
-                        <SelectItem value={DocumentType.Delivery.toString()}>
-                          Delivery
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.ARInvoice) && (
-                        <SelectItem value={DocumentType.ARInvoice.toString()}>
-                          AR Invoice
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.DownPaymentRequest) && (
-                        <SelectItem value={DocumentType.DownPaymentRequest.toString()}>
-                          A/R Down Payment Request
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.DownPaymentInvoice) && (
-                        <SelectItem value={DocumentType.DownPaymentInvoice.toString()}>
-                          A/R Down Payment Invoice
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.CreditMemo) && (
-                        <SelectItem value={DocumentType.CreditMemo.toString()}>
-                          A/R Credit Memo
-                        </SelectItem>
-                      )}
-                      {allowedCopyToOptions.includes(DocumentType.SalesReturn) && (
-                        <SelectItem value={DocumentType.SalesReturn.toString()}>
-                          Sales Return
-                        </SelectItem>
-                      )}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                )}
-
-                <ButtonGroup>
-                  <Button
-                    type="submit"
-                    onClick={() => {
-                      submitModeRef.current = "default";
-                    }}
-                    disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                    className="min-w-[100px]"
-                  >
-                    {getSubmitButtonText()}
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                        className="px-2"
-                        aria-label="More submit options"
-                      >
-                        <ChevronDown className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => {
-                          submitModeRef.current = "view";
-                          formRef.current?.requestSubmit();
-                        }}
-                      >
-                        {getSubmitAndViewButtonText()}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </ButtonGroup>
-              </div>
-            </div>
-          )}
-          
-          <GenericModal
-            title={`Select ${copyFromType === DocumentType.Quotation ? 'Quotation' : copyFromType === DocumentType.Order ? 'Order' : 'Delivery'}`}
-            open={copyFromOpen}
-            onClose={() => setCopyFromOpen(false)}
-            onSelect={handleCopyFromSelect}
-            data={copyFromData}
-            columns={[
-              { key: "DocNum", label: "Doc Num" },
-              { key: "CardName", label: "Customer Name" },
-              { key: "RefDate", label: "Date" },
-              { key: "DueDate", label: "Due Date" },
-            ]}
-            getSelectValue={(item) => item.DocNum}
-            isLoading={isLoadingCopyFrom}
-          />
-          <UDFLayout docType={docType} values={storeUdfs} allowedFields={fieldAccess} />
-
-          <SerialNumberSelectionDialog
-            open={serialModalOpen}
-            onClose={() => {
-              setSerialModalOpen(false);
-              setPendingData(null);
-            }}
-            onConfirm={async (selections) => {
               const state = useSalesDocument.getState();
+              const finalData = {
+                ...data,
+                DocType: state.documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+                DocumentLines: state.lines,
+              } as unknown as T;
 
-              if (selections.serials) {
-                Object.entries(selections.serials).forEach(([itemCode, serials]) => {
-                  state.setLineSerials(itemCode, serials);
-                });
+              console.log("[SQ submit] start", {
+                docType,
+                draftEntry: docNav.draftEntry,
+                approvalRequestCode: docNav.approvalRequestCode,
+                isApprovedDraft,
+                isRejectedApproval,
+                isPendingApproval,
+                approvalApplies,
+                authStatus,
+              });
+
+              if (linesHaveInvalidQuantity(state.lines) && documentMode == "items") {
+                toast.info("One or more items have a quantity of 0 or less. Please set a valid quantity before submitting.");
+                return;
+              }
+              if (
+                linesHaveInvalidPrice(state.lines) &&
+                documentMode == "items" &&
+                !globalAllowedActions.includes("ZeroPriceDocument")
+              ) {
+                toast.error("You don't have rights to save document with zero price. Contact your administrator.");
+                return;
+              }
+              if (isBranchMissing((data as any).BPL_IDAssignedToInvoice)) {
+                toast.error("Please select a branch before submitting.");
+                return;
               }
 
-              const updatedLines = useSalesDocument.getState().lines;
-              setSerialModalOpen(false);
+              if (isBranchInactive((data as any).BPL_IDAssignedToInvoice)) {
+                toast.error("The selected branch is inactive. Please choose an active branch before submitting.");
+                return;
+              }
 
-              if (linesNeedBatchAllocation(updatedLines)) {
+              const isSerialBatchDocument = [
+                DocumentType.Delivery,
+                DocumentType.ARInvoice,
+                DocumentType.SalesReturn,
+                DocumentType.Return,
+                DocumentType.CreditMemo,
+                DocumentType.ARCreditMemo,
+              ].includes(docType);
+
+              if (isSerialBatchDocument && linesNeedSerialAllocation(state.lines)) {
+                setPendingData(finalData);
+                setSerialModalOpen(true);
+                return;
+              }
+
+              if (isSerialBatchDocument && linesNeedBatchAllocation(state.lines)) {
+                setPendingData(finalData);
                 setBatchModalOpen(true);
                 return;
               }
 
-              setPendingData(null);
-            }}
-            lines={useSalesDocument.getState().lines}
-          />
-
-          <BatchNumberSelectionDialog
-            open={batchModalOpen}
-            onClose={() => {
-              setBatchModalOpen(false);
-              setPendingData(null);
-            }}
-            onConfirm={async (selections) => {
-              const state = useSalesDocument.getState();
-
-              if (selections.batches) {
-                Object.entries(selections.batches).forEach(([itemCode, batches]) => {
-                  state.setLineBatches(itemCode, batches);
-                });
-              }
-
-              setBatchModalOpen(false);
-              setPendingData(null);
-            }}
-            lines={useSalesDocument.getState().lines}
-          />
-
-          <RequestDocumentGenerationModal
-            open={approvalModalOpen}
-            onClose={() => setApprovalModalOpen(false)}
-            templates={approvalTemplates}
-            onConfirm={async (remarksMap) => {
-             console.log("[SQ approval] modal confirm", {
-               pendingReApproval,
-               approvalRequestCode: docNav.approvalRequestCode,
-               hasPendingFinalData: !!pendingFinalData,
-               templates: approvalTemplates.map((t) => ({ Code: t.Code, Name: t.Name })),
-               remarksMap,
-             });
-             if (pendingReApproval) {
-                console.log("[SQ approval] re-opening existing approval request", Number(docNav.approvalRequestCode) || 0);
-                await runReopenApproval(Number(docNav.approvalRequestCode) || 0);
-                setPendingReApproval(null);
-                setPendingFinalData(null);
-                setApprovalModalOpen(false);
-                submitModeRef.current = "default";
-                finishAndReset();
-                setBadgeState(null);
+              if (isRejectedApproval && docNav.draftEntry) {
+                toast.info(REJECTED_DOC_EDIT_BLOCKED_MSG);
                 return;
               }
 
-              if (!pendingFinalData) return;
+              if (isPendingApproval && docNav.draftEntry) {
+                toast.info("This document is currently awaiting approval. You cannot modify it until it has been approved or rejected.");
+                return;
+              }
 
-              const finalData = {
-                ...(pendingFinalData as any),
-                Comments: (pendingFinalData as any).Comments || "",
-              } as T;
-
-              const result = await onSubmit(finalData);
-              setPendingFinalData(null);
-
-              if (
-                result &&
-                (result as any).IsDraft &&
-                (result as any).DocEntry &&
-                !isCustomApprovalEngineResult(result)
-              ) {
-                const tpl = approvalTemplates[0];
-                const remarks = tpl ? (remarksMap[tpl.Code] ?? "").trim() : "";
-                if (remarks) {
+              if (isApprovedDraft && docNav.draftEntry) {
+                const approvedChanged = hasDraftChanges(state.loadedDraftData, state.lines, finalData);
+                const confirmedUnchanged = approvedChanged
+                  ? false
+                  : !(await validateDraftChanged(Number(docNav.draftEntry), state.lines, finalData));
+                console.log("[SQ submit] approved-draft branch", { approvedChanged, confirmedUnchanged });
+                if (confirmedUnchanged) {
                   try {
-                    await submitApprovalRequest(0, {
-                      TemplateCode: tpl?.Code,
-                      ObjectEntry: Number((result as any).DocEntry),
-                      ObjectType: DRAFT_OBJECT_TYPES[0],
-                      IsDraft: "Y",
-                      OriginatorID: user?.sapUserId,
-                      Remarks: remarks,
-                    });
+                    const result = await onSubmit(finalData);
+                    await finishSubmit(finalData, result);
+                    setBadgeState(null);
+                    return;
                   } catch (err: any) {
-                    toast.warning(
-                      err?.response?.data?.Message ||
-                        "Document was created, but the approval remarks could not be attached."
-                    );
+                    const msg = err?.response?.data?.Message || err?.message || "";
+                    if (!/updated after it was approved|already updated after|updated after approval|re-?approv/i.test(msg)) {
+                      toast.error(msg || "Failed to create the document");
+                      return;
+                    }
                   }
+                }
+
+                toast.info(APPROVED_DOC_EDIT_BLOCKED_MSG);
+                return;
+              }
+
+              const currentUserId = user?.sapUserId;
+              if (currentUserId) {
+                setIsCheckingApproval(true);
+                try {
+                  const activeTemplates = await planDocumentApproval(
+                    currentUserId,
+                    docType,
+                    finalData as unknown as Record<string, unknown>
+                  );
+                  console.log("[SQ submit] new-doc approval check", { templatesFound: activeTemplates?.length ?? 0 });
+                  if (activeTemplates && activeTemplates.length > 0) {
+                    setApprovalTemplates(activeTemplates);
+                    setPendingReApproval(null);
+                    setPendingFinalData(finalData);
+                    setApprovalModalOpen(true);
+                    setIsCheckingApproval(false);
+                    return;
+                  }
+                } catch (err: any) {
+                  const message = err?.response?.data?.Message || err?.response?.data?.message;
+                  toast.error(message || "The approval query could not be checked. The document was not saved.");
+                  return;
+                } finally {
+                  setIsCheckingApproval(false);
                 }
               }
 
-              submitModeRef.current = "default";
-              finishAndReset();
-              setBadgeState(null);
-            }}
-          />
+              try {
+                const result = await onSubmit(finalData);
+                await finishSubmit(finalData, result);
+              } catch (error) {
+                console.error("Submit Error:", error);
+              }
+            })}
+            className="flex flex-col min-h-screen bg-background"
+          >
 
-          <FMSSelectionModal
-            open={fmsSelectionOpen}
-            onClose={() => setFmsSelectionOpen(false)}
-            rows={fmsSelectionData.rows}
-            columns={fmsSelectionData.columns}
-            targetField={fmsSelectionData.targetField}
-            onSelect={fmsSelectionData.onSelect}
-          />
-        </form>
-      </FormProvider>
-     </FmsProvider>
+            <HeaderActionPortal>
+              <HeaderActions
+                DocEntry={DocEntry}
+                objectCode={docType}
+                reset={reset}
+                defaultValues={defaultValues}
+                resetStore={handleNewDocumentClick}
+                allowedActions={allowedActions}
+                menuId={menuId ?? undefined}
+              />
+            </HeaderActionPortal>
+
+            <div className="flex justify-between items-center px-6 py-3 border-[#ECF3FF] bg-[#ECF3FF]  text-[#465fff] shrink-0">
+              <div className="flex items-center gap-3">
+                <h1 className="text-xl font-semibold flex items-center gap-2">
+                  {config.title}
+                  {draftBadgeVisible && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
+                      Draft
+                    </span>
+                  )}
+                  {statusBadge === "pending" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-sky-600 bg-sky-50 border border-sky-200/60 rounded px-1.5 py-0.5">
+                      Pending
+                    </span>
+                  )}
+                  {statusBadge === "approved" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-600 bg-emerald-50 border border-emerald-200/60 rounded px-1.5 py-0.5">
+                      Approved
+                    </span>
+                  )}
+                  {statusBadge === "rejected" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 bg-rose-50 border border-rose-200/60 rounded px-1.5 py-0.5">
+                      Rejected
+                    </span>
+                  )}
+                  {statusBadge === "generated" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-violet-600 bg-violet-50 border border-violet-200/60 rounded px-1.5 py-0.5">
+                      Generated
+                    </span>
+                  )}
+                  {statusBadge === "canceled" && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600 bg-slate-50 border border-slate-200/60 rounded px-1.5 py-0.5">
+                      Canceled
+                    </span>
+                  )}
+                  <WpDraftApprovalActions
+                    engine={String(watch("U_WP_ApprEngine" as never) || "")}
+                    status={statusBadge}
+                    draftEntry={Number(docNav.draftEntry) || undefined}
+                  />
+                </h1>
+              </div>
+              {actions && <div>{actions}</div>}
+            </div>
+
+            <div className="flex flex-col min-h-0 overflow-hidden px-6 py-4 flex-1">
+              {relMapStore.isOpen ? (
+                <RelationshipMapView
+                  docType={relMapStore.docType || docType}
+                  docEntry={relMapStore.docEntry || DocEntry}
+                  docNum={relMapStore.docNum || (watch as any)("DocNum")}
+                  menuId={relMapStore.menuId}
+                  onClose={relMapStore.closeMap}
+                />
+              ) : (
+                <HeaderFetchContext.Provider value={headerFetchRef}>
+                  {children}
+                </HeaderFetchContext.Provider>
+              )}
+            </div>
+
+            {!shouldHideSubmit && !relMapStore.isOpen && (
+              <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
+                <div className="flex items-center gap-3">
+                  {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
+                    <Select
+                      value={selectedCopyFrom}
+                      disabled={!customer?.CardCode || copyFromOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom}
+                      onValueChange={(value) => {
+                        const type = parseInt(value) as DocumentType;
+                        setCopyFromType(type);
+                        fetchCopyFromData(type);
+                        setTimeout(() => setSelectedCopyFrom(""), 0);
+                      }}
+                    >
+                      <SelectTrigger
+                        className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                        disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
+                      >
+                        <div className="flex items-center gap-2">
+                          {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                          <SelectValue placeholder="Copy From" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {copyFromOptions.map((type) => (
+                            <SelectItem key={type} value={type.toString()}>
+                              {type === DocumentType.Quotation ? "Sales Quotation" :
+                                type === DocumentType.Order ? "Sales Order" :
+                                  type === DocumentType.Delivery ? "Delivery" :
+                                    type === DocumentType.ARInvoice ? "A/R Invoice" :
+                                      type === DocumentType.ReturnRequest ? "Sales Return Request" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  )}
+
+
+
+               {getFieldSettings(docType, "headerFieds", "CopyTo").visible !== false && (
+                    <Select
+                      value={selectedCopyTo}
+                      disabled={allowedCopyToOptions.length === 0 || isLoadingDocument || isLoadingCopyFrom || isLoadingCopyTo}
+                      onValueChange={(value) => {
+                        setSelectedCopyTo(value);
+                        handleCopyClick(value);
+                      }}
+                    >
+                      <SelectTrigger
+                        className="w-[180px] h-9 bg-slate-800 text-white hover:bg-zinc-800 focus:ring-0"
+                        disabled={isLoadingCopyTo}
+                      >
+                        <div className="flex items-center gap-2 text-white ">
+                          {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                          <Copy className="h-4 w-4 text-white " />
+                          <SelectValue placeholder="Copy To" className="text-white" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {allowedCopyToOptions.includes(DocumentType.Order) && (
+                            <SelectItem value={DocumentType.Order.toString()}>
+                              Sales Order
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.Delivery) && (
+                            <SelectItem value={DocumentType.Delivery.toString()}>
+                              Delivery
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.ARInvoice) && (
+                            <SelectItem value={DocumentType.ARInvoice.toString()}>
+                              AR Invoice
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.DownPaymentRequest) && (
+                            <SelectItem value={DocumentType.DownPaymentRequest.toString()}>
+                              A/R Down Payment Request
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.DownPaymentInvoice) && (
+                            <SelectItem value={DocumentType.DownPaymentInvoice.toString()}>
+                              A/R Down Payment Invoice
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.CreditMemo) && (
+                            <SelectItem value={DocumentType.CreditMemo.toString()}>
+                              A/R Credit Memo
+                            </SelectItem>
+                          )}
+                          {allowedCopyToOptions.includes(DocumentType.SalesReturn) && (
+                            <SelectItem value={DocumentType.SalesReturn.toString()}>
+                              Sales Return
+                            </SelectItem>
+                          )}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  )}
+
+
+
+
+
+                  <ButtonGroup   >
+                    <Button
+                      type="submit"
+                      onClick={() => {
+                        submitModeRef.current = "default";
+                      }}
+                      disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
+                      className="min-w-[100px] bg-green-600 hover:bg-green-700 text-white  "
+                    >
+                      <Send className=" h-4 w-4" />
+                      {getSubmitButtonText()}
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
+                          className="px-2 bg-green-600 hover:bg-green-700 text-white "
+                          aria-label="More submit options"
+                        >
+                          <ChevronDown className="size-4 text-white" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            submitModeRef.current = "view";
+                            formRef.current?.requestSubmit();
+                          }}
+                        >
+                          {getSubmitAndViewButtonText()}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </ButtonGroup>
+                </div>
+              </div>
+            )}
+
+            <GenericModal
+              title={`Select ${copyFromType === DocumentType.Quotation ? 'Quotation' : copyFromType === DocumentType.Order ? 'Order' : 'Delivery'}`}
+              open={copyFromOpen}
+              onClose={() => setCopyFromOpen(false)}
+              onSelect={handleCopyFromSelect}
+              data={copyFromData}
+              columns={[
+                { key: "DocNum", label: "Doc Num" },
+                { key: "CardName", label: "Customer Name" },
+                { key: "RefDate", label: "Date" },
+                { key: "DueDate", label: "Due Date" },
+              ]}
+              getSelectValue={(item) => item.DocNum}
+              isLoading={isLoadingCopyFrom}
+            />
+            <UDFLayout docType={docType} values={storeUdfs} allowedFields={fieldAccess} />
+
+            <SerialNumberSelectionDialog
+              open={serialModalOpen}
+              onClose={() => {
+                setSerialModalOpen(false);
+                setPendingData(null);
+              }}
+              onConfirm={async (selections) => {
+                const state = useSalesDocument.getState();
+
+                if (selections.serials) {
+                  Object.entries(selections.serials).forEach(([itemCode, serials]) => {
+                    state.setLineSerials(itemCode, serials);
+                  });
+                }
+
+                const updatedLines = useSalesDocument.getState().lines;
+                setSerialModalOpen(false);
+
+                if (linesNeedBatchAllocation(updatedLines)) {
+                  setBatchModalOpen(true);
+                  return;
+                }
+
+                setPendingData(null);
+              }}
+              lines={useSalesDocument.getState().lines}
+            />
+
+            <BatchNumberSelectionDialog
+              open={batchModalOpen}
+              onClose={() => {
+                setBatchModalOpen(false);
+                setPendingData(null);
+              }}
+              onConfirm={async (selections) => {
+                const state = useSalesDocument.getState();
+
+                if (selections.batches) {
+                  Object.entries(selections.batches).forEach(([itemCode, batches]) => {
+                    state.setLineBatches(itemCode, batches);
+                  });
+                }
+
+                setBatchModalOpen(false);
+                setPendingData(null);
+              }}
+              lines={useSalesDocument.getState().lines}
+            />
+
+            <RequestDocumentGenerationModal
+              open={approvalModalOpen}
+              onClose={() => setApprovalModalOpen(false)}
+              templates={approvalTemplates}
+              onConfirm={async (remarksMap) => {
+                console.log("[SQ approval] modal confirm", {
+                  pendingReApproval,
+                  approvalRequestCode: docNav.approvalRequestCode,
+                  hasPendingFinalData: !!pendingFinalData,
+                  templates: approvalTemplates.map((t) => ({ Code: t.Code, Name: t.Name })),
+                  remarksMap,
+                });
+                if (pendingReApproval) {
+                  console.log("[SQ approval] re-opening existing approval request", Number(docNav.approvalRequestCode) || 0);
+                  await runReopenApproval(Number(docNav.approvalRequestCode) || 0);
+                  setPendingReApproval(null);
+                  setPendingFinalData(null);
+                  setApprovalModalOpen(false);
+                  submitModeRef.current = "default";
+                  finishAndReset();
+                  setBadgeState(null);
+                  return;
+                }
+
+                if (!pendingFinalData) return;
+
+                const finalData = {
+                  ...(pendingFinalData as any),
+                  Comments: (pendingFinalData as any).Comments || "",
+                } as T;
+
+                const result = await onSubmit(finalData);
+                setPendingFinalData(null);
+
+                if (
+                  result &&
+                  (result as any).IsDraft &&
+                  (result as any).DocEntry &&
+                  !isCustomApprovalEngineResult(result)
+                ) {
+                  const tpl = approvalTemplates[0];
+                  const remarks = tpl ? (remarksMap[tpl.Code] ?? "").trim() : "";
+                  if (remarks) {
+                    try {
+                      await submitApprovalRequest(0, {
+                        TemplateCode: tpl?.Code,
+                        ObjectEntry: Number((result as any).DocEntry),
+                        ObjectType: DRAFT_OBJECT_TYPES[0],
+                        IsDraft: "Y",
+                        OriginatorID: user?.sapUserId,
+                        Remarks: remarks,
+                      });
+                    } catch (err: any) {
+                      toast.warning(
+                        err?.response?.data?.Message ||
+                        "Document was created, but the approval remarks could not be attached."
+                      );
+                    }
+                  }
+                }
+
+                submitModeRef.current = "default";
+                finishAndReset();
+                setBadgeState(null);
+              }}
+            />
+
+            <FMSSelectionModal
+              open={fmsSelectionOpen}
+              onClose={() => setFmsSelectionOpen(false)}
+              rows={fmsSelectionData.rows}
+              columns={fmsSelectionData.columns}
+              targetField={fmsSelectionData.targetField}
+              onSelect={fmsSelectionData.onSelect}
+            />
+          </form>
+        </FormProvider>
+      </FmsProvider>
     </SalesDocContext.Provider>
   );
 }

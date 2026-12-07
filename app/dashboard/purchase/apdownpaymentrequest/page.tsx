@@ -4,6 +4,7 @@ import {
   patchAPDownPaymentRequest,
   postAPDownPaymentRequest,
 } from "@/api+/sap/purchase/purchaseService";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 import { PurchaseDocumentLayout } from "@/components/purchase/PurchaseDocumentLayout";
 import { PurchaseFooter } from "@/components/purchase/PurchaseFooter";
 import { PurchaseItems } from "@/components/purchase/PurchaseItems";
@@ -172,7 +173,11 @@ export default function APDownPaymentRequestPage() {
         title={"AP Down Payment Request"}
       >
         <div className="flex flex-col gap-6">
-          <PurchaseVendorHeader docType={DocumentType.APDownPaymentRequest} />
+          {/* <PurchaseVendorHeader docType={DocumentType.APDownPaymentRequest} /> */}
+         
+          <DummyPurchaseVendorHeader docType={DocumentType.APDownPaymentRequest} />
+         
+         
           <PurchaseItems />
           <PurchaseFooter />
         </div>

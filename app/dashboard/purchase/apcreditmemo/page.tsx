@@ -12,6 +12,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchApCreditMemo, postApCreditMemo, } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { DummyPurchaseVendorHeader } from "@/components/purchase/DummyPurchaseVendorHeader";
 
 const today = new Date().toISOString().split("T")[0];
 
@@ -141,7 +142,9 @@ export default function APCreditMemoPage() {
       docType={DocumentType.APCreditMemo}
     >
       <div className="flex flex-col gap-6">
-        <PurchaseVendorHeader docType={Number(DocumentType.APCreditMemo)} />
+        {/* <PurchaseVendorHeader docType={Number(DocumentType.APCreditMemo)} /> */}
+        <DummyPurchaseVendorHeader docType={Number(DocumentType.APCreditMemo)} />
+       
         <PurchaseItems />
         <PurchaseFooter />
       </div>
