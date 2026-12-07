@@ -30,6 +30,7 @@ import { useUDFStore } from "@/stores/useUDFStore";
 import { useFmsContext } from "@/hooks/useFMS";
 import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
+import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { Plus, Check } from "lucide-react";
 
 interface DocumentUDFList<T extends FieldValues> {
@@ -86,6 +87,7 @@ export function UDFLayout<T extends FieldValues>({
   const { control, setValue, register } = useFormContext<T>();
   const { triggerFMS } = useFmsContext();
   const { enabled: isUicEditMode, fields: uicFields, addField: addUicField } = useUicEditContext();
+  const { hasFieldPosition } = useUicConfig();
 
   const instanceId = useRef<symbol | null>(null);
   if (!instanceId.current) instanceId.current = Symbol("udf-layout");
@@ -293,7 +295,10 @@ export function UDFLayout<T extends FieldValues>({
               {definitions && definitions.length > 0 ? (
                 definitions.map((udf) => {
                   const fieldKey = `U_${udf.Name}`;
-                  const alreadyPlaced = !!uicFields[fieldKey];
+                  const alreadyPlaced = isUicEditMode ? !!uicFields[fieldKey] : hasFieldPosition(fieldKey);
+
+                  if (alreadyPlaced) return null;
+
                   return (
                     <div key={udf.FieldID} className="py-2 space-y-2">
                       {renderField(udf)}

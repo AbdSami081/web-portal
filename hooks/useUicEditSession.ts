@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getUicFieldPositions, saveUicFieldPositions } from "@/api+/sap/uiCustomization/uiCustomizationService";
 import { DEFAULT_UIC_GAPS, formatFieldSpacing, parseFieldSpacing, UIC_LAYOUT_KEY, UicGaps, UicVAlign } from "@/lib/config/uiCustomization/fieldSpacing";
 import { UicFieldPosition } from "@/types/uiCustomization.type";
@@ -76,6 +76,12 @@ export function useUicEditSession(params: {
   const [gaps, setGaps] = useState<UicGaps>(DEFAULT_UIC_GAPS);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Dynamic (UDF) field keys are never in defaultOrder, so they'd otherwise fall outside
+  // the backend's validFieldKeys sanitization and silently never persist. This tracks
+  // every dynamic key this session has ever seen - loaded from a prior save, or added via
+  // "Add to Header" - so save() can authorize them (and let a removed one's stale row be
+  // cleaned up, since it's in validFieldKeys but no longer in the rows being written).
+  const seenDynamicKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!enabled || !tmplCode) return;
@@ -85,6 +91,11 @@ export function useUicEditSession(params: {
     const load = async () => {
       try {
         const rows = await getUicFieldPositions(tmplCode, objType);
+        rows.forEach((row) => {
+          if (row.FieldKey !== UIC_LAYOUT_KEY && !(row.FieldKey in defaultOrder)) {
+            seenDynamicKeysRef.current.add(row.FieldKey);
+          }
+        });
         const layout = rows.find((row) => row.FieldKey === UIC_LAYOUT_KEY);
         const fieldRows = rows.filter((row) => row.FieldKey !== UIC_LAYOUT_KEY);
         const paired = buildDefaultFields(defaultOrder, fieldLabels, columns);
@@ -196,10 +207,19 @@ export function useUicEditSession(params: {
   }, []);
 
   const addField = useCallback((key: string, label: string) => {
+    seenDynamicKeysRef.current.add(key);
     setFields((prev) => {
       if (prev[key]) return prev;
       const maxOrder = Object.values(prev).reduce((max, f) => Math.max(max, f.order), 0);
       return { ...prev, [key]: defaultField(key, label, maxOrder + 10) };
+    });
+  }, []);
+
+  const removeField = useCallback((key: string) => {
+    setFields((prev) => {
+      if (!(key in prev)) return prev;
+      const { [key]: _removed, ...rest } = prev;
+      return rest;
     });
   }, []);
 
@@ -229,11 +249,12 @@ export function useUicEditSession(params: {
         Mandatory: "N",
         Alignment: "Left",
       });
-      await saveUicFieldPositions(tmplCode, objType, rows, [...Object.keys(defaultOrder), UIC_LAYOUT_KEY]);
+      const validFieldKeys = [...Object.keys(defaultOrder), UIC_LAYOUT_KEY, ...seenDynamicKeysRef.current];
+      await saveUicFieldPositions(tmplCode, objType, rows, validFieldKeys);
     } finally {
       setSaving(false);
     }
   }, [tmplCode, objType, fields, gaps, defaultOrder, fieldLabels]);
 
-  return { fields, gaps, setGap, loaded, saving, updateField, placeField, addField, save };
+  return { fields, gaps, setGap, loaded, saving, updateField, placeField, addField, removeField, save };
 }

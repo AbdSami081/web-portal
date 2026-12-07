@@ -33,6 +33,9 @@ import { getBusinessPartnerFull, getWithholdingTaxCodes } from "@/api+/sap/maste
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { UicFieldSlot, UicFieldGrid, UicEditModeExtraFields } from "@/components/ui-customization/UicFieldSlot";
+import { Controller } from "react-hook-form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toDateInputValue, toTimeInputValue, isUdfFieldAllowed } from "@/components/shared/UDFSheet";
 import { UIC_SALES_HEADER_DEFAULT_ORDER } from "@/lib/config/uiCustomization/salesFieldMap";
 import { useDefaultSeries } from "@/hooks/useDefaultSeries";
 import { useSeriesName } from "@/hooks/useSeriesName";
@@ -56,6 +59,7 @@ export function DocumentHeader() {
     register,
     watch,
     setValue,
+    control,
     formState: { errors },
   } = useFormContext();
 
@@ -156,14 +160,17 @@ export function DocumentHeader() {
       setCloseModalOpen(false);
     }
   };
+const headerUdfDefinitions = useUDFStore((state) => state.definitions[config.type]) || [];
+const knownUdfKeys = new Set(headerUdfDefinitions.map((udf: any) => `U_${udf.Name}`));
+
 const fieldAccess = useSalesDocument(
   (state) => state.fieldAccess
 );
 
 const hasFieldAccess = (fieldName: string) =>
   fieldAccess.includes(fieldName);
-  const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, hasLayout } = useUicConfig();
-  const { enabled: uicEditing } = useUicEditContext();
+  const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, hasLayout } = useUicConfig();
+  const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
   const customLayout = uicEditing || hasLayout;
   const cardInGrid = hasLayout && !uicEditing;
   const canChangeStatus = isLoadedDocument && !isClosing && watchedStatus === "bost_Open";
@@ -858,7 +865,113 @@ const hasFieldAccess = (fieldName: string) =>
           )}
           </div>
         </div>
-        {customLayout && <UicEditModeExtraFields />}
+
+        {/* Render UDF fields - a UDF only renders once explicitly placed on the layout
+            via "Add to Header" (unlike standard catalog fields, which always render). */}
+        {headerUdfDefinitions.map((udf: any) => {
+          const fieldKey = `U_${udf.Name}`;
+          const isPlaced = uicEditing ? !!uicEditFields[fieldKey] : hasFieldPosition(fieldKey);
+          if (!isPlaced || !isUdfFieldAllowed(fieldKey, fieldAccess) || !isUicVisible(fieldKey)) return null;
+
+          const label = (
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption(fieldKey, udf.Description || fieldKey)}
+              {isUicMandatory(fieldKey) && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
+          );
+
+          let control_: React.ReactNode;
+          if (udf.SubType === "st_Checkbox") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Checkbox
+                    checked={field.value === "Y" || field.value === "tYES" || field.value === true}
+                    onCheckedChange={(checked) => field.onChange(checked ? "Y" : "N")}
+                    disabled={isHeaderDisabled}
+                  />
+                )}
+              />
+            );
+          } else if (udf.ValidValuesMD && udf.ValidValuesMD.length > 0) {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} value={(field.value as string) || ""} disabled={isHeaderDisabled}>
+                    <SelectTrigger className="h-8 w-48">
+                      <SelectValue placeholder={`Select ${udf.Description}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {udf.ValidValuesMD.map((vv: any) => (
+                        <SelectItem key={vv.Value} value={vv.Value}>
+                          {vv.Description}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            );
+          } else if (udf.Type === "db_Date" && udf.SubType === "st_Time") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Input
+                    type="time"
+                    value={toTimeInputValue(field.value)}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    className="h-8 w-48"
+                    disabled={isHeaderDisabled}
+                  />
+                )}
+              />
+            );
+          } else if (udf.Type === "db_Date") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Input
+                    type="date"
+                    value={toDateInputValue(field.value)}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    className="h-8 w-48"
+                    disabled={isHeaderDisabled}
+                  />
+                )}
+              />
+            );
+          } else {
+            const isNumeric = udf.Type === "db_Numeric" || udf.Type === "db_Float";
+            control_ = (
+              <Input
+                type={isNumeric ? "number" : "text"}
+                {...register(fieldKey)}
+                className="h-8 w-48"
+                placeholder={udf.Description || fieldKey}
+                disabled={isHeaderDisabled}
+              />
+            );
+          }
+
+          return (
+            <UicFieldSlot key={fieldKey} fieldKey={fieldKey} defaultOrder={999 + (udf.FieldID || 0)}>
+              <div className="flex items-center w-full gap-3">
+                {label}
+                {control_}
+              </div>
+            </UicFieldSlot>
+          );
+        })}
+
+        {customLayout && <UicEditModeExtraFields knownUdfKeys={knownUdfKeys} />}
         </UicFieldGrid>
         <BusinessPartnerSelectorDialog
           open={modalOpen}

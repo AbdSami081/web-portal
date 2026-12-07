@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, Controller } from "react-hook-form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toDateInputValue, toTimeInputValue, isUdfFieldAllowed } from "@/components/shared/UDFSheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppLabel } from "@/components/Custom/AppLabel";
@@ -45,6 +47,7 @@ import { BusinessPartner } from "@/types/purchase/businessPartner.type";
 import { usePurchaseDocConfig, useHeaderFetchRef } from "../purchase/PurchaseDocumentLayout";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { toast } from "sonner";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { DocumentType } from "@/types/master/DocumentType";
@@ -56,6 +59,7 @@ import { redirectIfWpGeneratedDraft, withResolvedPostedDocument } from "@/lib/dr
 import { useAuth } from "@/context/authContext";
 import { getAdminSettings } from "@/api+/sap/administration/administrationService";
 import { useBranchStore } from "@/stores/useBranchStore";
+import { useUDFStore } from "@/stores/useUDFStore";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { hydrateLineAllocations } from "@/lib/sap/helpers/hydrateLineAllocations";
 import { useDefaultSeries } from "@/hooks/useDefaultSeries";
@@ -121,10 +125,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     register,
     watch,
     setValue,
+    control,
   } = useFormContext();
   const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
-  const { isFieldVisible: isUicVisible, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
+  const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
+  const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
   const { user } = useAuth();
 
   const config = usePurchaseDocConfig();
@@ -937,6 +943,113 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             </div>
             </UicFieldSlot>
           )}
+
+          {/* Render UDF fields - a UDF only renders once explicitly placed on the layout
+              via "Add to Header" (unlike standard catalog fields, which always render). */}
+          {(useUDFStore((state) => state.definitions[config.type]) || []).map((udf: any) => {
+            const fieldKey = `U_${udf.Name}`;
+            const isPlaced = uicEditing ? !!uicEditFields[fieldKey] : hasFieldPosition(fieldKey);
+            if (!isPlaced || !isUdfFieldAllowed(fieldKey, fieldAccess) || !isUicVisible(fieldKey)) return null;
+
+            const alignClass = getFieldAlignment(fieldKey, "Right") === "Left" ? "justify-start" : getFieldAlignment(fieldKey, "Right") === "Center" ? "justify-center" : "justify-end";
+
+            const label = (
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption(fieldKey, udf.Description || fieldKey)}
+                {isUicMandatory(fieldKey) && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
+            );
+
+            let control_: React.ReactNode;
+            if (udf.SubType === "st_Checkbox") {
+              control_ = (
+                <Controller
+                  control={control}
+                  name={fieldKey}
+                  render={({ field }) => (
+                    <Checkbox
+                      checked={field.value === "Y" || field.value === "tYES" || field.value === true}
+                      onCheckedChange={(checked) => field.onChange(checked ? "Y" : "N")}
+                      disabled={isHeaderDisabled}
+                    />
+                  )}
+                />
+              );
+            } else if (udf.ValidValuesMD && udf.ValidValuesMD.length > 0) {
+              control_ = (
+                <Controller
+                  control={control}
+                  name={fieldKey}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={(field.value as string) || ""} disabled={isHeaderDisabled}>
+                      <SelectTrigger className="h-8 w-48">
+                        <SelectValue placeholder={`Select ${udf.Description}`} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {udf.ValidValuesMD.map((vv: any) => (
+                          <SelectItem key={vv.Value} value={vv.Value}>
+                            {vv.Description}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              );
+            } else if (udf.Type === "db_Date" && udf.SubType === "st_Time") {
+              control_ = (
+                <Controller
+                  control={control}
+                  name={fieldKey}
+                  render={({ field }) => (
+                    <Input
+                      type="time"
+                      value={toTimeInputValue(field.value)}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      className="h-8 w-48"
+                      disabled={isHeaderDisabled}
+                    />
+                  )}
+                />
+              );
+            } else if (udf.Type === "db_Date") {
+              control_ = (
+                <Controller
+                  control={control}
+                  name={fieldKey}
+                  render={({ field }) => (
+                    <Input
+                      type="date"
+                      value={toDateInputValue(field.value)}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      className="h-8 w-48"
+                      disabled={isHeaderDisabled}
+                    />
+                  )}
+                />
+              );
+            } else {
+              const isNumeric = udf.Type === "db_Numeric" || udf.Type === "db_Float";
+              control_ = (
+                <Input
+                  type={isNumeric ? "number" : "text"}
+                  {...register(fieldKey)}
+                  className="h-8 w-48"
+                  placeholder={udf.Description || fieldKey}
+                  disabled={isHeaderDisabled}
+                />
+              );
+            }
+
+            return (
+              <UicFieldSlot key={fieldKey} fieldKey={fieldKey} defaultOrder={999 + (udf.FieldID || 0)}>
+                <div className={`flex items-center w-full gap-3 ${alignClass}`}>
+                  {label}
+                  {control_}
+                </div>
+              </UicFieldSlot>
+            );
+          })}
         </UicFieldGrid>
         {!isPurchaseRequest && (
           <BusinessPartnerSelectorDialog

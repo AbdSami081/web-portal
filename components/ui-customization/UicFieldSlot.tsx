@@ -3,7 +3,7 @@
 import { createContext, ReactNode, useCallback, useContext, useId, useLayoutEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useDraggable } from "@dnd-kit/core";
-import { GripVertical } from "lucide-react";
+import { GripVertical, X } from "lucide-react";
 
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { UicVAlign, vAlignStyle } from "@/lib/config/uiCustomization/fieldSpacing";
@@ -84,7 +84,7 @@ function placementStyle(alignment: UicAlignment, variant: "columns" | "stack", v
 
 function FieldToolbar({ fieldKey, rank }: { fieldKey: string; rank: number }) {
   const grid = useContext(UicGridContext);
-  const { fields, placeField, updateField } = useUicEditContext();
+  const { fields, placeField, updateField, removeField, selectField } = useUicEditContext();
   const field = fields[fieldKey];
   if (!field) return null;
 
@@ -93,6 +93,7 @@ function FieldToolbar({ fieldKey, rank }: { fieldKey: string; rank: number }) {
   };
   const setSpace = (value: number) => updateField(fieldKey, { spaceBefore: Math.max(0, Math.min(48, value)) });
   const setVAlign = (vAlign: UicVAlign) => updateField(fieldKey, { vAlign });
+  const isRemovable = fieldKey.startsWith("U_");
 
   return (
     <div className="absolute -top-7 left-0 z-20 flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1 py-0.5 text-[10px] shadow" onClick={(event) => event.stopPropagation()}>
@@ -111,6 +112,22 @@ function FieldToolbar({ fieldKey, rank }: { fieldKey: string; rank: number }) {
       <button type="button" className="h-4 w-4 rounded border border-slate-200" onClick={() => setSpace(field.spaceBefore - 4)}>−</button>
       <span className="w-4 text-center">{field.spaceBefore}</span>
       <button type="button" className="h-4 w-4 rounded border border-slate-200" onClick={() => setSpace(field.spaceBefore + 4)}>+</button>
+      {isRemovable && (
+        <>
+          <span className="mx-0.5 h-3 w-px bg-slate-200" />
+          <button
+            type="button"
+            title="Remove from layout"
+            className="flex h-4 w-4 items-center justify-center rounded border border-rose-200 text-rose-500 hover:bg-rose-50"
+            onClick={() => {
+              removeField(fieldKey);
+              selectField(null);
+            }}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -135,13 +152,14 @@ function StaticFieldSlot({
   if (!hasLayout) return <div data-uic-field={fieldKey}>{children}</div>;
 
   const row = rankOf(grid.members, grid.meta, alignment, grid.variant, fieldKey, order);
+  const widthClass = grid.variant === "columns" ? "w-fit max-w-full [&>div]:!w-auto [&>div]:!justify-start" : "w-full";
 
   return (
     <div
       data-uic-field={fieldKey}
       data-uic-row={row}
       data-uic-align={alignment}
-      className="relative w-fit max-w-full [&>div]:!w-auto [&>div]:!justify-start"
+      className={`relative ${widthClass}`}
       style={placementStyle(alignment, grid.variant, vAlign, row, grid.columns, spaceBefore)}
     >
       {children}
@@ -176,7 +194,9 @@ function DraggableFieldSlot({ fieldKey, children }: { fieldKey: string; children
         selectField(fieldKey);
       }}
       style={placementStyle(field.alignment, grid.variant, field.vAlign, row, grid.columns, field.spaceBefore)}
-      className={`relative w-fit max-w-full rounded-md outline outline-1 outline-dashed [&>div]:!w-auto [&>div]:!justify-start ${
+      className={`relative rounded-md outline outline-1 outline-dashed ${
+        grid.variant === "columns" ? "w-fit max-w-full [&>div]:!w-auto [&>div]:!justify-start" : "w-full"
+      } ${
         markerBefore ? "shadow-[inset_0_3px_0_0_#2563eb]" : markerAfter ? "shadow-[inset_0_-3px_0_0_#2563eb]" : ""
       } ${selectedKey === fieldKey ? "outline-blue-500" : isDragging || activeKey === fieldKey ? "outline-blue-300 opacity-30" : "outline-slate-300"}`}
     >
@@ -296,14 +316,17 @@ export function UicGenericFieldSlot({ fieldKey, label }: { fieldKey: string; lab
   );
 }
 
-export function UicEditModeExtraFields() {
+export function UicEditModeExtraFields({ knownUdfKeys }: { knownUdfKeys?: Set<string> }) {
   const { enabled, fields } = useUicEditContext();
   if (!enabled) return null;
 
   return (
     <>
       {Object.values(fields)
-        .filter((field) => field.key.startsWith("U_"))
+        // UDFs with a real, data-bound input elsewhere on this header (passed in via
+        // knownUdfKeys) render through that slot instead - this generic placeholder is
+        // only a fallback for documents that have no dedicated UDF renderer yet.
+        .filter((field) => field.key.startsWith("U_") && !knownUdfKeys?.has(field.key))
         .map((field) => (
           <UicGenericFieldSlot key={field.key} fieldKey={field.key} label={field.caption} />
         ))}

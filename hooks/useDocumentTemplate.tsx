@@ -102,6 +102,7 @@ export function useUicConfig() {
   const { positionsByKey, mandatoryKeys, loaded, hasLayout, layoutColumns } = useContext(UicConfigContext);
 
   const isFieldVisible = (_fieldKey: string) => true;
+  const hasFieldPosition = (fieldKey: string) => !!positionsByKey[fieldKey];
 
   const getFieldCaption = (_fieldKey: string, fallback: string) => fallback;
 
@@ -135,6 +136,7 @@ export function useUicConfig() {
 
   return {
     isFieldVisible,
+    hasFieldPosition,
     getFieldCaption,
     isFieldMandatory,
     getFieldOrder,

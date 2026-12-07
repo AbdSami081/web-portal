@@ -39,6 +39,7 @@ interface UicEditContextValue {
   dragColumns: 2 | 3;
   gaps: UicGaps;
   addField: (key: string, label: string) => void;
+  removeField: (key: string) => void;
   selectField: (key: string | null) => void;
   updateField: (key: string, patch: Partial<UicEditField>) => void;
   placeField: (key: string, insertAt: number, alignment: UicAlignment, scope: string[], variant: "columns" | "stack", spaceBefore?: number) => void;
@@ -54,6 +55,7 @@ const UicEditContext = createContext<UicEditContextValue>({
   dragColumns: 2,
   gaps: DEFAULT_UIC_GAPS,
   addField: () => {},
+  removeField: () => {},
   selectField: () => {},
   updateField: () => {},
   placeField: () => {},
@@ -235,6 +237,7 @@ export function UicEditOverlay({
         dragColumns,
         gaps: editSession.gaps,
         addField: editSession.addField,
+        removeField: editSession.removeField,
         selectField: setSelectedKey,
         updateField: editSession.updateField,
         placeField: editSession.placeField,
