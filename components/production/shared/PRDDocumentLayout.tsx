@@ -357,15 +357,6 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
                 return;
               }
 
-              const isLoadedDocumentForSeries = Boolean(watch("AbsoluteEntry" as any) || watch("DocEntry" as any));
-              if (!isLoadedDocumentForSeries && !(Number((data as any).Series) > 0)) {
-                toast.error(
-                  useIFPRDDocument.getState().seriesError ||
-                    "A document series could not be determined for this document type. Please contact your SAP administrator before creating this document."
-                );
-                return;
-              }
-
               if (isRejectedApproval && docNav.draftEntry) {
                 toast.info(REJECTED_DOC_EDIT_BLOCKED_MSG);
                 return;
