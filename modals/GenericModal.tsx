@@ -11,12 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useEffect, useState } from "react";
-import { ArrowUpDown, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Maximize2, Minimize2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface Column {
-  key: string; 
-  label: string; 
+  key: string;
+  label: string;
 }
 
 interface GenericModalProps<T> {
@@ -38,6 +38,10 @@ interface GenericModalProps<T> {
 }
 
 type SortDirection = "asc" | "desc" | null;
+
+// Sticky header cell ki common class
+const thClass =
+  "sticky top-0 z-10 bg-zinc-50 shadow-[inset_0_-1px_0_0_theme(colors.zinc.200)]";
 
 export function GenericModal<T>({
   open,
@@ -63,6 +67,7 @@ export function GenericModal<T>({
   const [selectedItems, setSelectedItems] = useState<T[]>([]);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const handleSearchChange = (value: string) => {
     setSelected(null);
@@ -78,6 +83,7 @@ export function GenericModal<T>({
     if (!open) {
       setSelected(null);
       setSelectedItems([]);
+      setIsMaximized(false);
     }
   }, [open]);
 
@@ -159,7 +165,28 @@ export function GenericModal<T>({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full h-[85vh] flex flex-col p-6 overflow-hidden">
+      <DialogContent
+        className={`w-full flex flex-col p-6 pt-4 overflow-hidden transition-all duration-200 ${
+          isMaximized
+            ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]"
+            : "sm:max-w-6xl max-w-6xl h-[85vh]"
+        }`}
+      >
+        {/* Maximize / Restore: X button ke bilkul left me, same line par */}
+        <button
+          type="button"
+          onClick={() => setIsMaximized((prev) => !prev)}
+          title={isMaximized ? "Restore" : "Maximize"}
+          className="absolute right-10 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+        >
+          {isMaximized ? (
+            <Minimize2 className="h-4 w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4" />
+          )}
+          <span className="sr-only">{isMaximized ? "Restore" : "Maximize"}</span>
+        </button>
+
         <DialogHeader className="shrink-0">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -174,146 +201,146 @@ export function GenericModal<T>({
         </div>
 
         <div className="flex-1 min-h-0 border rounded-md mt-3 relative flex flex-col bg-white overflow-hidden">
-  
-          <div className="flex-1 overflow-y-auto">
-            <Table className="min-w-full border-collapse">
-              <TableHeader className="bg-zinc-50 sticky top-0 z-10">
-                  <TableRow>
-                    {multiple && (
-                      <TableHead className="w-[50px] bg-zinc-50">
-                        <Checkbox
-                          checked={filteredData.length > 0 && selectedItems.length === filteredData.length}
-                          onCheckedChange={toggleSelectAll}
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead className="w-[60px] bg-zinc-50 text-xs font-semibold">S#</TableHead>
-                    {columns.map((col) => (
-                      <TableHead
-                        key={col.key}
-                        className="cursor-pointer select-none px-4 py-3 bg-zinc-50 text-xs font-semibold text-zinc-700 whitespace-nowrap"
-                        onClick={() => handleSort(col.key)}
-                      >
-                        <div className="flex items-center gap-1.5 justify-between">
-                          <span>{col.label}</span>
-                          <span className="shrink-0">
-                            {sortKey === col.key ? (
-                              sortDirection === "asc" ? (
-                                <ChevronUp className="w-3 h-3 text-zinc-900" />
-                              ) : sortDirection === "desc" ? (
-                                <ChevronDown className="w-3 h-3 text-zinc-900" />
-                              ) : (
-                                <ArrowUpDown className="w-3 h-3 opacity-30" />
-                              )
+          {/* [&>div]:overflow-visible: shadcn Table ka internal wrapper scroll na kare, bahar wala div hi scroll kare */}
+          <div className="flex-1 overflow-auto [&>div]:overflow-visible">
+            <Table className="min-w-full border-separate border-spacing-0">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  {multiple && (
+                    <TableHead className={`${thClass} w-[50px]`}>
+                      <Checkbox
+                        checked={filteredData.length > 0 && selectedItems.length === filteredData.length}
+                        onCheckedChange={toggleSelectAll}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead className={`${thClass} w-[60px] text-xs font-semibold`}>S#</TableHead>
+                  {columns.map((col) => (
+                    <TableHead
+                      key={col.key}
+                      className={`${thClass} cursor-pointer select-none px-4 py-3 text-xs font-semibold text-zinc-700 whitespace-nowrap`}
+                      onClick={() => handleSort(col.key)}
+                    >
+                      <div className="flex items-center gap-1.5 justify-between">
+                        <span>{col.label}</span>
+                        <span className="shrink-0">
+                          {sortKey === col.key ? (
+                            sortDirection === "asc" ? (
+                              <ChevronUp className="w-3 h-3 text-zinc-900" />
+                            ) : sortDirection === "desc" ? (
+                              <ChevronDown className="w-3 h-3 text-zinc-900" />
                             ) : (
                               <ArrowUpDown className="w-3 h-3 opacity-30" />
-                            )}
-                          </span>
-                        </div>
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {showSkeleton ? (
-                    Array.from({ length: skeletonRowCount }).map((_, rowIdx) => (
-                      <TableRow key={`skeleton-${rowIdx}`} className="animate-pulse">
-                        {multiple && (
-                          <TableCell>
-                            <div className="h-4 w-4 rounded bg-zinc-200" />
-                          </TableCell>
-                        )}
-                        <TableCell>
-                          <div className="h-3 w-4 rounded bg-zinc-200" />
-                        </TableCell>
-                        {columns.map((col) => (
-                          <TableCell key={col.key} className="px-4 py-2.5">
-                            <div className="h-3 w-full max-w-[120px] rounded bg-zinc-200" />
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  ) : filteredData.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={skeletonColSpan} className="h-40 text-center text-sm text-zinc-400">
-                        <div className="flex flex-col items-center gap-2">
-                          <span>No records found.</span>
-                          {onRetry && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={onRetry}
-                              disabled={isLoading}
-                            >
-                              {isLoading ? "Retrying..." : "Retry"}
-                            </Button>
+                            )
+                          ) : (
+                            <ArrowUpDown className="w-3 h-3 opacity-30" />
                           )}
-                        </div>
+                        </span>
+                      </div>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {showSkeleton ? (
+                  Array.from({ length: skeletonRowCount }).map((_, rowIdx) => (
+                    <TableRow key={`skeleton-${rowIdx}`} className="animate-pulse">
+                      {multiple && (
+                        <TableCell>
+                          <div className="h-4 w-4 rounded bg-zinc-200" />
+                        </TableCell>
+                      )}
+                      <TableCell>
+                        <div className="h-3 w-4 rounded bg-zinc-200" />
                       </TableCell>
+                      {columns.map((col) => (
+                        <TableCell key={col.key} className="px-4 py-2.5">
+                          <div className="h-3 w-full max-w-[120px] rounded bg-zinc-200" />
+                        </TableCell>
+                      ))}
                     </TableRow>
-                  ) : (
-                    filteredData.map((item, index) => (
-                      <TableRow
-                        key={index}
-                        className={`cursor-pointer transition-colors ${
-                          multiple
-                            ? selectedItems.includes(item)
-                              ? "bg-zinc-100/70 hover:bg-zinc-100"
-                              : "hover:bg-zinc-50"
-                            : selected === item
-                            ? "bg-zinc-100 hover:bg-zinc-100"
-                            : "hover:bg-zinc-50"
-                        }`}
-                        onClick={() => {
-                          if (multiple) {
-                            toggleSelectItem(item);
-                          } else if (onRowClick) {
-                            onRowClick(item);
-                          } else {
-                            setSelected(item);
-                          }
-                        }}
-                        onDoubleClick={!multiple ? handleChoose : undefined}
-                      >
-                        {multiple && (
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <Checkbox
-                              checked={selectedItems.includes(item)}
-                              onCheckedChange={() => toggleSelectItem(item)}
-                            />
-                          </TableCell>
+                  ))
+                ) : filteredData.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={skeletonColSpan} className="h-40 text-center text-sm text-zinc-400">
+                      <div className="flex flex-col items-center gap-2">
+                        <span>No records found.</span>
+                        {onRetry && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={onRetry}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? "Retrying..." : "Retry"}
+                          </Button>
                         )}
-                        <TableCell className="text-zinc-500 font-mono text-xs">{index + 1}</TableCell>
-                        {columns.map((col) => {
-                          const rawVal = col.key === "index"
-                            ? index + 1
-                            : (item as any)[col.key] ?? (item as any)[col.key.charAt(0).toLowerCase() + col.key.slice(1)] ?? (item as any)[col.key.toUpperCase()] ?? "";
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredData.map((item, index) => (
+                    <TableRow
+                      key={index}
+                      className={`cursor-pointer transition-colors ${
+                        multiple
+                          ? selectedItems.includes(item)
+                            ? "bg-zinc-100/70 hover:bg-zinc-100"
+                            : "hover:bg-zinc-50"
+                          : selected === item
+                          ? "bg-zinc-100 hover:bg-zinc-100"
+                          : "hover:bg-zinc-50"
+                      }`}
+                      onClick={() => {
+                        if (multiple) {
+                          toggleSelectItem(item);
+                        } else if (onRowClick) {
+                          onRowClick(item);
+                        } else {
+                          setSelected(item);
+                        }
+                      }}
+                      onDoubleClick={!multiple ? handleChoose : undefined}
+                    >
+                      {multiple && (
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            checked={selectedItems.includes(item)}
+                            onCheckedChange={() => toggleSelectItem(item)}
+                          />
+                        </TableCell>
+                      )}
+                      <TableCell className="text-zinc-500 font-mono text-xs">{index + 1}</TableCell>
+                      {columns.map((col) => {
+                        const rawVal = col.key === "index"
+                          ? index + 1
+                          : (item as any)[col.key] ?? (item as any)[col.key.charAt(0).toLowerCase() + col.key.slice(1)] ?? (item as any)[col.key.toUpperCase()] ?? "";
 
-                          const displayVal = typeof rawVal === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(rawVal)
-                            ? rawVal.split('T')[0]
-                            : (typeof rawVal === 'object' && rawVal !== null) 
-                              ? JSON.stringify(rawVal) 
-                              : String(rawVal);
+                        const displayVal = typeof rawVal === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(rawVal)
+                          ? rawVal.split("T")[0]
+                          : (typeof rawVal === "object" && rawVal !== null)
+                            ? JSON.stringify(rawVal)
+                            : String(rawVal);
 
-                          return (
-                            <TableCell key={col.key} className="px-4 py-2.5 text-xs text-zinc-700 whitespace-nowrap max-w-xs truncate">
-                              {displayVal}
-                            </TableCell>
-                          );
-                        })}
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
+                        return (
+                          <TableCell key={col.key} className="px-4 py-2.5 text-xs text-zinc-700 whitespace-nowrap max-w-xs truncate">
+                            {displayVal}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
             </Table>
           </div>
 
           {!showSkeleton && hasMore && data.length >= 20 && (
             <div className="p-2 border-t bg-zinc-50 shrink-0">
               <Button
-                type="button" 
-                variant="ghost" 
+                type="button"
+                variant="ghost"
                 className="w-full text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 h-8 text-xs"
                 onClick={onLoadMore}
                 disabled={isLoading}

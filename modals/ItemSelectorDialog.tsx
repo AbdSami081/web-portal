@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -15,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Maximize2, Minimize2 } from "lucide-react";
 
 import { Item } from "@/types/sales/Item.type";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
@@ -41,6 +41,10 @@ interface Props {
   itemUsage?: ItemUsage;
 }
 
+// Sticky header cell ki common class
+const thClass =
+  "sticky top-0 z-10 bg-gray-100 p-2 text-left shadow-[inset_0_-1px_0_0_theme(colors.gray.200)]";
+
 export function ItemSelectorDialog({
   open,
   onClose,
@@ -58,8 +62,10 @@ export function ItemSelectorDialog({
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [lastSelectedIndex, setLastSelectedIndex] =
-    useState<number | null>(null);
+  const [lastSelectedIndex, setLastSelectedIndex] = useState<number | null>(
+    null,
+  );
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const top = 20;
 
@@ -69,23 +75,13 @@ export function ItemSelectorDialog({
   const normalizeResource = (resource: any): Item => ({
     ...resource,
 
-    ItemCode:
-      resource.ItemCode ||
-      resource.Code ||
-      resource.VisCode ||
-      "",
+    ItemCode: resource.ItemCode || resource.Code || resource.VisCode || "",
 
     ItemName:
-      resource.ItemName ||
-      resource.Name ||
-      resource.ItemDescription ||
-      "",
+      resource.ItemName || resource.Name || resource.ItemDescription || "",
 
     ItemDescription:
-      resource.ItemDescription ||
-      resource.Name ||
-      resource.ItemName ||
-      "",
+      resource.ItemDescription || resource.Name || resource.ItemName || "",
 
     SelectorType: "resource",
   });
@@ -94,7 +90,7 @@ export function ItemSelectorDialog({
     searchValue: string,
     pageNumber: number,
     append = true,
-    currentType: SelectorType = selectorType
+    currentType: SelectorType = selectorType,
   ) => {
     setLoading(true);
 
@@ -108,37 +104,26 @@ export function ItemSelectorDialog({
       if (currentType === "service") {
         const resources = await getResourcesList();
 
-        const query = searchValue
-          .trim()
-          .toLowerCase();
+        const query = searchValue.trim().toLowerCase();
 
         const filteredResources = query
           ? resources.filter((resource: any) => {
               const code = String(
-                resource.Code ||
-                  resource.VisCode ||
-                  resource.ItemCode ||
-                  ""
+                resource.Code || resource.VisCode || resource.ItemCode || "",
               ).toLowerCase();
 
               const name = String(
                 resource.Name ||
                   resource.ItemName ||
                   resource.ItemDescription ||
-                  ""
+                  "",
               ).toLowerCase();
 
-              return (
-                code.includes(query) ||
-                name.includes(query)
-              );
+              return code.includes(query) || name.includes(query);
             })
           : resources;
 
-        const normalizedResources =
-          filteredResources.map(
-            normalizeResource
-          );
+        const normalizedResources = filteredResources.map(normalizeResource);
 
         setItems(normalizedResources);
         setHasMore(false);
@@ -150,80 +135,45 @@ export function ItemSelectorDialog({
        * ITEM
        * Load Items
        */
-      const res = await getItemsList(
-        searchValue,
-        skip,
-        top,
-        itemUsage
-      );
+      const res = await getItemsList(searchValue, skip, top, itemUsage);
 
-      setItems((prev) =>
-        append ? [...prev, ...res] : res
-      );
+      setItems((prev) => (append ? [...prev, ...res] : res));
 
       setHasMore(res.length === top);
     } catch (err) {
       console.error(
-        `Failed to fetch ${
-          currentType === "service"
-            ? "resources"
-            : "items"
-        }`,
-        err
+        `Failed to fetch ${currentType === "service" ? "resources" : "items"}`,
+        err,
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const debouncedSearch =
-    useDebouncedCallback(
-      (value: string) => {
-        setItems([]);
-        setPage(1);
+  const debouncedSearch = useDebouncedCallback((value: string) => {
+    setItems([]);
+    setPage(1);
 
-        fetchItems(
-          value,
-          1,
-          false
-        );
-      },
-      500
-    );
+    fetchItems(value, 1, false);
+  }, 500);
 
   useEffect(() => {
     if (page > 1) {
-      fetchItems(
-        search,
-        page,
-        true
-      );
+      fetchItems(search, page, true);
     }
   }, [page]);
 
   useEffect(() => {
-    if (
-      open &&
-      !hasFetchedRef.current
-    ) {
-      fetchItems(
-        "",
-        1,
-        false
-      );
+    if (open && !hasFetchedRef.current) {
+      fetchItems("", 1, false);
 
       hasFetchedRef.current = true;
     }
   }, [open]);
 
   const handleLoadMore = () => {
-    if (
-      hasMore &&
-      !loading
-    ) {
-      setPage(
-        (prev) => prev + 1
-      );
+    if (hasMore && !loading) {
+      setPage((prev) => prev + 1);
     }
   };
 
@@ -247,9 +197,7 @@ export function ItemSelectorDialog({
     setSubmitting(true);
 
     setTimeout(() => {
-      onSelectItems(
-        selectedItems
-      );
+      onSelectItems(selectedItems);
 
       handleClose();
 
@@ -266,6 +214,7 @@ export function ItemSelectorDialog({
     setHasMore(true);
     setLastSelectedIndex(null);
     setSelectorType(type);
+    setIsMaximized(false);
     hasFetchedRef.current = false;
 
     onClose();
@@ -274,112 +223,96 @@ export function ItemSelectorDialog({
   const handleRowClick = (
     idx: number,
     itemCode: string,
-    e: React.MouseEvent
+    e: React.MouseEvent,
   ) => {
-    let newSelectedCodes = [
-      ...selectedCodes,
-    ];
+    let newSelectedCodes = [...selectedCodes];
 
     /**
      * SINGLE SELECT
      */
     if (!multiple) {
-      newSelectedCodes = [
-        itemCode,
-      ];
+      newSelectedCodes = [itemCode];
       selectedItemsRef.current.clear();
       selectedItemsRef.current.set(itemCode, items[idx]);
-    }
+    } else if (e.shiftKey && lastSelectedIndex !== null) {
 
     /**
      * SHIFT SELECT
      */
-    else if (
-      e.shiftKey &&
-      lastSelectedIndex !== null
-    ) {
-      const start = Math.min(
-        lastSelectedIndex,
-        idx
-      );
+      const start = Math.min(lastSelectedIndex, idx);
 
-      const end = Math.max(
-        lastSelectedIndex,
-        idx
-      );
+      const end = Math.max(lastSelectedIndex, idx);
 
       const rangeSlice = items.slice(start, end + 1);
       const rangeItems = rangeSlice.map((item) => item.ItemCode);
-      rangeSlice.forEach((item) => selectedItemsRef.current.set(item.ItemCode, item));
+      rangeSlice.forEach((item) =>
+        selectedItemsRef.current.set(item.ItemCode, item),
+      );
 
-      newSelectedCodes =
-        Array.from(
-          new Set([
-            ...newSelectedCodes,
-            ...rangeItems,
-          ])
-        );
-    }
+      newSelectedCodes = Array.from(
+        new Set([...newSelectedCodes, ...rangeItems]),
+      );
+    } else {
 
     /**
      * NORMAL MULTI SELECT
      */
-    else {
-      if (
-        newSelectedCodes.includes(
-          itemCode
-        )
-      ) {
-        newSelectedCodes =
-          newSelectedCodes.filter(
-            (code) =>
-              code !== itemCode
-          );
+      if (newSelectedCodes.includes(itemCode)) {
+        newSelectedCodes = newSelectedCodes.filter((code) => code !== itemCode);
         selectedItemsRef.current.delete(itemCode);
       } else {
-        newSelectedCodes.push(
-          itemCode
-        );
+        newSelectedCodes.push(itemCode);
         selectedItemsRef.current.set(itemCode, items[idx]);
       }
 
       setLastSelectedIndex(idx);
     }
 
-    setSelectedCodes(
-      newSelectedCodes
-    );
+    setSelectedCodes(newSelectedCodes);
   };
 
-  const showSkeleton =
-    loading &&
-    items.length === 0;
+  const showSkeleton = loading && items.length === 0;
 
   const skeletonRowCount = 8;
 
-  const isService =
-    selectorType === "service";
+  const isService = selectorType === "service";
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={handleClose}
-    >
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className="max-w-4xl w-full mt-10 mb-10"
+        className={`w-full flex flex-col transition-all duration-200 ${
+          isMaximized
+            ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]"
+            : "sm:max-w-4xl max-w-4xl"
+        }`}
         style={{
           maxHeight: "none",
         }}
       >
-        <DialogHeader>
+        {/* Maximize / Restore: X button ke bilkul left me, same line par */}
+        <button
+          type="button"
+          onClick={() => setIsMaximized((prev) => !prev)}
+          title={isMaximized ? "Restore" : "Maximize"}
+          className="absolute right-10 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+        >
+          {isMaximized ? (
+            <Minimize2 className="h-4 w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4" />
+          )}
+          <span className="sr-only">
+            {isMaximized ? "Restore" : "Maximize"}
+          </span>
+        </button>
+
+        <DialogHeader className="shrink-0">
           <DialogTitle>
-            {isService
-              ? "Select Services"
-              : "Select Items"}
+            {isService ? "Select Services" : "Select Items"}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex gap-2 mb-2">
+        <div className="flex gap-2 mb-2 shrink-0">
           {showTypeToggle && (
             <Select
               value={selectorType}
@@ -397,65 +330,47 @@ export function ItemSelectorDialog({
             </Select>
           )}
           <Input
-            placeholder={
-              isService
-                ? "Search resources..."
-                : "Search items..."
-            }
+            placeholder={isService ? "Search resources..." : "Search items..."}
             value={search}
             onChange={(e) => {
-              setSearch(
-                e.target.value
-              );
+              setSearch(e.target.value);
 
-              debouncedSearch(
-                e.target.value
-              );
+              debouncedSearch(e.target.value);
             }}
           />
         </div>
 
-        <ScrollArea className="h-80 border rounded">
-          <table className="w-full table-auto text-sm">
-            <thead className="bg-gray-100 sticky top-0">
+        {/* ScrollArea ki jagah normal scroll div: sticky header ke liye */}
+        <div
+          className={`border rounded overflow-auto ${
+            isMaximized ? "flex-1 min-h-0" : "h-80"
+          }`}
+        >
+          <table className="w-full table-auto text-sm border-separate border-spacing-0">
+            <thead>
               <tr>
-                {multiple && (
-                  <th className="p-2 text-left w-10">
-                    Select
-                  </th>
-                )}
+                {multiple && <th className={`${thClass} w-10`}>Select</th>}
 
-                <th className="p-2 text-left">
-                  {isService
-                    ? "Resource Code"
-                    : "Item Code"}
+                <th className={thClass}>
+                  {isService ? "Resource Code" : "Item Code"}
                 </th>
 
-                <th className="p-2 text-left">
-                  {isService
-                    ? "Resource Name"
-                    : "Item Description"}
+                <th className={thClass}>
+                  {isService ? "Resource Name" : "Item Description"}
                 </th>
 
-                <th className="p-2 text-left">
-                  {isService
-                    ? "Type"
-                    : "In Stock"}
+                <th className={thClass}>
+                  {isService ? "Type" : "In Stock"}
                 </th>
               </tr>
             </thead>
 
             <tbody>
-              {showSkeleton ? (
-                Array.from({
-                  length:
-                    skeletonRowCount,
-                }).map(
-                  (_, idx) => (
-                    <tr
-                      key={`skeleton-${idx}`}
-                      className="animate-pulse"
-                    >
+              {showSkeleton
+                ? Array.from({
+                    length: skeletonRowCount,
+                  }).map((_, idx) => (
+                    <tr key={`skeleton-${idx}`} className="animate-pulse">
                       {multiple && (
                         <td className="p-2">
                           <div className="h-4 w-4 rounded bg-gray-200" />
@@ -474,133 +389,87 @@ export function ItemSelectorDialog({
                         <div className="h-4 w-14 rounded bg-gray-200" />
                       </td>
                     </tr>
-                  )
-                )
-              ) : (
-                items.map(
-                  (item, idx) => (
+                  ))
+                : items.map((item, idx) => (
                     <tr
                       key={`${item.ItemCode}-${idx}`}
                       className={`hover:bg-gray-50 cursor-pointer ${
-                        selectedCodes.includes(
-                          item.ItemCode
-                        )
+                        selectedCodes.includes(item.ItemCode)
                           ? "bg-blue-100"
                           : ""
                       }`}
-                      onClick={(e) =>
-                        handleRowClick(
-                          idx,
-                          item.ItemCode,
-                          e
-                        )
-                      }
-                      onDoubleClick={() =>
-                        !multiple &&
-                        handleConfirm()
-                      }
+                      onClick={(e) => handleRowClick(idx, item.ItemCode, e)}
+                      onDoubleClick={() => !multiple && handleConfirm()}
                     >
                       {multiple && (
                         <td className="p-2">
                           <input
                             type="checkbox"
-                            checked={selectedCodes.includes(
-                              item.ItemCode
-                            )}
+                            checked={selectedCodes.includes(item.ItemCode)}
                             readOnly
                           />
                         </td>
                       )}
 
-                      <td className="p-2">
-                        {item.ItemCode}
-                      </td>
+                      <td className="p-2">{item.ItemCode}</td>
 
-                      <td className="p-2">
-                        {item.ItemName}
-                      </td>
+                      <td className="p-2">{item.ItemName}</td>
 
                       <td className="p-2">
                         {isService
-                          ? item.Type ===
-                            "rtLabor"
+                          ? item.Type === "rtLabor"
                             ? "Labour"
-                            : item.Type ===
-                              "rtMachine"
-                            ? "Machine"
-                            : item.Type ===
-                              "rtOther"
-                            ? "Other"
-                            : item.Type
+                            : item.Type === "rtMachine"
+                              ? "Machine"
+                              : item.Type === "rtOther"
+                                ? "Other"
+                                : item.Type
                           : item.OnHand}
                       </td>
                     </tr>
-                  )
-                )
-              )}
+                  ))}
             </tbody>
           </table>
 
-          {!showSkeleton &&
-            hasMore && (
-              <div className="text-center py-4">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={loading}
-                  onClick={
-                    handleLoadMore
-                  }
-                >
-                  {loading
-                    ? "Loading..."
-                    : "Load More"}
-                </Button>
-              </div>
-            )}
-        </ScrollArea>
+          {!showSkeleton && hasMore && (
+            <div className="text-center py-4">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={loading}
+                onClick={handleLoadMore}
+              >
+                {loading ? "Loading..." : "Load More"}
+              </Button>
+            </div>
+          )}
+        </div>
 
-        <div className="flex justify-end mt-4 gap-2">
+        <div className="flex justify-end mt-4 gap-2 shrink-0">
           <div className="mr-auto">
             <span className="text-sm text-muted-foreground">
-              {items.length}{" "}
-              {isService
-                ? "resources"
-                : "items"}
+              {items.length} {isService ? "resources" : "items"}
             </span>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleClose}
-          >
+          <Button type="button" variant="outline" onClick={handleClose}>
             Cancel
           </Button>
 
           <Button
             type="button"
-            onClick={
-              handleConfirm
-            }
-            disabled={
-              selectedCodes.length ===
-              0
-            }
+            onClick={handleConfirm}
+            disabled={selectedCodes.length === 0}
           >
             {submitting
               ? "Adding..."
               : multiple
-              ? `Add ${
-                  selectedCodes.length
-                } ${
-                  isService
-                    ? "Resource(s)"
-                    : "Item(s)"
-                }`
-              : isService
-              ? "Add Resource"
-              : "Add Item"}
+                ? `Add ${selectedCodes.length} ${
+                    isService ? "Resource(s)" : "Item(s)"
+                  }`
+                : isService
+                  ? "Add Resource"
+                  : "Add Item"}
           </Button>
         </div>
       </DialogContent>
