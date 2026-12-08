@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
 import { OpenDownPaymentDocument, DownPaymentDrawRow } from "@/types/downPaymentDraw.type";
@@ -32,6 +33,9 @@ interface DrawState {
   gross: number;
 }
 
+// Sticky header cell ki common class
+const thClass = "sticky top-0 z-10 bg-zinc-50 text-xs font-semibold shadow-[inset_0_-1px_0_0_theme(colors.zinc.200)]";
+
 export function DownPaymentsToDrawModal({
   open,
   onClose,
@@ -45,9 +49,13 @@ export function DownPaymentsToDrawModal({
   const [isLoading, setIsLoading] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [drawState, setDrawState] = useState<Record<number, DrawState>>({});
+  const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setIsMaximized(false);
+      return;
+    }
     setSelected(new Set(existingRows.map((r) => r.DocEntry)));
     setDrawState(
       Object.fromEntries(
@@ -141,28 +149,50 @@ export function DownPaymentsToDrawModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl w-full h-[70vh] flex flex-col p-6 overflow-hidden">
+      <DialogContent
+        className={`w-full flex flex-col p-6 pt-4 overflow-hidden transition-all duration-200 ${
+          isMaximized
+            ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]"
+            : "sm:max-w-6xl max-w-6xl h-[70vh]"
+        }`}
+      >
+        {/* Maximize / Restore: X button ke left mein */}
+        <button
+          type="button"
+          onClick={() => setIsMaximized((prev) => !prev)}
+          title={isMaximized ? "Restore" : "Maximize"}
+          className="absolute right-10 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+        >
+          {isMaximized ? (
+            <Minimize2 className="h-4 w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4" />
+          )}
+          <span className="sr-only">{isMaximized ? "Restore" : "Maximize"}</span>
+        </button>
+
         <DialogHeader className="shrink-0">
           <DialogTitle>Down Payments to Draw</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 min-h-0 border rounded-md mt-3 relative flex flex-col bg-white overflow-hidden">
-          <div className="flex-1 overflow-y-auto">
-            <Table className="min-w-full border-collapse">
-              <TableHeader className="bg-zinc-50 sticky top-0 z-10">
-                <TableRow>
-                  <TableHead className="w-[50px] bg-zinc-50" />
-                  <TableHead className="bg-zinc-50 text-xs font-semibold">Doc Num</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold">Doc Date</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Total Net</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Total Tax</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Total Gross</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Open Net</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Open Tax</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Open Gross</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Net Amount To Draw</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Tax Amount To Draw</TableHead>
-                  <TableHead className="bg-zinc-50 text-xs font-semibold text-right">Gross Amount To Draw</TableHead>
+          {/* [&>div]:overflow-visible: shadcn Table ke andar wala wrapper scroll na kare, bahar wala div hi scroll kare */}
+          <div className="flex-1 overflow-auto [&>div]:overflow-visible">
+            <Table className="min-w-full border-separate border-spacing-0">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className={`${thClass} w-[40px] min-w-[40px] max-w-[40px] px-2`} />
+                  <TableHead className={`${thClass} pl-0`}>Doc Num</TableHead>
+                  <TableHead className={thClass}>Doc Date</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Total Net</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Total Tax</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Total Gross</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Open Net</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Open Tax</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Open Gross</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Net Amount To Draw</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Tax Amount To Draw</TableHead>
+                  <TableHead className={`${thClass} text-right`}>Gross Amount To Draw</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -184,10 +214,13 @@ export function DownPaymentsToDrawModal({
                     const state = drawState[doc.DocEntry] ?? { net: doc.OpenNet, tax: doc.OpenTax, gross: doc.OpenGross };
                     return (
                       <TableRow key={doc.DocEntry} className={isSelected ? "bg-zinc-100/70" : ""}>
-                        <TableCell onClick={(e) => e.stopPropagation()}>
+                        <TableCell
+                          className="w-[40px] min-w-[40px] max-w-[40px] px-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Checkbox checked={isSelected} onCheckedChange={() => toggleSelected(doc)} />
                         </TableCell>
-                        <TableCell className="text-xs text-zinc-700">{doc.DocNum}</TableCell>
+                        <TableCell className="text-xs text-zinc-700 ">{doc.DocNum}</TableCell>
                         <TableCell className="text-xs text-zinc-700">{(doc.DocDate || "").split("T")[0]}</TableCell>
                         <TableCell className="text-xs text-zinc-500 text-right">{formatCurrency(doc.NetTotal)}</TableCell>
                         <TableCell className="text-xs text-zinc-500 text-right">{formatCurrency(doc.TaxTotal)}</TableCell>
