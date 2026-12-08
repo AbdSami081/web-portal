@@ -14,18 +14,19 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
     const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
-
+    
     useEffect(() => {
         if (!user) return;
-
+        
         if (isPermissionsLoading && (!user.allowedModules || user.allowedModules.length === 0)) {
             setIsAuthorized(null);
             return;
         }
-
+        
         const allowed = (user.allowedModules || []).map(m => m.toLowerCase());
+        // console.log(allowed,"Module allowed")
         const isAllAllowed = allowed.includes("all");
-
+        
         if (isAllAllowed) {
             setIsAuthorized(true);
             return;
