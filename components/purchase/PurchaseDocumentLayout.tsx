@@ -41,6 +41,7 @@ import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpe
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
 import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { sapObjectType } from "@/lib/config/referencedDocuments";
 import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { getFieldSettings, clientSettings } from "@/lib/config/Client/clientSettings";
@@ -548,7 +549,15 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
       return;
     }
 
-    usePurchaseDocument.setState({ comments: updatedComments, lines: openLines as any });
+    const sourceObjectCode = Number(sapObjectType(docType));
+    const stampedLines = openLines.map((line: any) => ({
+      ...line,
+      BaseType: sourceObjectCode,
+      BaseEntry: state.DocEntry,
+      BaseLine: line.LineNum,
+    }));
+
+    usePurchaseDocument.setState({ comments: updatedComments, lines: stampedLines as any });
 
     if (copyType === DocumentType.PurchaseRequests.toString()) {
       setIsCopying(true);

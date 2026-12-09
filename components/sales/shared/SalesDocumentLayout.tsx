@@ -64,6 +64,7 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { sapObjectType } from "@/lib/config/referencedDocuments";
 import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
 import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { RelationshipMapView } from "@/components/shared/RelationshipMapView";
@@ -649,7 +650,15 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
       return;
     }
 
-    useSalesDocument.setState({ comments: updatedComments, lines: openLines as any });
+    const sourceObjectCode = Number(sapObjectType(docType));
+    const stampedLines = openLines.map((line: any) => ({
+      ...line,
+      BaseType: sourceObjectCode,
+      BaseEntry: state.DocEntry,
+      BaseLine: line.LineNum,
+    }));
+
+    useSalesDocument.setState({ comments: updatedComments, lines: stampedLines as any });
 
     if (copyType === DocumentType.Order.toString()) {
       setIsCopying(true);
