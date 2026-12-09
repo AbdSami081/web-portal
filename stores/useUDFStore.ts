@@ -1,7 +1,12 @@
+
+
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { getDocumentUDFs } from "@/api+/sap/master-data";
-import { getMasterTable, getMasterLineTable } from "@/types/master/DocumentTables";
+import {
+  getMasterTable,
+  getMasterLineTable
+} from "@/types/master/DocumentTables";
 
 interface UDF {
   Name: string;
@@ -19,9 +24,10 @@ interface UDF {
 interface UDFStore {
   definitions: Record<number, UDF[]>;
   isLoading: Record<number, boolean>;
-  /** UDFs defined on the document's LINE table (e.g. RDR1), keyed by docType. */
+
   lineDefinitions: Record<number, UDF[]>;
   lineLoading: Record<number, boolean>;
+
   fetchDefinitions: (docType: number, force?: boolean) => Promise<void>;
   fetchLineDefinitions: (docType: number, force?: boolean) => Promise<void>;
 }
@@ -35,55 +41,104 @@ export const useUDFStore = create<UDFStore>()(
   devtools((set, get) => ({
     definitions: {},
     isLoading: {},
+
     lineDefinitions: {},
     lineLoading: {},
 
-    fetchDefinitions: async (docType: number, force = false) => {
-      if (!force && (get().definitions[docType] || get().isLoading[docType])) return;
+    fetchDefinitions: async (docType, force = false) => {
+      if (
+        !force &&
+        (get().definitions[docType] || get().isLoading[docType])
+      ) return;
 
       set((state) => ({
-        isLoading: { ...state.isLoading, [docType]: true }
+        isLoading: {
+          ...state.isLoading,
+          [docType]: true
+        }
       }));
 
       try {
         const tableName = getMasterTable(docType);
         const result = await getDocumentUDFs(tableName);
+        const data = toUdfList(result);
 
         set((state) => ({
-          definitions: { ...state.definitions, [docType]: toUdfList(result) },
-          isLoading: { ...state.isLoading, [docType]: false }
+          definitions: {
+            ...state.definitions,
+            [docType]: data
+          },
+          isLoading: {
+            ...state.isLoading,
+            [docType]: false
+          }
         }));
       } catch (error) {
-        console.error(`Failed to fetch UDF definitions for docType ${docType}:`, error);
+        console.error(
+          `Failed to fetch UDF definitions for docType ${docType}:`,
+          error
+        );
+
         set((state) => ({
-          definitions: { ...state.definitions, [docType]: state.definitions[docType] ?? [] },
-          isLoading: { ...state.isLoading, [docType]: false }
+          isLoading: {
+            ...state.isLoading,
+            [docType]: false
+          }
         }));
       }
     },
 
-    fetchLineDefinitions: async (docType: number, force = false) => {
-      if (!force && (get().lineDefinitions[docType] || get().lineLoading[docType])) return;
+    fetchLineDefinitions: async (docType, force = false) => {
+      if (
+        !force &&
+        (get().lineDefinitions[docType] ||
+          get().lineLoading[docType])
+      ) return;
 
       const lineTable = getMasterLineTable(docType);
+
       if (!lineTable) {
-        set((state) => ({ lineDefinitions: { ...state.lineDefinitions, [docType]: [] } }));
+        set((state) => ({
+          lineDefinitions: {
+            ...state.lineDefinitions,
+            [docType]: []
+          }
+        }));
         return;
       }
 
-      set((state) => ({ lineLoading: { ...state.lineLoading, [docType]: true } }));
+      set((state) => ({
+        lineLoading: {
+          ...state.lineLoading,
+          [docType]: true
+        }
+      }));
 
       try {
         const result = await getDocumentUDFs(lineTable);
+        const data = toUdfList(result);
+
         set((state) => ({
-          lineDefinitions: { ...state.lineDefinitions, [docType]: toUdfList(result) },
-          lineLoading: { ...state.lineLoading, [docType]: false }
+          lineDefinitions: {
+            ...state.lineDefinitions,
+            [docType]: data
+          },
+          lineLoading: {
+            ...state.lineLoading,
+            [docType]: false
+          }
         }));
       } catch (error) {
-        console.error(`Failed to fetch LINE UDF definitions for docType ${docType}:`, error);
+        console.error(
+          `Failed to fetch LINE UDF definitions for docType ${docType}:`,
+          error
+        );
+
         set((state) => ({
-          lineDefinitions: { ...state.lineDefinitions, [docType]: state.lineDefinitions[docType] ?? [] },
-          lineLoading: { ...state.lineLoading, [docType]: false }
+          lineLoading: {
+            ...state.lineLoading,
+            [docType]: false
+          }
         }));
       }
     },

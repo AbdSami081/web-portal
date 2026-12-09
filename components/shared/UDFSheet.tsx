@@ -1,3 +1,5 @@
+
+
 import { FieldValues, useFormContext, Controller } from "react-hook-form";
 import { useEffect, useRef, useState } from "react";
 
@@ -14,9 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Loader2, Settings2 } from "lucide-react";
+import { Loader2, Settings2, Plus, Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+
 import {
   Select,
   SelectContent,
@@ -31,12 +34,10 @@ import { useFmsContext } from "@/hooks/useFMS";
 import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
-import { Plus, Check } from "lucide-react";
 
 interface DocumentUDFList<T extends FieldValues> {
   docType: DocumentType;
   values?: Record<string, any>;
-  /** When provided, only UDFs whose `U_<Name>` key is in this list render (field-access gating). */
   allowedFields?: string[] | null;
 }
 
@@ -52,13 +53,22 @@ interface UDF {
     Description: string;
   }[];
 }
+
 const udfLayoutOwner = { current: null as symbol | null };
 
 /** Field access lists standard fields. UDFs stay visible unless that list explicitly contains U_ fields. */
-export function isUdfFieldAllowed(fieldKey: string, allowedFields?: string[] | null) {
+export function isUdfFieldAllowed(
+  fieldKey: string,
+  allowedFields?: string[] | null
+) {
   if (!allowedFields || allowedFields.length === 0) return true;
-  const accessIncludesUdfs = allowedFields.some((name) => name.startsWith("U_"));
+
+  const accessIncludesUdfs = allowedFields.some((name) =>
+    name.startsWith("U_")
+  );
+
   if (!accessIncludesUdfs) return true;
+
   return allowedFields.includes(fieldKey);
 }
 
@@ -69,12 +79,16 @@ export function toDateInputValue(value: unknown): string {
 
 export function toTimeInputValue(value: unknown): string {
   if (value === null || value === undefined || value === "") return "";
+
   const str = String(value);
+
   if (str.includes("T")) return str.split("T")[1]?.slice(0, 5) ?? "";
+
   if (/^\d{1,4}$/.test(str)) {
     const padded = str.padStart(4, "0");
     return `${padded.slice(0, 2)}:${padded.slice(2)}`;
   }
+
   return str.slice(0, 5);
 }
 
@@ -84,13 +98,24 @@ export function UDFLayout<T extends FieldValues>({
   allowedFields,
 }: DocumentUDFList<T>) {
   const [open, setOpen] = useState(false);
+
   const { control, setValue, register } = useFormContext<T>();
   const { triggerFMS } = useFmsContext();
-  const { enabled: isUicEditMode, fields: uicFields, addField: addUicField } = useUicEditContext();
+
+  const {
+    enabled: isUicEditMode,
+    fields: uicFields,
+    addField: addUicField
+  } = useUicEditContext();
+
   const { hasFieldPosition } = useUicConfig();
 
   const instanceId = useRef<symbol | null>(null);
-  if (!instanceId.current) instanceId.current = Symbol("udf-layout");
+
+  if (!instanceId.current) {
+    instanceId.current = Symbol("udf-layout");
+  }
+
   const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
@@ -98,6 +123,7 @@ export function UDFLayout<T extends FieldValues>({
       udfLayoutOwner.current = instanceId.current!;
       setIsOwner(true);
     }
+
     return () => {
       if (udfLayoutOwner.current === instanceId.current) {
         udfLayoutOwner.current = null;
@@ -105,9 +131,18 @@ export function UDFLayout<T extends FieldValues>({
     };
   }, []);
 
-  const definitionsRaw = useUDFStore(state => state.definitions[docType]);
-  const definitions = definitionsRaw?.filter((definition) => isUdfFieldAllowed(`U_${definition.Name}`, allowedFields));
-  const isLoading = useUDFStore(state => state.isLoading[docType]);
+  // Zustand UDF data
+  const definitionsRaw = useUDFStore(
+    (state) => state.definitions[docType]
+  );
+
+  const definitions = definitionsRaw?.filter((definition) =>
+    isUdfFieldAllowed(`U_${definition.Name}`, allowedFields)
+  );
+
+  const isLoading = useUDFStore(
+    (state) => state.isLoading[docType] ?? false
+  );
 
   useEffect(() => {
     if (values && Object.keys(values).length > 0) {
@@ -119,8 +154,10 @@ export function UDFLayout<T extends FieldValues>({
 
   useEffect(() => {
     if (!isOwner) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
+
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "u") {
         e.preventDefault();
         e.stopPropagation();
@@ -129,6 +166,7 @@ export function UDFLayout<T extends FieldValues>({
     };
 
     document.addEventListener("keydown", handleKeyDown);
+
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
@@ -136,7 +174,13 @@ export function UDFLayout<T extends FieldValues>({
 
   if (!isOwner) return null;
 
-  const FieldLabel = ({ htmlFor, text }: { htmlFor: string; text: string }) => (
+  const FieldLabel = ({
+    htmlFor,
+    text
+  }: {
+    htmlFor: string;
+    text: string;
+  }) => (
     <div className="flex items-center gap-1">
       <Label htmlFor={htmlFor}>{text}</Label>
       <FmsFieldButton field={htmlFor} />
@@ -155,16 +199,25 @@ export function UDFLayout<T extends FieldValues>({
             render={({ field }) => (
               <Checkbox
                 id={fieldName}
-                checked={field.value === "Y" || field.value === "tYES" || field.value === true}
+                checked={
+                  field.value === "Y" ||
+                  field.value === "tYES" ||
+                  field.value === true
+                }
                 onCheckedChange={(checked) => {
                   field.onChange(checked ? "Y" : "N");
                 }}
               />
             )}
           />
-          <Label htmlFor={fieldName} className="text-sm font-medium leading-none cursor-pointer">
+
+          <Label
+            htmlFor={fieldName}
+            className="text-sm font-medium leading-none cursor-pointer"
+          >
             {udf.Description}
           </Label>
+
           <FmsFieldButton field={fieldName} />
         </div>
       );
@@ -174,14 +227,19 @@ export function UDFLayout<T extends FieldValues>({
       return (
         <div className="grid gap-2">
           <FieldLabel htmlFor={fieldName} text={udf.Description} />
+
           <Controller
             control={control}
             name={fieldName as any}
             render={({ field }) => (
-              <Select onValueChange={field.onChange} value={(field.value as string) || ""}>
+              <Select
+                onValueChange={field.onChange}
+                value={(field.value as string) || ""}
+              >
                 <SelectTrigger id={fieldName}>
                   <SelectValue placeholder={`Select ${udf.Description}`} />
                 </SelectTrigger>
+
                 <SelectContent>
                   {udf.ValidValuesMD.map((vv) => (
                     <SelectItem key={vv.Value} value={vv.Value}>
@@ -200,6 +258,7 @@ export function UDFLayout<T extends FieldValues>({
       return (
         <div className="grid gap-2">
           <FieldLabel htmlFor={fieldName} text={udf.Description} />
+
           <Controller
             control={control}
             name={fieldName as any}
@@ -220,6 +279,7 @@ export function UDFLayout<T extends FieldValues>({
       return (
         <div className="grid gap-2">
           <FieldLabel htmlFor={fieldName} text={udf.Description} />
+
           <Controller
             control={control}
             name={fieldName as any}
@@ -240,6 +300,7 @@ export function UDFLayout<T extends FieldValues>({
       return (
         <div className="grid gap-2">
           <FieldLabel htmlFor={fieldName} text={udf.Description} />
+
           <Textarea
             id={fieldName}
             {...register(fieldName as any)}
@@ -251,11 +312,13 @@ export function UDFLayout<T extends FieldValues>({
       );
     }
 
-    const isNumeric = udf.Type === "db_Numeric" || udf.Type === "db_Float";
+    const isNumeric =
+      udf.Type === "db_Numeric" || udf.Type === "db_Float";
 
     return (
       <div className="grid gap-2">
         <FieldLabel htmlFor={fieldName} text={udf.Description} />
+
         <Input
           id={fieldName}
           type={isNumeric ? "number" : "text"}
@@ -270,13 +333,16 @@ export function UDFLayout<T extends FieldValues>({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto p-0 flex flex-col">
+
         <SheetHeader className="p-6 border-b">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-primary/10 rounded-lg">
               <Settings2 className="w-5 h-5 text-primary" />
             </div>
+
             <div>
               <SheetTitle className="text-xl">UDF Fields</SheetTitle>
+
               <SheetDescription>
                 Manage document user-defined fields.
               </SheetDescription>
@@ -285,41 +351,46 @@ export function UDFLayout<T extends FieldValues>({
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {isLoading ? (
+          {isLoading && (!definitions || definitions.length === 0) ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground animate-pulse">Fetching field definitions...</p>
+
+              <p className="text-sm text-muted-foreground animate-pulse">
+                Fetching field definitions...
+              </p>
             </div>
           ) : (
             <div className="grid gap-6">
+
               {definitions && definitions.length > 0 ? (
                 definitions.map((udf) => {
                   const fieldKey = `U_${udf.Name}`;
-                  const alreadyPlaced = isUicEditMode ? !!uicFields[fieldKey] : hasFieldPosition(fieldKey);
+
+                  const alreadyPlaced = isUicEditMode
+                    ? !!uicFields[fieldKey]
+                    : hasFieldPosition(fieldKey);
 
                   if (alreadyPlaced) return null;
 
                   return (
-                    <div key={udf.FieldID} className="py-2 space-y-2">
+                    <div
+                      key={udf.FieldID}
+                      className="py-2 space-y-2"
+                    >
                       {renderField(udf)}
+
                       {isUicEditMode && (
                         <Button
                           type="button"
                           size="sm"
-                          variant={alreadyPlaced ? "secondary" : "outline"}
+                          variant="outline"
                           className="h-7 text-xs w-full"
-                          disabled={alreadyPlaced}
-                          onClick={() => addUicField(fieldKey, udf.Description)}
+                          onClick={() =>
+                            addUicField(fieldKey, udf.Description)
+                          }
                         >
-                          {alreadyPlaced ? (
-                            <>
-                              <Check className="h-3 w-3 mr-1" /> Already on layout
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="h-3 w-3 mr-1" /> Add to Header
-                            </>
-                          )}
+                          <Plus className="h-3 w-3 mr-1" />
+                          Add to Header
                         </Button>
                       )}
                     </div>
@@ -330,12 +401,25 @@ export function UDFLayout<T extends FieldValues>({
                   <div className="p-4 bg-muted rounded-full">
                     <Settings2 className="w-8 h-8 text-muted-foreground" />
                   </div>
+
                   <div className="text-center">
-                    <p className="font-medium">No UDFs defined for this document</p>
-                    <p className="text-sm text-muted-foreground">User defined fields will appear here once loaded.</p>
+                    <p className="font-medium">
+                      No UDFs defined for this document
+                    </p>
+
+                    <p className="text-sm text-muted-foreground">
+                      User defined fields will appear here once loaded.
+                    </p>
                   </div>
                 </div>
               )}
+
+              {isLoading && definitions && definitions.length > 0 && (
+                <div className="flex justify-center py-2">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                </div>
+              )}
+
             </div>
           )}
         </div>
@@ -347,6 +431,7 @@ export function UDFLayout<T extends FieldValues>({
             </Button>
           </SheetClose>
         </SheetFooter>
+
       </SheetContent>
     </Sheet>
   );
