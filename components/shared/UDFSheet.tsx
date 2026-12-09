@@ -236,7 +236,8 @@ export function UDFLayout<T extends FieldValues>({
                 onValueChange={field.onChange}
                 value={(field.value as string) || ""}
               >
-                <SelectTrigger id={fieldName}>
+                {/* <SelectTrigger id={fieldName}> */}
+                <SelectTrigger id={fieldName} className="w-full">
                   <SelectValue placeholder={`Select ${udf.Description}`} />
                 </SelectTrigger>
 

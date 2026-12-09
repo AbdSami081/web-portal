@@ -1,1 +1,1 @@
-export const AUDIT_LOGGING_ENABLED = true;
+export const AUDIT_LOGGING_ENABLED = false;

@@ -1,7 +1,7 @@
 import { getFieldDef } from "@/lib/config/documentFieldsConfig";
 
 export const clientSettings = {
-  branchEnabled: true,
+  branchEnabled: false,
   multiSelectCopyFromEnabled: true,
 };
 

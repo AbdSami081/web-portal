@@ -149,8 +149,39 @@ const formatDate = (iso: string) => {
   return `${d}.${m}.${y.slice(2)}`;
 };
 
-export const getAllDrafts = async (skip = 0, top = 20): Promise<DraftRow[]> => {
-  const res = await apiClient.get(`api/Documents/getAll/draftsdocs?skip=${skip}&top=${top}`);
+// export const getAllDrafts = async (skip = 0, top = 20): Promise<DraftRow[]> => {
+//   const res = await apiClient.get(`api/Documents/getAll/draftsdocs?skip=${skip}&top=${top}`);
+
+//   return (res.data?.value ?? []).map((d: any) => ({
+//     id: d.DocEntry,
+//     objectCode: d.DocObjectCode,
+//     document: getDraftDocName(d.DocObjectCode),
+//     documentNo: d.DocNum,
+//     postingDate: formatDate(d.DocDate),
+//     bpCode: d.CardCode ?? "",
+//     total: d.DocTotal,
+//     currency: d.DocCurrency ?? "AUD",
+//     remarks: d.Comments ?? "",
+//   }));
+// };
+
+// draftService.ts mein purana getAllDrafts is se replace karein
+// draftService.ts mein purana getAllDrafts is se replace karein
+export const getAllDrafts = async (
+  skip = 0,
+  top = 20,
+  fromDate?: string, // "YYYY-MM-DD"
+  toDate?: string,   // "YYYY-MM-DD"
+  userSign?: string, // SAP user ka internal number (OUSR.USERID)
+  docType?: string   // DocObjectCode, e.g. "oInvoices"
+): Promise<DraftRow[]> => {
+  const params = new URLSearchParams({ skip: String(skip), top: String(top) });
+  if (fromDate) params.set("fromDate", fromDate);
+  if (toDate) params.set("toDate", toDate);
+  if (userSign) params.set("userSign", userSign);
+  if (docType) params.set("docType", docType);
+
+  const res = await apiClient.get(`api/Documents/getAll/draftsdocs?${params.toString()}`);
 
   return (res.data?.value ?? []).map((d: any) => ({
     id: d.DocEntry,
@@ -162,5 +193,7 @@ export const getAllDrafts = async (skip = 0, top = 20): Promise<DraftRow[]> => {
     total: d.DocTotal,
     currency: d.DocCurrency ?? "AUD",
     remarks: d.Comments ?? "",
+    userSign: d.UserSign,
   }));
 };
+
