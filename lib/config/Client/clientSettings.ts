@@ -1,9 +1,9 @@
 import { getFieldDef } from "@/lib/config/documentFieldsConfig";
 
 export const clientSettings = {
-  branchEnabled: false,
-  multiSelectCopyFromEnabled: false,
-  seriesEnabled: false,
+  branchEnabled: true,
+  multiSelectCopyFromEnabled: true,
+  seriesEnabled: true,
 };
 
 const BRANCH_FIELD_NAMES = new Set(["bpl_idassignedtoinvoice", "bplid"]);
