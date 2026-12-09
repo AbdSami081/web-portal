@@ -4,7 +4,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 import { dedupeRequest } from "@/lib/api/requestDedupe";
 
-const useApiProxy = process.env.NEXT_PUBLIC_USE_API_PROXY === "true";
+const useApiProxy = process.env.NEXT_PUBLIC_USE_API_PROXY !== "false";
 
 if (typeof window !== "undefined") {
     console.log("NEXT_PUBLIC_API_URL:", process.env.NEXT_PUBLIC_API_URL);

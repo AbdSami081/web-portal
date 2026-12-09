@@ -20,7 +20,7 @@ export interface LoginResponse {
 }
 
 const resolveAuthUrl = () => {
-  const useProxy = process.env.NEXT_PUBLIC_USE_API_PROXY === "true";
+  const useProxy = process.env.NEXT_PUBLIC_USE_API_PROXY !== "false";
   if (typeof window !== "undefined") {
     if (!useProxy && process.env.NEXT_PUBLIC_API_URL) {
       const base = process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");

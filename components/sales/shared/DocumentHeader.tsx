@@ -401,10 +401,10 @@ export function DocumentHeader() {
       if (config.type === DocumentType.ARInvoice) {
         setValue("FatherType", (documentData as any).FatherType || "");
         setValue("FatherCard", (documentData as any).FatherCard || "");
-
-        const tabFields = mapSalesDocumentToTabFields(documentData);
-        Object.entries(tabFields).forEach(([field, value]) => setValue(field, value));
       }
+
+      const tabFields = mapSalesDocumentToTabFields(documentData);
+      Object.entries(tabFields).forEach(([field, value]) => setValue(field, value));
 
       if (resolvedAsDraft) {
         useSalesDocument.getState().setLoadedDraftData(documentData);

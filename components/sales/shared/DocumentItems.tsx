@@ -1603,7 +1603,13 @@ const setDocumentMode = useSalesDocument(
                         <SelectTrigger id="payment-terms" className={selectCls}>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent />
+                        <SelectContent>
+                          {watch("PaymentGroupCode") != null && String(watch("PaymentGroupCode")) !== "" && (
+                            <SelectItem value={String(watch("PaymentGroupCode"))}>
+                              {String(watch("PaymentGroupCode"))}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
                       </Select>
                     </div>}
 
@@ -1613,7 +1619,13 @@ const setDocumentMode = useSalesDocument(
                         <SelectTrigger id="payment-method" className={selectCls}>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent />
+                        <SelectContent>
+                          {watch("PaymentMethod") != null && String(watch("PaymentMethod")) !== "" && (
+                            <SelectItem value={String(watch("PaymentMethod"))}>
+                              {String(watch("PaymentMethod"))}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
                       </Select>
                     </div>}
 
@@ -1715,7 +1727,13 @@ const setDocumentMode = useSalesDocument(
                         <SelectTrigger id="indicator" className={selectCls}>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent />
+                        <SelectContent>
+                          {watch("Indicator") != null && String(watch("Indicator")) !== "" && (
+                            <SelectItem value={String(watch("Indicator"))}>
+                              {String(watch("Indicator"))}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
                       </Select>
                     </div>}
 
