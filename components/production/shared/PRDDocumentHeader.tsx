@@ -216,11 +216,11 @@ export function PRDDocumentHeader() {
   };
 
   useEffect(() => {
-    if (!docEntryForBranch && !watchedBranch && sessionDefaultBranch !== null) {
+    if (multiBranchEnabled && !docEntryForBranch && !watchedBranch && sessionDefaultBranch !== null) {
       setValue("BPL_IDAssignedToInvoice", sessionDefaultBranch);
       setBranch(sessionDefaultBranch);
     }
-  }, [docEntryForBranch, watchedBranch, sessionDefaultBranch, setValue, setBranch]);
+  }, [multiBranchEnabled, docEntryForBranch, watchedBranch, sessionDefaultBranch, setValue, setBranch]);
 
   useEffect(() => {
     const fetchWarehouses = async () => {

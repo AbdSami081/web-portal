@@ -40,7 +40,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { DocumentType, DRAFT_OBJECT_TYPES } from "@/types/master/DocumentType";
 import { useUDFStore } from "@/stores/useUDFStore";
 import { DocumentHeader } from "./DocumentHeader";
-import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getFieldSettings, clientSettings } from "@/lib/config/Client/clientSettings";
 import { UDFLayout } from "@/components/shared/UDFSheet";
 import { SerialNumberSelectionDialog } from "@/modals/SerialNumberSelectionDialog";
 import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog";
@@ -64,6 +64,8 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { RelationshipMapView } from "@/components/shared/RelationshipMapView";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
 import { useFMS, FmsProvider } from "@/hooks/useFMS";
@@ -257,6 +259,9 @@ function SalesDocumentLayoutInner<T extends FieldValues>({
   const [copyFromData, setCopyFromData] = useState<any[]>([]);
   const [isLoadingCopyFrom, setIsLoadingCopyFrom] = useState(false);
   const [selectedCopyFrom, setSelectedCopyFrom] = useState<string>("");
+  const [copyFromPickerOpen, setCopyFromPickerOpen] = useState(false);
+  const [copyFromPickerLines, setCopyFromPickerLines] = useState<MergedCopyFromLine[]>([]);
+  const [copyFromPickerHeaderDoc, setCopyFromPickerHeaderDoc] = useState<any>(null);
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
   const [isLoadingCopyTo, setIsLoadingCopyTo] = useState(false);
   const { user } = useAuth();
@@ -342,15 +347,15 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     try {
       let data: any[] | null = [];
       if (type === DocumentType.Quotation) {
-        data = await getQuotationByBP(customer.CardCode);
+        data = await getQuotationByBP(customer.CardCode, 0, 20, documentMode);
       } else if (type === DocumentType.Order) {
-        data = await getSalesOrderByBP(customer.CardCode);
+        data = await getSalesOrderByBP(customer.CardCode, 0, 20, documentMode);
       } else if (type === DocumentType.Delivery) {
-        data = await getSalesDeliveryByBP(customer.CardCode);
+        data = await getSalesDeliveryByBP(customer.CardCode, 0, 20, documentMode);
       } else if (type === DocumentType.ARInvoice) {
-        data = await getARInvoiceByBP(customer.CardCode);
+        data = await getARInvoiceByBP(customer.CardCode, 0, 20, documentMode);
       } else if (type === DocumentType.ReturnRequest) {
-        data = await getSalesReturnRequestByBP(customer.CardCode);
+        data = await getSalesReturnRequestByBP(customer.CardCode, 0, 20, documentMode);
       }
       setCopyFromData(data || []);
       setCopyFromOpen(true);
@@ -361,51 +366,76 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     }
   };
 
-  const handleCopyFromSelect = async (docNum: any) => {
+  const sourceLabelForCopyFromType = (type: DocumentType | null) =>
+    type === DocumentType.Quotation ? 'Sales Quotation' :
+    type === DocumentType.Order ? 'Sales Order' :
+    type === DocumentType.Delivery ? 'Delivery' :
+    type === DocumentType.ARInvoice ? 'A/R Invoice' :
+    type === DocumentType.ReturnRequest ? 'Sales Return Request' : 'Document';
+
+  const fetchSalesCopyFromDoc = async (type: DocumentType, docNum: any) => {
+    // The picker above selects by DocNum (getSelectValue returns item.DocNum), so this
+    // must resolve by DocNum only - DocEntry and DocNum are independent SAP series, and
+    // defaulting to byEntry:true here would silently copy from the wrong document.
+    if (type === DocumentType.Quotation) return getQuotationDocument(docNum, false);
+    if (type === DocumentType.Order) return getSalesOrderDocument(docNum, false);
+    if (type === DocumentType.Delivery) return getSalesDeliveryDocument(docNum, false);
+    if (type === DocumentType.ARInvoice) return getARInvoiceDocument(docNum, false);
+    if (type === DocumentType.ReturnRequest) return getSalesReturnRequestDocument(docNum, false);
+    return null;
+  };
+
+  const handleCopyFromSelect = async (docNumOrNums: any) => {
+    const docNums = Array.isArray(docNumOrNums) ? docNumOrNums : [docNumOrNums];
+    if (docNums.length === 0 || !copyFromType) return;
     setIsLoadingDocument(true);
     try {
-      let doc: any = null;
-      // The picker above selects by DocNum (getSelectValue returns item.DocNum), so this
-      // must resolve by DocNum only - DocEntry and DocNum are independent SAP series, and
-      // defaulting to byEntry:true here would silently copy from the wrong document.
-      if (copyFromType === DocumentType.Quotation) {
-        doc = await getQuotationDocument(docNum, false);
-      } else if (copyFromType === DocumentType.Order) {
-        doc = await getSalesOrderDocument(docNum, false);
-      } else if (copyFromType === DocumentType.Delivery) {
-        doc = await getSalesDeliveryDocument(docNum, false);
-      } else if (copyFromType === DocumentType.ARInvoice) {
-        doc = await getARInvoiceDocument(docNum, false);
-        // console.log(doc, "doc")
-      } else if (copyFromType === DocumentType.ReturnRequest) {
-        doc = await getSalesReturnRequestDocument(docNum, false);
+      const docs = (
+        await Promise.all(docNums.map((docNum) => fetchSalesCopyFromDoc(copyFromType, docNum)))
+      ).filter((doc) => !!doc);
+
+      if (docs.length === 0) {
+        toast.error("Failed to load document(s)");
+        return;
       }
 
-      if (doc && copyFromType) {
-        const openLines = openLinesForCopyFrom(doc.DocumentLines, doc.DocType === "dDocument_Service");
-        if ((doc.DocumentLines || []).length > 0 && openLines.length === 0) {
-          toast.warning("This document has no remaining open quantity to copy.");
-          return;
-        }
-        const sourceLabel =
-          copyFromType === DocumentType.Quotation ? 'Sales Quotation' :
-          copyFromType === DocumentType.Order ? 'Sales Order' :
-          copyFromType === DocumentType.Delivery ? 'Delivery' :
-          copyFromType === DocumentType.ARInvoice ? 'A/R Invoice' :
-          copyFromType === DocumentType.ReturnRequest ? 'Sales Return Request' : 'Document';
-        loadFromDocument({ ...doc, DocumentLines: openLines }, copyFromType);
-        const existingComments = ((doc.Comments !== undefined && doc.Comments !== null) ? doc.Comments : (doc.comments || "")).trim();
-        const copyFromText = `Copy From Based on ${sourceLabel} ${docNum}`;
-        const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
-        useSalesDocument.getState().setComments(updatedComments);
-        setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
-        toast.success(`Copied from ${sourceLabel} #${docNum}`);
+      const { lines, error, headerDoc } = mergeLinesFromSourceDocuments(
+        docs.map((doc) => ({ doc, docType: copyFromType })),
+        docs[0].DocType === "dDocument_Service",
+        [{ label: "Customer", getValue: (doc) => doc.CardCode }]
+      );
+
+      if (error) {
+        toast.error(error);
+        return;
       }
+      if (lines.length === 0) {
+        toast.warning("Selected document(s) have no remaining open quantity to copy.");
+        return;
+      }
+
+      setCopyFromPickerLines(lines);
+      setCopyFromPickerHeaderDoc(headerDoc);
+      setCopyFromPickerOpen(true);
     } catch (err) {
       toast.error("Failed to load document");
     } finally {
       setIsLoadingDocument(false);
     }
+  };
+
+  const handleCopyFromLinesConfirm = (lines: MergedCopyFromLine[]) => {
+    if (!copyFromPickerHeaderDoc || !copyFromType) return;
+    const sourceLabel = sourceLabelForCopyFromType(copyFromType);
+    const sourceDocNums = Array.from(new Set(lines.map((l) => l._sourceDocNum)));
+
+    loadFromDocument({ ...copyFromPickerHeaderDoc, DocumentLines: lines }, copyFromType);
+    const existingComments = ((copyFromPickerHeaderDoc.Comments !== undefined && copyFromPickerHeaderDoc.Comments !== null) ? copyFromPickerHeaderDoc.Comments : (copyFromPickerHeaderDoc.comments || "")).trim();
+    const copyFromText = `Copy From Based on ${sourceLabel} ${sourceDocNums.join(", ")}`;
+    const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
+    useSalesDocument.getState().setComments(updatedComments);
+    setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
+    toast.success(`Copied from ${sourceDocNums.length} ${sourceLabel}${sourceDocNums.length > 1 ? "s" : ""}`);
   };
 
   const lastDefaultValuesRef = React.useRef<string | null>(null);
@@ -1064,17 +1094,24 @@ const documentMode = useSalesDocument(
           <GenericModal
             title={`Select ${copyFromType === DocumentType.Quotation ? 'Quotation' : copyFromType === DocumentType.Order ? 'Order' : 'Delivery'}`}
             open={copyFromOpen}
+            multiple={clientSettings.multiSelectCopyFromEnabled}
             onClose={() => setCopyFromOpen(false)}
             onSelect={handleCopyFromSelect}
             data={copyFromData}
             columns={[
               { key: "DocNum", label: "Doc Num" },
               { key: "CardName", label: "Customer Name" },
-              { key: "RefDate", label: "Date" },
+              { key: "RefDate", label: "Doc Date" },
               { key: "DueDate", label: "Due Date" },
             ]}
             getSelectValue={(item) => item.DocNum}
             isLoading={isLoadingCopyFrom}
+          />
+          <CopyFromLinesPickerModal
+            open={copyFromPickerOpen}
+            onClose={() => setCopyFromPickerOpen(false)}
+            lines={copyFromPickerLines}
+            onConfirm={handleCopyFromLinesConfirm}
           />
           <UDFLayout docType={docType} values={storeUdfs} allowedFields={fieldAccess} />
 

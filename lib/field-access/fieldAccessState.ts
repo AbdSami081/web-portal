@@ -1,3 +1,5 @@
+import { clientSettings, isBranchFieldKey } from "@/lib/config/Client/clientSettings";
+
 const CACHE_PREFIX = "wp-field-access:";
 
 function cacheKey(userCode: string, docType: string) {
@@ -32,6 +34,7 @@ export function allowedFieldNames(rows: unknown): string[] {
   for (const row of rows) {
     if (!isFieldAllowed(row)) continue;
     const key = fieldAccessKey(row);
+    if (!clientSettings.branchEnabled && isBranchFieldKey(key)) continue;
     if (key) names.add(key);
   }
   return [...names];
@@ -44,7 +47,12 @@ export function readFieldAccessCache(userCode: string, docType: string): string[
     if (!raw) return undefined;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return undefined;
-    return parsed.filter((name): name is string => typeof name === "string" && name.trim() !== "");
+    return parsed.filter(
+      (name): name is string =>
+        typeof name === "string" &&
+        name.trim() !== "" &&
+        (clientSettings.branchEnabled || !isBranchFieldKey(name))
+    );
   } catch {
     return undefined;
   }

@@ -6,6 +6,7 @@ import { resolveUicConfig } from "@/api+/sap/uiCustomization/uiCustomizationServ
 import { uicDocumentKey } from "@/lib/config/uiCustomization/documentCatalog";
 import { DEFAULT_UIC_GAPS, parseFieldSpacing, UIC_LAYOUT_KEY, UicVAlign } from "@/lib/config/uiCustomization/fieldSpacing";
 import { UicFieldPosition, UicResolvedConfig } from "@/types/uiCustomization.type";
+import { clientSettings, isBranchFieldKey } from "@/lib/config/Client/clientSettings";
 
 interface UicConfigContextValue {
   positionsByKey: Record<string, UicFieldPosition>;
@@ -101,7 +102,8 @@ export function UicConfigProvider({ objType, children }: { objType: string | num
 export function useUicConfig() {
   const { positionsByKey, mandatoryKeys, loaded, hasLayout, layoutColumns } = useContext(UicConfigContext);
 
-  const isFieldVisible = (_fieldKey: string) => true;
+  const isFieldVisible = (fieldKey: string) =>
+    clientSettings.branchEnabled || !isBranchFieldKey(fieldKey);
   const hasFieldPosition = (fieldKey: string) => !!positionsByKey[fieldKey];
 
   const getFieldCaption = (_fieldKey: string, fallback: string) => fallback;
@@ -157,8 +159,11 @@ export function validateTemplateMandatoryFields(
   formValues: Record<string, unknown>,
   fieldLabels: Record<string, string>
 ): string[] {
-  return mandatoryKeys.filter((key) => {
-    const value = formValues[key];
-    return value === undefined || value === null || value === "";
-  }).map((key) => fieldLabels[key] ?? key);
+  return mandatoryKeys
+    .filter((key) => clientSettings.branchEnabled || !isBranchFieldKey(key))
+    .filter((key) => {
+      const value = formValues[key];
+      return value === undefined || value === null || value === "";
+    })
+    .map((key) => fieldLabels[key] ?? key);
 }

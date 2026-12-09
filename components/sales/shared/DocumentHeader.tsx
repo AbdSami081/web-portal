@@ -102,8 +102,13 @@ export function DocumentHeader() {
   }, [isLoadedDocument, seriesResult.series, setValue]);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const { multiBranchEnabled, SHandleWT, systemCurrency, loaded: approvalSettingsLoaded } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
+
+  useEffect(() => {
+    if (!systemCurrency || customer || isLoadedDocument) return;
+    setCurrency(systemCurrency as any);
+  }, [systemCurrency]);
 
   const watchedDocDate = watch("DocDate");
   const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
@@ -122,10 +127,10 @@ export function DocumentHeader() {
   }, [watchedDocDate]);
 
   useEffect(() => {
-    if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
+    if (multiBranchEnabled && !isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
       setValue("BPL_IDAssignedToInvoice", sessionDefaultBranch);
     }
-  }, [isLoadedDocument, watchedBranch, sessionDefaultBranch, setValue]);
+  }, [multiBranchEnabled, isLoadedDocument, watchedBranch, sessionDefaultBranch, setValue]);
 
   const closeDocumentByType = (type: number, entry: number) => {
     switch (type) {
@@ -308,7 +313,7 @@ const hasFieldAccess = (fieldName: string) =>
     setValue("listNum", bp.PriceListNum);
 
     if (bp.Currency) {
-      setCurrency(bp.Currency as any);
+      setCurrency((bp.Currency === "##" ? systemCurrency || "USD" : bp.Currency) as any);
     }
 
     if (config.type === DocumentType.ARInvoice) {

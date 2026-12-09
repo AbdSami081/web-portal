@@ -8,6 +8,7 @@ import { clearPermissionsCache } from "@/lib/api/permissionsCache";
 import { clearApiResponseCache } from "@/lib/apiClient";
 import { clearFieldAccessCache } from "@/lib/field-access/fieldAccessState";
 import { useBranchStore } from "@/stores/useBranchStore";
+import { clientSettings } from "@/lib/config/Client/clientSettings";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { useSalesPersonsStore } from "@/stores/useSalesPersonsStore";
 import { getBranches, getMyBranches } from "@/api+/sap/branch";
@@ -108,9 +109,11 @@ const buildUser = (
 
 const initializeBranchSession = async (force = false) => {
   const branchStore = useBranchStore.getState();
-  // Whether to (re-)decide the popup is gated per session; refreshing branch data itself
-  // is not — otherwise anything added to the branch store later (like name lookups for
-  // line items) would stay empty forever for a tab whose sessionStorage predates it.
+  if (!clientSettings.branchEnabled) {
+    branchStore.clearBranch();
+    return;
+  }
+
   const shouldDecidePopup = force || (branchStore.sessionDefaultBranch === null && !branchStore.needsBranchSelection);
 
   try {

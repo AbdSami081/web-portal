@@ -156,28 +156,28 @@ export const postARInvoice = async (payload: any, asDraft = false): Promise<any 
   return doc;
 };
 
-export const getQuotationByBP = async (cardCode: string, skip = 0, top = 20): Promise<any[] | null> => {
-  const res = await apiClient.get(`api/Sales/GetQuotationByBP?cardCode=${cardCode}&skip=${skip}&top=${top}`);
+export const getQuotationByBP = async (cardCode: string, skip = 0, top = 20, documentMode?: string): Promise<any[] | null> => {
+  const res = await apiClient.get(`api/Sales/GetQuotationByBP?cardCode=${cardCode}&skip=${skip}&top=${top}${documentMode ? `&documentMode=${documentMode}` : ""}`);
   return res.data || [];
 };
 
-export const getSalesOrderByBP = async (cardCode: string, skip = 0, top = 20): Promise<any[] | null> => {
-  const res = await apiClient.get(`api/Sales/GetSalesOrderByBP?cardCode=${cardCode}&skip=${skip}&top=${top}`);
+export const getSalesOrderByBP = async (cardCode: string, skip = 0, top = 20, documentMode?: string): Promise<any[] | null> => {
+  const res = await apiClient.get(`api/Sales/GetSalesOrderByBP?cardCode=${cardCode}&skip=${skip}&top=${top}${documentMode ? `&documentMode=${documentMode}` : ""}`);
   return res.data || [];
 };
 
-export const getSalesDeliveryByBP = async (cardCode: string, skip = 0, top = 20): Promise<any[] | null> => {
-  const res = await apiClient.get(`api/Sales/getSalesDeliveryByBP?cardCode=${cardCode}&skip=${skip}&top=${top}`);
+export const getSalesDeliveryByBP = async (cardCode: string, skip = 0, top = 20, documentMode?: string): Promise<any[] | null> => {
+  const res = await apiClient.get(`api/Sales/getSalesDeliveryByBP?cardCode=${cardCode}&skip=${skip}&top=${top}${documentMode ? `&documentMode=${documentMode}` : ""}`);
   return res.data || [];
 };
 
-export const getARInvoiceByBP = async (cardCode: string, skip = 0, top = 20): Promise<any[] | null> => {
-  const res = await apiClient.get(`api/Sales/GetInvoiceByBP?cardCode=${cardCode}&skip=${skip}&top=${top}`);
+export const getARInvoiceByBP = async (cardCode: string, skip = 0, top = 20, documentMode?: string): Promise<any[] | null> => {
+  const res = await apiClient.get(`api/Sales/GetInvoiceByBP?cardCode=${cardCode}&skip=${skip}&top=${top}${documentMode ? `&documentMode=${documentMode}` : ""}`);
   return res.data || [];
 };
 
-export const getSalesReturnRequestByBP = async (cardCode: string, skip = 0, top = 20): Promise<any[] | null> => {
-  const res = await apiClient.get(`api/Sales/GetReturnRequestByBP?cardCode=${cardCode}&skip=${skip}&top=${top}`);
+export const getSalesReturnRequestByBP = async (cardCode: string, skip = 0, top = 20, documentMode?: string): Promise<any[] | null> => {
+  const res = await apiClient.get(`api/Sales/GetReturnRequestByBP?cardCode=${cardCode}&skip=${skip}&top=${top}${documentMode ? `&documentMode=${documentMode}` : ""}`);
   return res.data || [];
 };
 

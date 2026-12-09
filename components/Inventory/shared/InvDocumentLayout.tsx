@@ -30,6 +30,7 @@ import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from
 import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
 import { useUicPageEdit } from "@/hooks/useUicPageEdit";
 import { DocumentType, DRAFT_OBJECT_TYPES } from "@/types/master/DocumentType";
+import { clientSettings } from "@/lib/config/Client/clientSettings";
 import { useUDFStore } from "@/stores/useUDFStore";
 import { UDFLayout } from "@/components/shared/UDFSheet";
 import HeaderActions from "@/components/Custom/HeaderAction";
@@ -58,6 +59,8 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { RelationshipMapView } from "@/components/shared/RelationshipMapView";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
 import { useFMS, FmsProvider } from "@/hooks/useFMS";
@@ -369,6 +372,9 @@ function InvDocumentLayoutInner<T extends FieldValues>({
   const [itrHasMore, setItrHasMore] = useState(false);
   const [itrSearch, setItrSearch] = useState("");
   const itrSearchRef = React.useRef("");
+  const [copyFromPickerOpen, setCopyFromPickerOpen] = useState(false);
+  const [copyFromPickerLines, setCopyFromPickerLines] = useState<MergedCopyFromLine[]>([]);
+  const [copyFromPickerHeaderDoc, setCopyFromPickerHeaderDoc] = useState<any>(null);
 
   const handleCopyTo = (selected: string) => {
     if (!DocEntry || DocEntry === 0) {
@@ -474,60 +480,80 @@ function InvDocumentLayoutInner<T extends FieldValues>({
     }
   };
 
-    const handleSelectITR = async (docNums: any) => {
+  const handleSelectITR = async (docNums: any) => {
     const nums = Array.isArray(docNums) ? docNums : [docNums];
     if (nums.length === 0) return;
 
     setIsLoadingCopyFrom(true);
     try {
-      let mergedDoc: any = null;
-      let allLines: any[] = [];
+      const docs = (
+        await Promise.all(
+          nums.map(async (num: any) => {
+            const doc = await getInventoryTransferRequest(num);
+            if (!doc) return null;
+            return {
+              ...doc,
+              DocumentLines: doc.DocumentLines || doc.StockTransferLines || doc.InventoryTransferLines || [],
+            };
+          })
+        )
+      ).filter((doc) => !!doc);
 
-      for (const num of nums) {
-        const doc = await getInventoryTransferRequest(num);
-        if (!doc) continue;
-        if (!mergedDoc) mergedDoc = { ...doc };
-
-        const validLines = openLinesForCopyFrom(doc.DocumentLines || doc.StockTransferLines || doc.InventoryTransferLines || [])
-          .map((line: any) => ({
-            ...line,
-            _parentDocEntry: doc.DocEntry
-          }));
-
-        allLines = [...allLines, ...validLines];
+      if (docs.length === 0) {
+        toast.error("Failed to load document(s)");
+        return;
       }
 
-      if (allLines.length === 0) {
+      const { lines, error, headerDoc } = mergeLinesFromSourceDocuments(
+        docs.map((doc) => ({ doc, docType: DocumentType.InvTransferReq })),
+        false,
+        [
+          { label: "From Warehouse", getValue: (doc) => doc.FromWarehouse },
+          { label: "To Warehouse", getValue: (doc) => doc.ToWarehouse },
+        ]
+      );
+
+      if (error) {
+        toast.error(error);
+        return;
+      }
+      if (lines.length === 0) {
         toast.warning("Selected document(s) have no open lines to copy.");
         return;
       }
 
-      if (mergedDoc) {
-              const fromWhs = mergedDoc.FromWarehouse || allLines[0]?.FromWhsCode || "";
-        const toWhs = mergedDoc.ToWarehouse || allLines[0]?.WhsCode || "";
-
-        setValue("DocEntry" as any, 0 as any);
-        setValue("DocNum" as any, 0 as any);
-
-        loadFromDocument({ ...mergedDoc, DocumentLines: allLines }, DocumentType.InvTransferReq, true);
-        setValue("FromWarehouse" as any, fromWhs as any);
-        setValue("ToWarehouse" as any, toWhs as any);
-        if (mergedDoc.CardCode) {
-          setValue("CardCode" as any, mergedDoc.CardCode as any);
-          setValue("CardName" as any, (mergedDoc.CardName || "") as any);
-        }
-        const existingComments = ((mergedDoc?.Comments !== undefined && mergedDoc?.Comments !== null) ? mergedDoc.Comments : (mergedDoc?.comments || "")).trim();
-        const copyFromText = `Copy From Based on Inventory Transfer Request ${nums.join(", ")}`;
-        const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
-        useInventoryDocument.setState({ comments: updatedComments });
-        setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
-        toast.success(`Copied from ${nums.length} ITR(s)`);
-      }
+      setCopyFromPickerLines(lines);
+      setCopyFromPickerHeaderDoc(headerDoc);
+      setCopyFromPickerOpen(true);
     } catch (err: any) {
       toast.error(err.message || "Failed to load ITR details.");
     } finally {
       setIsLoadingCopyFrom(false);
     }
+  };
+
+  const handleCopyFromLinesConfirm = (lines: MergedCopyFromLine[]) => {
+    if (!copyFromPickerHeaderDoc) return;
+    const sourceDocNums = Array.from(new Set(lines.map((l) => l._sourceDocNum)));
+    const fromWhs = copyFromPickerHeaderDoc.FromWarehouse || lines[0]?.FromWhsCode || "";
+    const toWhs = copyFromPickerHeaderDoc.ToWarehouse || lines[0]?.WhsCode || "";
+
+    setValue("DocEntry" as any, 0 as any);
+    setValue("DocNum" as any, 0 as any);
+
+    loadFromDocument({ ...copyFromPickerHeaderDoc, DocumentLines: lines }, DocumentType.InvTransferReq, true);
+    setValue("FromWarehouse" as any, fromWhs as any);
+    setValue("ToWarehouse" as any, toWhs as any);
+    if (copyFromPickerHeaderDoc.CardCode) {
+      setValue("CardCode" as any, copyFromPickerHeaderDoc.CardCode as any);
+      setValue("CardName" as any, (copyFromPickerHeaderDoc.CardName || "") as any);
+    }
+    const existingComments = ((copyFromPickerHeaderDoc?.Comments !== undefined && copyFromPickerHeaderDoc?.Comments !== null) ? copyFromPickerHeaderDoc.Comments : (copyFromPickerHeaderDoc?.comments || "")).trim();
+    const copyFromText = `Copy From Based on Inventory Transfer Request ${sourceDocNums.join(", ")}`;
+    const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
+    useInventoryDocument.setState({ comments: updatedComments });
+    setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
+    toast.success(`Copied from ${sourceDocNums.length} ITR(s)`);
   };
 
   const canCopyTo =
@@ -859,7 +885,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
           <GenericModal
             title="Select Inventory Transfer Request"
             open={copyFromOpen}
-            multiple={true}
+            multiple={clientSettings.multiSelectCopyFromEnabled}
             onClose={() => setCopyFromOpen(false)}
             onSelect={handleSelectITR}
             data={itrData}
@@ -877,6 +903,12 @@ function InvDocumentLayoutInner<T extends FieldValues>({
             onLoadMore={handleLoadMoreITR}
             onSearch={handleItrSearch}
             searchValue={itrSearch}
+          />
+          <CopyFromLinesPickerModal
+            open={copyFromPickerOpen}
+            onClose={() => setCopyFromPickerOpen(false)}
+            lines={copyFromPickerLines}
+            onConfirm={handleCopyFromLinesConfirm}
           />
           <UDFLayout docType={docType} values={store.udfs} allowedFields={fieldAccess} />
 

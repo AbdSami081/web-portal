@@ -32,10 +32,32 @@ interface UDFStore {
   fetchLineDefinitions: (docType: number, force?: boolean) => Promise<void>;
 }
 
-const toUdfList = (result: unknown): UDF[] =>
-  Array.isArray(result)
-    ? (result as UDF[])
-    : ((result as any)?.value ?? (result as any)?.[0]?.values ?? []);
+const extractUdfPage = (result: unknown): { items: UDF[]; nextLink: string | null } => {
+  if (Array.isArray(result)) {
+    return { items: result as UDF[], nextLink: null };
+  }
+  const obj = result as any;
+  return {
+    items: obj?.value ?? obj?.[0]?.values ?? [],
+    nextLink: obj?.["@odata.nextLink"] ?? null,
+  };
+};
+
+const fetchAllUdfPages = async (tableName: string): Promise<UDF[]> => {
+  const all: UDF[] = [];
+  let skip = 0;
+  let nextLink: string | null = null;
+
+  do {
+    const result = await getDocumentUDFs(tableName, skip);
+    const page = extractUdfPage(result);
+    all.push(...page.items);
+    nextLink = page.nextLink;
+    skip += 20;
+  } while (nextLink);
+
+  return all;
+};
 
 export const useUDFStore = create<UDFStore>()(
   devtools((set, get) => ({
@@ -60,8 +82,7 @@ export const useUDFStore = create<UDFStore>()(
 
       try {
         const tableName = getMasterTable(docType);
-        const result = await getDocumentUDFs(tableName);
-        const data = toUdfList(result);
+        const data = await fetchAllUdfPages(tableName);
 
         set((state) => ({
           definitions: {
@@ -115,8 +136,7 @@ export const useUDFStore = create<UDFStore>()(
       }));
 
       try {
-        const result = await getDocumentUDFs(lineTable);
-        const data = toUdfList(result);
+        const data = await fetchAllUdfPages(lineTable);
 
         set((state) => ({
           lineDefinitions: {

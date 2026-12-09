@@ -28,6 +28,7 @@ import { CopyDownField } from "@/components/shared/CopyDownField";
 import { usePositiveField } from "@/lib/validation/usePositiveField";
 import { useLineFmsAuto } from "@/hooks/useFMS";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 import { DocumentType } from "@/types/master/DocumentType";
@@ -89,6 +90,7 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [distModalOpen, setDistModalOpen] = useState(false);
   const [glAccountModalOpen, setGlAccountModalOpen] = useState(false);
+  const [glAccountSearch, setGlAccountSearch] = useState("");
 
   useEffect(() => {
     if (!glAccountModalOpen) return;
@@ -97,6 +99,10 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
       void loadChartOfAccounts();
     }
   }, [glAccountModalOpen, loadChartOfAccounts]);
+
+  const debouncedLoadChartOfAccounts = useDebouncedCallback((value: string) => {
+    void loadChartOfAccounts(value);
+  }, 400);
   const [activeDistField, setActiveDistField] = useState("");
   const [distRuleOptions, setDistRuleOptions] = useState<DistributionRule[]>([]);
   const [distRulesLoading, setDistRulesLoading] = useState(false);
@@ -614,7 +620,10 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
 
         <GenericModal
           open={glAccountModalOpen}
-          onClose={() => setGlAccountModalOpen(false)}
+          onClose={() => {
+            setGlAccountModalOpen(false);
+            setGlAccountSearch("");
+          }}
           data={chartOfAccounts}
           onSelect={(value) => {
             const selectedAccount = chartOfAccounts.find((account: any) => account.Code === value);
@@ -629,13 +638,19 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
             });
 
             setGlAccountModalOpen(false);
+            setGlAccountSearch("");
           }}
           columns={glAccountColumns}
           title="Select G/L Account"
           onLoadMore={loadMoreChartOfAccounts}
           hasMore={chartOfAccountsHasMore}
           isLoading={chartOfAccountsLoading}
-          onRetry={loadChartOfAccounts}
+          onRetry={() => loadChartOfAccounts(glAccountSearch)}
+          searchValue={glAccountSearch}
+          onSearch={(value) => {
+            setGlAccountSearch(value);
+            debouncedLoadChartOfAccounts(value);
+          }}
         />
 
         <GenericModal

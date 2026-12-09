@@ -1,6 +1,7 @@
 import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { DocumentType } from "@/types/master/DocumentType";
 import { DISTRIBUTION_LINE_FIELDS } from "@/lib/sap/helpers/distributionHelper";
+import { clientSettings, isBranchFieldKey } from "@/lib/config/Client/clientSettings";
 
 export interface FieldDef extends FieldCatalogEntry {
   enabled: boolean;
@@ -194,7 +195,7 @@ export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
 export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
   { key: "CardCode", title: "Customer/Vendor Code", enabled: true },
   { key: "CardName", title: "Customer/Vendor Name", enabled: true },
-  { key: "BPL_IDAssignedToInvoice", title: "Branch", enabled: true },
+  { key: "BPL_IDAssignedToInvoice", title: "From Branch", enabled: true },
   { key: "FromWarehouse", title: "From Warehouse", enabled: true },
   { key: "ToWarehouse", title: "To Warehouse", enabled: true },
   { key: "DocDate", title: "Posting Date", enabled: true },
@@ -382,11 +383,15 @@ export function getFieldDef(
   const table = fieldGroup === "headerFieds" ? HEADER_FIELDS_BY_OBJTYPE : LINE_FIELDS_BY_OBJTYPE;
   const fields = table[objtype];
   if (!fields) return undefined;
-  return fields.find((f) => f.key.toLowerCase() === fieldName.toLowerCase());
+  const match = fields.find((f) => f.key.toLowerCase() === fieldName.toLowerCase());
+  if (match && !clientSettings.branchEnabled && isBranchFieldKey(match.key)) {
+    return { ...match, enabled: false };
+  }
+  return match;
 }
 
 export function resolveFields(fields: FieldDef[]): FieldCatalogEntry[] {
   return fields
-    .filter((f) => f.enabled)
+    .filter((f) => f.enabled && (clientSettings.branchEnabled || !isBranchFieldKey(f.key)))
     .map(({ key, title }) => ({ key, title }));
 }

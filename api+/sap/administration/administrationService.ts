@@ -14,6 +14,7 @@ export interface AdminSettings {
   SDefaultWTCode: string | null;
   WithholdingTaxPHandle: string | null;
   PDefaultWTCode: string | null;
+  SystemCurrency: string | null;
 }
 export interface Field {
   FieldId: number;

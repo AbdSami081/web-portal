@@ -146,6 +146,7 @@ export function InvDocumentHeader() {
   const { multiBranchEnabled } = useApprovalSettings();
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
   useEffect(() => {
+    if (!multiBranchEnabled) return;
     const branchWhs = toWarehouse || fromWarehouse;
     const derivedBranch = warehouses.find(
       (w: any) => (w.WhsCode || w.WarehouseCode) === branchWhs,
@@ -164,6 +165,7 @@ export function InvDocumentHeader() {
       setValue("BPL_IDAssignedToInvoice", sessionDefaultBranch);
     }
   }, [
+    multiBranchEnabled,
     toWarehouse,
     fromWarehouse,
     warehouses,
@@ -691,7 +693,12 @@ export function InvDocumentHeader() {
           <UicFieldSlot fieldKey="BPL_IDAssignedToInvoice" defaultOrder={30}>
           <div className="flex items-center gap-3 w-full">
             <AppLabel className="w-28 shrink-0">
-              {getUicCaption("BPL_IDAssignedToInvoice", "Branch")}
+              {getUicCaption(
+                "BPL_IDAssignedToInvoice",
+                config.type === DocumentType.InvTransfer || config.type === DocumentType.InvTransferReq
+                  ? "From Branch"
+                  : "Branch"
+              )}
               {isUicMandatory("BPL_IDAssignedToInvoice") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>
             <Select

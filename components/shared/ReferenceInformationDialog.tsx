@@ -29,10 +29,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/context/authContext";
 import {
   getReferencableDocumentLabel,
-  referenceOptionsForUser,
+  REFERENCEABLE_DOCUMENTS,
   ReferenceableDocument,
 } from "@/lib/config/referencedDocuments";
 import { DocumentReference } from "@/types/documentReference.type";
@@ -77,7 +76,6 @@ export function ReferenceInformationDialog({
   disabled,
   onUpdate,
 }: ReferenceInformationDialogProps) {
-  const { user } = useAuth();
   const [rows, setRows] = useState<DocumentReference[]>([]);
   const [options, setOptions] = useState<ReferenceableDocument[]>([]);
   const [pickerRow, setPickerRow] = useState<number | null>(null);
@@ -85,9 +83,9 @@ export function ReferenceInformationDialog({
   useEffect(() => {
     if (!open) return;
     setRows(references.length > 0 ? references.map((row) => ({ ...row })) : []);
-    setOptions(referenceOptionsForUser(user?.allowedModules));
+    setOptions(REFERENCEABLE_DOCUMENTS);
     setPickerRow(null);
-  }, [open, references, user?.allowedModules]);
+  }, [open, references]);
 
   const pickerType = pickerRow == null ? undefined : options.find((option) => option.code === rows[pickerRow]?.TransactType);
 

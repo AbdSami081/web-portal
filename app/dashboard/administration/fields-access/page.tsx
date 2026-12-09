@@ -47,6 +47,7 @@ import {
 
 import { SERVER_MENUS, collectLeafItems, resolveFieldAuthDocType, filterMenusByAllowedModules } from "@/lib/menu-data";
 import { allowedFieldNames, readFieldProp } from "@/lib/field-access/fieldAccessState";
+import { clientSettings, isBranchFieldKey } from "@/lib/config/Client/clientSettings";
 import { cn } from "@/lib/utils";
 import { CopyFieldAccessDialog } from "./CopyFieldAccessDialog";
 
@@ -110,7 +111,10 @@ function withCatalogFields(docType: string, fields: Field[]): Field[] {
   const missing = catalogFieldsForDocument(docType).filter(
     (field) => field.FieldName && !present.has(field.FieldName.toLowerCase())
   );
-  return [...fields, ...missing];
+  const combined = [...fields, ...missing];
+  return clientSettings.branchEnabled
+    ? combined
+    : combined.filter((field) => !isBranchFieldKey(field.FieldName));
 }
 
 
@@ -277,7 +281,12 @@ export default function FieldAccessManagement() {
 
       const response = await getAllFields(userCode, docType);
       const data = Array.isArray(response) ? response : [];
-      setAllFields(data.map(normalizeField));
+      const normalized = data.map(normalizeField);
+      setAllFields(
+        clientSettings.branchEnabled
+          ? normalized
+          : normalized.filter((field) => !isBranchFieldKey(field.FieldName))
+      );
       setSelectedFields(allowedFieldNames(data));
       setAssignmentsError(null);
     } catch (error) {

@@ -17,7 +17,8 @@ interface ChartOfAccountsState {
   chartOfAccounts: ChartOfAccount[];
   isLoading: boolean;
   hasMore: boolean;
-  loadChartOfAccounts: () => Promise<void>;
+  search: string;
+  loadChartOfAccounts: (search?: string) => Promise<void>;
   loadMoreChartOfAccounts: () => Promise<void>;
   reset: () => void;
 }
@@ -27,12 +28,13 @@ export const useChartOfAccountsStore =
     chartOfAccounts: [],
     isLoading: false,
     hasMore: false,
+    search: "",
 
-    loadChartOfAccounts: async () => {
-      set({ isLoading: true });
+    loadChartOfAccounts: async (search = "") => {
+      set({ isLoading: true, search });
 
       try {
-        const response = await getChartOfAccounts(0);
+        const response = await getChartOfAccounts(0, search || undefined);
         const page: ChartOfAccount[] = response?.value || [];
 
         set({
@@ -47,13 +49,13 @@ export const useChartOfAccountsStore =
     },
 
     loadMoreChartOfAccounts: async () => {
-      const { chartOfAccounts, isLoading } = get();
+      const { chartOfAccounts, isLoading, search } = get();
       if (isLoading) return;
 
       set({ isLoading: true });
 
       try {
-        const response = await getChartOfAccounts(chartOfAccounts.length);
+        const response = await getChartOfAccounts(chartOfAccounts.length, search || undefined);
         const page: ChartOfAccount[] = response?.value || [];
 
         set({
@@ -72,6 +74,7 @@ export const useChartOfAccountsStore =
         chartOfAccounts: [],
         isLoading: false,
         hasMore: false,
+        search: "",
       });
     },
   }));

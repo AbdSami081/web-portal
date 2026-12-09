@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useBranchStore } from "@/stores/useBranchStore";
+import { clientSettings } from "@/lib/config/Client/clientSettings";
 import { cn } from "@/lib/utils";
 import { Building2, Check } from "lucide-react";
 
@@ -14,7 +15,7 @@ export function BranchSelectionModal() {
   const [selected, setSelected] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!needsBranchSelection) return;
+    if (!clientSettings.branchEnabled || !needsBranchSelection) return;
     const suggested = assignedBranches.find((b) => b.BPLID === suggestedDefaultBranch);
     if (suggested) {
       setSelected(suggested.BPLID);
@@ -23,7 +24,7 @@ export function BranchSelectionModal() {
     }
   }, [needsBranchSelection, assignedBranches, suggestedDefaultBranch]);
 
-  if (!needsBranchSelection) return null;
+  if (!clientSettings.branchEnabled || !needsBranchSelection) return null;
 
   const handleConfirm = () => {
     if (selected === null) return;

@@ -89,12 +89,6 @@ export function buildPurchaseDocumentPayload({
   series,
   downPaymentsToDraw = [],
 }: BuildPurchasePayloadOptions) {
-  const hasCopyFrom =
-    docEntry &&
-    Number(docEntry) > 0 &&
-    lastLoadedDocType &&
-    lastLoadedDocType !== targetDocType;
-
   const isPurchaseRequest = !!data.Requester;
   const uoms = useUoMStore.getState().uoms;
 
@@ -158,10 +152,17 @@ export function buildPurchaseDocumentPayload({
             };
       baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
 
-      if (hasCopyFrom) {
-        baseFields.BaseType = lastLoadedDocType;
-        baseFields.BaseEntry = docEntry;
-        baseFields.BaseLine = line.LineNum;
+      if (
+        line.BaseType != null &&
+        Number(line.BaseType) !== -1 &&
+        line.BaseEntry != null &&
+        Number(line.BaseEntry) !== -1 &&
+        line.BaseLine != null &&
+        Number(line.BaseLine) !== -1
+      ) {
+        baseFields.BaseType = Number(line.BaseType);
+        baseFields.BaseEntry = Number(line.BaseEntry);
+        baseFields.BaseLine = Number(line.BaseLine);
       } else if (!docEntry || Number(docEntry) <= 0) {
         baseFields.BaseType = -1;
         baseFields.BaseEntry = null;

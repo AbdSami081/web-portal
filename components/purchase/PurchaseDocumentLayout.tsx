@@ -40,8 +40,10 @@ import { linesNeedSerialAllocation, linesNeedBatchAllocation } from "@/lib/sap/h
 import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
+import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
-import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getFieldSettings, clientSettings } from "@/lib/config/Client/clientSettings";
 
 import {
   Tooltip,
@@ -262,6 +264,9 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   const [copyFromSkip, setCopyFromSkip] = useState(0);
   const [isLoadingCopyFrom, setIsLoadingCopyFrom] = useState(false);
   const [selectedCopyFrom, setSelectedCopyFrom] = useState<string>("");
+  const [copyFromPickerOpen, setCopyFromPickerOpen] = useState(false);
+  const [copyFromPickerLines, setCopyFromPickerLines] = useState<MergedCopyFromLine[]>([]);
+  const [copyFromPickerHeaderDoc, setCopyFromPickerHeaderDoc] = useState<any>(null);
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
   const [isLoadingCopyTo, setIsLoadingCopyTo] = useState(false);
   const [serialModalOpen, setSerialModalOpen] = useState(false);
@@ -408,10 +413,10 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
       let data: any[] | null = [];
       let hasMore = false;
       if (type === DocumentType.PurchaseQuotation) {
-        data = await getPurchaseQuotationByBP(requester.CardCode);
+        data = await getPurchaseQuotationByBP(requester.CardCode, 0, 20, documentMode);
       } else if (type === DocumentType.PurchaseOrder) {
-        data = await getPurchaseOrderByBP(requester.CardCode);
-      } 
+        data = await getPurchaseOrderByBP(requester.CardCode, 0, 20, documentMode);
+      }
       else if (type === DocumentType.PurchaseRequests) {
         const rawData = await getDocumentsList("PurchaseRequests", nextSkip, COPY_FROM_PAGE_SIZE, undefined, true);
         data = (rawData || []).map((item: any) => ({
@@ -422,13 +427,13 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
         hasMore = Boolean((rawData as { hasMore?: boolean } | null)?.hasMore) || (data?.length ?? 0) === COPY_FROM_PAGE_SIZE;
       }
       else if (type === DocumentType.GoodsReceiptPO) {
-        data = await getPurchaseDeliveryByBP(requester.CardCode);
+        data = await getPurchaseDeliveryByBP(requester.CardCode, 0, 20, documentMode);
       }
       else if (type === DocumentType.APInvoice) {
-        data = await getPurchaseInvoiceByBP(requester.CardCode);
+        data = await getPurchaseInvoiceByBP(requester.CardCode, 0, 20, documentMode);
       }
       else if (type === DocumentType.GoodsReturnRequest) {
-        data = await getGoodsReturnRequestByBP(requester.CardCode);
+        data = await getGoodsReturnRequestByBP(requester.CardCode, 0, 20, documentMode);
       }
       if (isLoadMore && type === DocumentType.PurchaseRequests) {
         setCopyFromData((prev) => [...prev, ...(data || [])]);
@@ -633,56 +638,79 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
     }
   }, [errors]);
 
-  const handleCopyFromSelect = async (docNum: any) => {
+  const sourceLabelForCopyFromType = (type: DocumentType | null) =>
+    type === DocumentType.PurchaseQuotation ? 'Purchase Quotation' :
+    type === DocumentType.PurchaseOrder ? 'Purchase Order' :
+    type === DocumentType.GoodsReceiptPO ? 'Goods Receipt PO' :
+    type === DocumentType.APInvoice ? 'A/P Invoice' :
+    type === DocumentType.GoodsReturnRequest ? 'Goods Return Request' :
+    type === DocumentType.PurchaseRequests ? 'Purchase Request' :
+    type === DocumentType.GoodsReturn ? 'Goods Return' :
+    type === DocumentType.APCreditMemo ? 'A/P Credit Memo' : 'Document';
+
+  const fetchPurchaseCopyFromDoc = async (type: DocumentType, docNum: any) => {
+    if (type === DocumentType.PurchaseQuotation) return getPurchaseQuotationDocument(docNum);
+    if (type === DocumentType.PurchaseOrder) return getPurchaseOrderDocument(docNum);
+    if (type === DocumentType.GoodsReceiptPO) return getPurchaseDeliveryDocument(docNum);
+    if (type === DocumentType.APInvoice) return getAPInvoiceDocument(docNum);
+    if (type === DocumentType.GoodsReturnRequest) return getGoodsReturnRequestDocument(docNum);
+    if (type === DocumentType.PurchaseRequests) return getPurchaseRequestDocument(docNum);
+    if (type === DocumentType.GoodsReturn) return getGoodsReturnDocument(docNum);
+    if (type === DocumentType.APCreditMemo) return getAPCreditMemoDocument(docNum);
+    return null;
+  };
+
+  const handleCopyFromSelect = async (docNumOrNums: any) => {
+    const docNums = Array.isArray(docNumOrNums) ? docNumOrNums : [docNumOrNums];
+    if (docNums.length === 0 || !copyFromType) return;
     setIsLoadingDocument(true);
     try {
-      let doc: any = null;
-      if (copyFromType === DocumentType.PurchaseQuotation) {
-        doc = await getPurchaseQuotationDocument(docNum);
-      } else if (copyFromType === DocumentType.PurchaseOrder) {
-        doc = await getPurchaseOrderDocument(docNum);
-      } else if (copyFromType === DocumentType.GoodsReceiptPO) {
-        doc = await getPurchaseDeliveryDocument(docNum);
-      } else if (copyFromType === DocumentType.APInvoice) {
-        doc = await getAPInvoiceDocument(docNum);
-      } else if (copyFromType === DocumentType.GoodsReturnRequest) {
-        doc = await getGoodsReturnRequestDocument(docNum);
-      } else if (copyFromType === DocumentType.PurchaseRequests) {
-        doc = await getPurchaseRequestDocument(docNum);
-      } else if (copyFromType === DocumentType.GoodsReturn) {
-        doc = await getGoodsReturnDocument(docNum);
-      } else if (copyFromType === DocumentType.APCreditMemo) {
-        doc = await getAPCreditMemoDocument(docNum);
+      const docs = (
+        await Promise.all(docNums.map((docNum) => fetchPurchaseCopyFromDoc(copyFromType, docNum)))
+      ).filter((doc) => !!doc);
+
+      if (docs.length === 0) {
+        toast.error("Failed to load document(s)");
+        return;
       }
 
-      if (doc && copyFromType) {
-        const openLines = openLinesForCopyFrom(doc.DocumentLines, doc.DocType === "dDocument_Service");
-        if ((doc.DocumentLines || []).length > 0 && openLines.length === 0) {
-          toast.warning("This document has no remaining open quantity to copy.");
-          return;
-        }
-        const sourceLabel =
-          copyFromType === DocumentType.PurchaseQuotation ? 'Purchase Quotation' :
-          copyFromType === DocumentType.PurchaseOrder ? 'Purchase Order' :
-          copyFromType === DocumentType.GoodsReceiptPO ? 'Goods Receipt PO' :
-          copyFromType === DocumentType.APInvoice ? 'A/P Invoice' :
-          copyFromType === DocumentType.GoodsReturnRequest ? 'Goods Return Request' :
-          copyFromType === DocumentType.PurchaseRequests ? 'Purchase Request' :
-          copyFromType === DocumentType.GoodsReturn ? 'Goods Return' :
-          copyFromType === DocumentType.APCreditMemo ? 'A/P Credit Memo' : 'Document';
-        loadFromDocument({ ...doc, DocumentLines: openLines }, copyFromType);
-        const existingComments = ((doc.Comments !== undefined && doc.Comments !== null) ? doc.Comments : (doc.comments || "")).trim();
-        const copyFromText = `Copy From Based on ${sourceLabel} ${docNum}`;
-        const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
-        usePurchaseDocument.getState().setComments(updatedComments);
-        setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
-        toast.success(`Copied from ${sourceLabel} #${docNum}`);
+      const { lines, error, headerDoc } = mergeLinesFromSourceDocuments(
+        docs.map((doc) => ({ doc, docType: copyFromType })),
+        docs[0].DocType === "dDocument_Service",
+        [{ label: "Vendor", getValue: (doc) => doc.CardCode }]
+      );
+
+      if (error) {
+        toast.error(error);
+        return;
       }
+      if (lines.length === 0) {
+        toast.warning("Selected document(s) have no remaining open quantity to copy.");
+        return;
+      }
+
+      setCopyFromPickerLines(lines);
+      setCopyFromPickerHeaderDoc(headerDoc);
+      setCopyFromPickerOpen(true);
     } catch (err) {
       toast.error("Failed to load document");
     } finally {
       setIsLoadingDocument(false);
     }
+  };
+
+  const handleCopyFromLinesConfirm = (lines: MergedCopyFromLine[]) => {
+    if (!copyFromPickerHeaderDoc || !copyFromType) return;
+    const sourceLabel = sourceLabelForCopyFromType(copyFromType);
+    const sourceDocNums = Array.from(new Set(lines.map((l) => l._sourceDocNum)));
+
+    loadFromDocument({ ...copyFromPickerHeaderDoc, DocumentLines: lines }, copyFromType);
+    const existingComments = ((copyFromPickerHeaderDoc.Comments !== undefined && copyFromPickerHeaderDoc.Comments !== null) ? copyFromPickerHeaderDoc.Comments : (copyFromPickerHeaderDoc.comments || "")).trim();
+    const copyFromText = `Copy From Based on ${sourceLabel} ${sourceDocNums.join(", ")}`;
+    const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;
+    usePurchaseDocument.getState().setComments(updatedComments);
+    setValue("Comments" as any, updatedComments as any, { shouldDirty: true });
+    toast.success(`Copied from ${sourceDocNums.length} ${sourceLabel}${sourceDocNums.length > 1 ? "s" : ""}`);
   };
 
   const isReserveInvoicePage = pathname?.toLowerCase().includes("reserve-invoice") ?? false;
@@ -1128,6 +1156,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               copyFromType === DocumentType.GoodsReturnRequest ? 'Goods Return Request' : 'Document'
             }`}
             open={copyFromOpen}
+            multiple={clientSettings.multiSelectCopyFromEnabled}
             onClose={() => setCopyFromOpen(false)}
             onSelect={handleCopyFromSelect}
             data={copyFromData}
@@ -1138,11 +1167,17 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
             columns={[
               { key: "DocNum", label: "Doc Num" },
               { key: "CardName", label: "Vendor Name" },
-              { key: "RefDate", label: "Date" },
+              { key: "RefDate", label: "Doc Date" },
               { key: "DueDate", label: "Due Date" },
             ]}
             getSelectValue={(item) => item.DocNum}
             isLoading={isLoadingCopyFrom}
+          />
+          <CopyFromLinesPickerModal
+            open={copyFromPickerOpen}
+            onClose={() => setCopyFromPickerOpen(false)}
+            lines={copyFromPickerLines}
+            onConfirm={handleCopyFromLinesConfirm}
           />
           <UDFLayout docType={docType} values={storeUdfs} allowedFields={fieldAccess} />
 

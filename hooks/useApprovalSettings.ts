@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getAdminSettings } from "@/api+/sap/administration/administrationService";
+import { clientSettings } from "@/lib/config/Client/clientSettings";
 
 export interface ApprovalSettings {
   canUpdateApprovedDocument: boolean;
@@ -9,13 +10,11 @@ export interface ApprovalSettings {
   canAuthorizerUpdateDraft: boolean;
   enableApprovalProcessInDI: boolean;
   multiBranchEnabled: boolean;
-  // Withholding Tax gating flags, kept as the exact Service Layer field names/values
-  // (spec requires no aliasing) - visibility rules compare the raw strings directly,
-  // e.g. SHandleWT !== 'tNO' for Sales, WithholdingTaxPHandle === 'Y' for Purchase.
   SHandleWT: string | null;
   SDefaultWTCode: string | null;
   WithholdingTaxPHandle: string | null;
   PDefaultWTCode: string | null;
+  systemCurrency: string | null;
   loaded: boolean;
 }
 
@@ -24,11 +23,12 @@ const PERMISSIVE: ApprovalSettings = {
   canOriginatorUpdateDraft: true,
   canAuthorizerUpdateDraft: true,
   enableApprovalProcessInDI: true,
-  multiBranchEnabled: true,
+  multiBranchEnabled: clientSettings.branchEnabled,
   SHandleWT: null,
   SDefaultWTCode: null,
   WithholdingTaxPHandle: null,
   PDefaultWTCode: null,
+  systemCurrency: null,
   loaded: false,
 };
 
@@ -44,11 +44,12 @@ export function useApprovalSettings(): ApprovalSettings {
         canOriginatorUpdateDraft: data.CanOriginatorUpdateDraft !== false,
         canAuthorizerUpdateDraft: data.CanAuthorizerUpdateDraft !== false,
         enableApprovalProcessInDI: data.EnableApprovalProcessInDI !== false,
-        multiBranchEnabled: data.MultiBranchEnabled !== false,
+        multiBranchEnabled: clientSettings.branchEnabled && data.MultiBranchEnabled !== false,
         SHandleWT: data.SHandleWT ?? null,
         SDefaultWTCode: data.SDefaultWTCode ?? null,
         WithholdingTaxPHandle: data.WithholdingTaxPHandle ?? null,
         PDefaultWTCode: data.PDefaultWTCode ?? null,
+        systemCurrency: data.SystemCurrency ?? null,
         loaded: true,
       });
     });

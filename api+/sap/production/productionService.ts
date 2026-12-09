@@ -5,6 +5,7 @@ import { withDefaultBPLId } from "@/lib/sap/helpers/documentPayloadHelper";
 import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { sanitizeItemCode } from "@/lib/sap/helpers/sanitizeItemCode";
+import { clientSettings } from "@/lib/config/Client/clientSettings";
 
 export const getBOMList = async (isMultiBom: boolean = false, search: string = "", skip: number = 0, top: number = 100): Promise<any[]> => {
   const res = await apiClient.get(`api/Production/GetBOMForProduction?isMultiBom=${isMultiBom}&search=${search}&skip=${skip}&top=${top}`);
@@ -162,7 +163,9 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
       ...pickLineUdfs(data),
       Comments: data.Comments || data.Remarks,
       JournalMemo: data.JournalMemo,
-      BPL_IDAssignedToInvoice: data.BPL_IDAssignedToInvoice,
+      ...(clientSettings.branchEnabled && data.BPL_IDAssignedToInvoice !== undefined && {
+        BPL_IDAssignedToInvoice: data.BPL_IDAssignedToInvoice,
+      }),
       // Both document types post real stock movement on Add, so SAP locks line
       // Quantity afterward — resending it (even unchanged) fails the same way as
       // Delivery does ("Incorrect 'Qty (Inventory UoM)' in line ..."). Omit

@@ -127,7 +127,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     setValue,
     control,
   } = useFormContext();
-  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, fieldAccess, setSeriesError } = usePurchaseDocument();
+  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
@@ -204,7 +204,12 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   };
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
-  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, systemCurrency, loaded: approvalSettingsLoaded } = useApprovalSettings();
+
+  useEffect(() => {
+    if (!systemCurrency || requester || isLoadedDocument) return;
+    setCurrency(systemCurrency);
+  }, [systemCurrency]);
   const watchedBranch = watch("BPL_IDAssignedToInvoice");
 
   const watchedDocDate = watch("DocDate");
@@ -231,10 +236,10 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   }, [watchedDocDate]);
 
   useEffect(() => {
-    if (!isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
+    if (multiBranchEnabled && !isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
       setValue("BPL_IDAssignedToInvoice", sessionDefaultBranch);
     }
-  }, [isLoadedDocument, watchedBranch, sessionDefaultBranch, setValue]);
+  }, [multiBranchEnabled, isLoadedDocument, watchedBranch, sessionDefaultBranch, setValue]);
 
   const needsRequiredDate = isPurchaseRequest || config.type === DocumentType.PurchaseQuotation;
   const [searchValue, setSearchValue] = useState("");
@@ -597,6 +602,11 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     setValue("CardCode", bp.CardCode);
     setValue("CardName", bp.CardName);
     setValue("listNum", bp.PriceListNum);
+
+    if (bp.Currency) {
+      setCurrency(bp.Currency === "##" ? systemCurrency || "USD" : bp.Currency);
+    }
+
     setModalOpen(false);
 
     // Any existing WTax rows belonged to the previous vendor - clear them immediately.

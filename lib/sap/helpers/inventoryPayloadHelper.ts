@@ -1,6 +1,7 @@
 import { InventoryDocumentLine } from "@/types/inventory/inventory.type";
 import { InventoryTransferLine } from "@/api+/sap/inventory/inventoryService";
 import { withDefaultBPLId } from "./documentPayloadHelper";
+import { withDocumentReferences } from "@/stores/useReferencedDocuments";
 import { pickLineUdfs } from "./lineUdfHelper";
 import { sanitizeItemCode } from "./sanitizeItemCode";
 import { useUoMStore } from "@/stores/useUoMStore";
@@ -101,7 +102,7 @@ export function buildInventoryTransferRequestPayload({
   toWarehouse,
   salesPersonCode,
 }: BuildInventoryPayloadOptions) {
-  return withDefaultBPLId({
+  return withDocumentReferences({
     ...pickLineUdfs(data),
     CardCode: data.CardCode || "",
     FromWarehouse: fromWarehouse || "",
@@ -111,7 +112,7 @@ export function buildInventoryTransferRequestPayload({
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
     ...(data.Series != null && Number(data.Series) > 0 && { Series: Number(data.Series) }),
     StockTransferLines: buildDocumentLines(lines, fromWarehouse, toWarehouse, false),
-  }, data.BPL_IDAssignedToInvoice);
+  });
 }
 
 export function buildInventoryTransferRequestPatchPayload({
@@ -137,7 +138,7 @@ export function buildInventoryTransferPayload({
   toWarehouse,
   salesPersonCode,
 }: BuildInventoryPayloadOptions) {
-  return withDefaultBPLId({
+  return withDocumentReferences({
     ...pickLineUdfs(data),
     CardCode: data.CardCode || "",
     FromWarehouse: fromWarehouse || "",
@@ -147,7 +148,7 @@ export function buildInventoryTransferPayload({
     ...(salesPersonCode !== undefined && salesPersonCode !== null && { SalesPersonCode: salesPersonCode }),
     ...(data.Series != null && Number(data.Series) > 0 && { Series: Number(data.Series) }),
     StockTransferLines: buildDocumentLines(lines, fromWarehouse, toWarehouse, false),
-  }, data.BPL_IDAssignedToInvoice);
+  });
 }
 
 export function buildInventoryTransferPatchPayload({
