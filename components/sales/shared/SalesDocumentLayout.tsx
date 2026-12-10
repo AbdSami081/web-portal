@@ -148,8 +148,8 @@ function SalesDocumentLayoutInner<T extends FieldValues>({
   const fetchUdfDefinitions = useUDFStore(state => state.fetchDefinitions);
 
   React.useEffect(() => {
-    fetchUdfDefinitions(docType);
-  }, [docType, fetchUdfDefinitions]);
+    fetchUdfDefinitions(docType, false, pathname);
+  }, [docType, fetchUdfDefinitions, pathname]);
 
   React.useEffect(() => {
     useSalesDocument.getState().setIsDownPayment(!!config.isDownPayment);

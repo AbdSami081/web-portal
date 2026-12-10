@@ -38,7 +38,7 @@ interface UicEditContextValue {
   dropTarget: UicDropTarget | null;
   dragColumns: 2 | 3;
   gaps: UicGaps;
-  addField: (key: string, label: string) => void;
+  addField: (key: string, label: string, zone?: "Header" | "Footer") => void;
   removeField: (key: string) => void;
   selectField: (key: string | null) => void;
   updateField: (key: string, patch: Partial<UicEditField>) => void;

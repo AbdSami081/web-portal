@@ -1,7 +1,7 @@
 
 
 import { FieldValues, useFormContext, Controller } from "react-hook-form";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Sheet,
@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Loader2, Settings2, Plus, Check } from "lucide-react";
+import { Loader2, Settings2, Plus, Check, Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -98,6 +98,7 @@ export function UDFLayout<T extends FieldValues>({
   allowedFields,
 }: DocumentUDFList<T>) {
   const [open, setOpen] = useState(false);
+  const [fieldSearch, setFieldSearch] = useState("");
 
   const { control, setValue, register } = useFormContext<T>();
   const { triggerFMS } = useFmsContext();
@@ -139,6 +140,16 @@ export function UDFLayout<T extends FieldValues>({
   const definitions = definitionsRaw?.filter((definition) =>
     isUdfFieldAllowed(`U_${definition.Name}`, allowedFields)
   );
+
+  const visibleDefinitions = useMemo(() => {
+    const query = fieldSearch.trim().toLowerCase();
+    if (!query || !definitions) return definitions;
+    return definitions.filter(
+      (definition) =>
+        definition.Description?.toLowerCase().includes(query) ||
+        definition.Name?.toLowerCase().includes(query)
+    );
+  }, [definitions, fieldSearch]);
 
   const isLoading = useUDFStore(
     (state) => state.isLoading[docType] ?? false
@@ -332,7 +343,13 @@ export function UDFLayout<T extends FieldValues>({
   };
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setFieldSearch("");
+      }}
+    >
       <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto p-0 flex flex-col">
 
         <SheetHeader className="p-6 border-b">
@@ -349,6 +366,18 @@ export function UDFLayout<T extends FieldValues>({
               </SheetDescription>
             </div>
           </div>
+
+          {definitions && definitions.length > 0 && (
+            <div className="relative mt-3">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={fieldSearch}
+                onChange={(e) => setFieldSearch(e.target.value)}
+                placeholder="Search field by name..."
+                className="h-9 pl-8"
+              />
+            </div>
+          )}
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -363,8 +392,13 @@ export function UDFLayout<T extends FieldValues>({
           ) : (
             <div className="grid gap-6">
 
-              {definitions && definitions.length > 0 ? (
-                definitions.map((udf) => {
+              {definitions && definitions.length > 0 && visibleDefinitions?.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">
+                  <Search className="w-8 h-8 text-muted-foreground" />
+                  <p className="font-medium">No fields match &quot;{fieldSearch}&quot;</p>
+                </div>
+              ) : definitions && definitions.length > 0 ? (
+                visibleDefinitions!.map((udf) => {
                   const fieldKey = `U_${udf.Name}`;
 
                   const alreadyPlaced = isUicEditMode
@@ -381,18 +415,32 @@ export function UDFLayout<T extends FieldValues>({
                       {renderField(udf)}
 
                       {isUicEditMode && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs w-full"
-                          onClick={() =>
-                            addUicField(fieldKey, udf.Description)
-                          }
-                        >
-                          <Plus className="h-3 w-3 mr-1" />
-                          Add to Header
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs flex-1"
+                            onClick={() =>
+                              addUicField(fieldKey, udf.Description, "Header")
+                            }
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            Add to Header
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs flex-1"
+                            onClick={() =>
+                              addUicField(fieldKey, udf.Description, "Footer")
+                            }
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            Add to Footer
+                          </Button>
+                        </div>
                       )}
                     </div>
                   );

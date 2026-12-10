@@ -14,6 +14,15 @@ import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { applyDistributionFields } from "@/lib/sap/helpers/distributionHelper";
 const today = new Date().toISOString().split("T")[0];
 
+// SAP's Good Return Request (OPRR) object rejects a Service-type document
+// ("Invalid value [OPRR.DocType]" confirmed live) - same restriction as sales
+// Return Request (see lib/sap/helpers/salesPayloadHelper.ts). Force Items mode
+// regardless of what the store currently holds; the UI toggle is also hidden
+// for this doc type in PurchaseItems.tsx - this is the payload-level backstop.
+function forceItemsForGoodsReturnRequest(mode: "items" | "service"): "items" | "service" {
+  return mode === "service" ? "items" : mode;
+}
+
 export default function GoodsReturnRequestPage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
 
@@ -32,8 +41,9 @@ export default function GoodsReturnRequestPage() {
   });
 
   const handleSubmit = async (data: GoodsReturnRequestFormData) => {
-    const { lines, DocEntry, lastLoadedDocType, reset: resetStore, attachments, documentMode } = usePurchaseDocument.getState();
-    
+    const { lines, DocEntry, lastLoadedDocType, reset: resetStore, attachments, documentMode: storedDocumentMode, discountPercent } = usePurchaseDocument.getState();
+    const documentMode = forceItemsForGoodsReturnRequest(storedDocumentMode);
+
     const newAttachments = attachments.filter(att => att.File);
     const existingAttachments = attachments.filter(att => !att.File);
 
@@ -62,6 +72,11 @@ export default function GoodsReturnRequestPage() {
     const payload = {
       ...dataWithoutSeries,
       DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+      // Header-level discount was missing here entirely (only each line's own
+      // DiscountPercent was sent below) - the footer's overall Discount% field
+      // never reached SAP on either create or update. Add it like the other
+      // purchase document pages do (see buildPurchaseDocumentPayload).
+      DiscountPercent: discountPercent || 0,
       DocumentLines: lines.map((line) => {
         const lineData: any =
           documentMode === "service"
@@ -141,12 +156,15 @@ export default function GoodsReturnRequestPage() {
   };
 
   const handleSaveDraft = async (data: GoodsReturnRequestFormData) => {
-    const { lines, DocEntry, lastLoadedDocType, documentMode } = usePurchaseDocument.getState();
+    const { lines, DocEntry, lastLoadedDocType, documentMode: storedDocumentMode, discountPercent } = usePurchaseDocument.getState();
+    const documentMode = forceItemsForGoodsReturnRequest(storedDocumentMode);
     const { Series: seriesValue, ...dataWithoutSeries } = data as Record<string, any>;
 
     const payload = {
       ...dataWithoutSeries,
       DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+      // Same header-level discount gap as handleSubmit above.
+      DiscountPercent: discountPercent || 0,
       DocumentLines: lines.map((line) => {
         const lineData: any =
           documentMode === "service"

@@ -24,11 +24,18 @@ interface UDF {
 interface UDFStore {
   definitions: Record<number, UDF[]>;
   isLoading: Record<number, boolean>;
+  // Which SAP table definitions[docType] actually came from. docType alone
+  // can be ambiguous (DownPaymentRequest/APDownPaymentInvoice both 204,
+  // PurchaseRequests/APDownPaymentRequest both 1470000113 - see
+  // getMasterTable's pathname handling) - without this, navigating from one
+  // colliding page to the other in the same session would reuse the first
+  // page's cached (wrong) UDF list instead of refetching for the new table.
+  resolvedTableByDocType: Record<number, string>;
 
   lineDefinitions: Record<number, UDF[]>;
   lineLoading: Record<number, boolean>;
 
-  fetchDefinitions: (docType: number, force?: boolean) => Promise<void>;
+  fetchDefinitions: (docType: number, force?: boolean, pathname?: string) => Promise<void>;
   fetchLineDefinitions: (docType: number, force?: boolean) => Promise<void>;
 }
 
@@ -63,13 +70,19 @@ export const useUDFStore = create<UDFStore>()(
   devtools((set, get) => ({
     definitions: {},
     isLoading: {},
+    resolvedTableByDocType: {},
 
     lineDefinitions: {},
     lineLoading: {},
 
-    fetchDefinitions: async (docType, force = false) => {
+    fetchDefinitions: async (docType, force = false, pathname = "") => {
+      const tableName = getMasterTable(docType, pathname);
+      const staleForDocType = get().resolvedTableByDocType[docType] !== undefined
+        && get().resolvedTableByDocType[docType] !== tableName;
+
       if (
         !force &&
+        !staleForDocType &&
         (get().definitions[docType] || get().isLoading[docType])
       ) return;
 
@@ -81,13 +94,16 @@ export const useUDFStore = create<UDFStore>()(
       }));
 
       try {
-        const tableName = getMasterTable(docType);
         const data = await fetchAllUdfPages(tableName);
 
         set((state) => ({
           definitions: {
             ...state.definitions,
             [docType]: data
+          },
+          resolvedTableByDocType: {
+            ...state.resolvedTableByDocType,
+            [docType]: tableName
           },
           isLoading: {
             ...state.isLoading,

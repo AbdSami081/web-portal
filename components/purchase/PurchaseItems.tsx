@@ -468,7 +468,14 @@ export function PurchaseItems() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="items">Items</SelectItem>
-              <SelectItem value="service">Service</SelectItem>
+              {/* <SelectItem value="service">Service</SelectItem> */}
+              {/* SAP's Good Return Request (OPRR) object rejects a Service-type document
+                  ("Invalid value [OPRR.DocType]" confirmed live) - same restriction as
+                  Return Request (ORRR) on the sales side. Hide the option here instead of
+                  letting users pick a combination SAP will reject on submit. */}
+              {config.type !== DocumentType.GoodsReturnRequest && (
+                <SelectItem value="service">Service</SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>

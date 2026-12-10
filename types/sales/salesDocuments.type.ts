@@ -143,6 +143,9 @@ export interface SalesDocumentLine {
   Freight3TaxRate?: number;
   Freight3TaxAmount?: number;
   Freight3TaxLCAmount?: number;
+
+  AdvanceTax?: number;
+
   BaseType?: number;
   BaseEntry?: number;
   BaseLine?: number;

@@ -215,6 +215,8 @@ const setDocumentMode = useSalesDocument(
   Freight3Type: "",
   Freight3LCAmount: 0,
   Freight3TaxGroup: "",
+
+  AdvanceTax: 0,
 });
     });
 
@@ -575,6 +577,11 @@ console.log("UOM DEBUG", {
       title: "Freight 3 (LC)",
       width: 180,
     },
+    {
+      key: "AdvanceTax",
+      title: "Advance Tax",
+      width: 160,
+    },
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
@@ -677,6 +684,11 @@ console.log("UOM DEBUG", {
       title: "Freight 3 (LC)",
       width: 180,
     },
+    {
+      key: "AdvanceTax",
+      title: "Advance Tax",
+      width: 160,
+    },
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
@@ -767,7 +779,15 @@ console.log("UOM DEBUG", {
             <SelectContent>
               <SelectItem value="items">Items</SelectItem>
 
-              <SelectItem value="service">Service</SelectItem>
+              {/* <SelectItem value="service">Service</SelectItem> */}
+              {/* SAP's Return Request (ORRR) object rejects a Service-type document
+                  ("Invalid value [ORRR.DocType]" confirmed live) - hide the option
+                  here instead of letting users pick a combination that SAP will
+                  reject on submit. Payload is also force-set to Items as a backstop
+                  in lib/sap/helpers/salesPayloadHelper.ts. */}
+              {config.type !== DocumentType.ReturnRequest && (
+                <SelectItem value="service">Service</SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>

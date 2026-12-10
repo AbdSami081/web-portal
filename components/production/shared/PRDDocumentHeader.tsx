@@ -201,6 +201,22 @@ export function PRDDocumentHeader() {
         const draftBranch = (resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId) as number | null;
         setValue("BPL_IDAssignedToInvoice", draftBranch);
         setBranch(draftBranch ?? null);
+        // Unlike the posted-document load path below (fetchDocument, ~line 410), this
+        // draft path never restored the ProductionOrder-specific header fields - saving
+        // after only touching e.g. Remarks resubmitted an empty ItemNo and SAP rejected
+        // with "Product Number is missing [OWOR.ItemCode]". Mirror the same fields here.
+        if (docType === SAPDocumentType.ProductionOrder) {
+          const d = resolvedDocument as any;
+          setValue("ItemNo", d.ItemNo, { shouldDirty: true });
+          setValue("Project", d.Project || d.ProjectCode || "", { shouldDirty: true });
+          setValue("ProductDescription", d.ProductDescription, { shouldDirty: true });
+          setValue("PlannedQuantity", d.PlannedQuantity, { shouldDirty: true });
+          setValue("Warehouse", d.Warehouse, { shouldDirty: true });
+          setValue("Priority", d.Priority, { shouldDirty: true });
+          setValue("StartDate", d.StartDate?.split("T")[0], { shouldDirty: true });
+          setValue("DueDate", d.DueDate?.split("T")[0], { shouldDirty: true });
+          setValue("ProductionOrderType", d.ProductionOrderType, { shouldDirty: true });
+        }
         useIFPRDDocument.getState().setLoadedDraftData(resolvedDocument);
         if (redirectIfWpGeneratedDraft(router, pathname, docType, resolvedDocument)) {
           return;

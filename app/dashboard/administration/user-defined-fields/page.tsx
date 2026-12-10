@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -84,6 +85,7 @@ export default function UserDefinedFieldsPage() {
   const initialMenu = DOCUMENTS.find((item) => String(item.objectCode) === initialDoc)?.id ?? "";
   const [menuId, setMenuId] = useState(initialMenu);
   const [fields, setFields] = useState<FieldRow[]>([]);
+  const [fieldSearch, setFieldSearch] = useState("");
   const [queries, setQueries] = useState<FmsConfigDto[]>([]);
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({});
   const [loading, setLoading] = useState(false);
@@ -94,9 +96,23 @@ export default function UserDefinedFieldsPage() {
     [menuId]
   );
 
+  const filteredFields = useMemo(() => {
+    const query = fieldSearch.trim().toLowerCase();
+    if (!query) return fields;
+    return fields.filter(
+      (field) =>
+        field.title.toLowerCase().includes(query) ||
+        field.name.toLowerCase().includes(query)
+    );
+  }, [fields, fieldSearch]);
+
   useEffect(() => {
     getFmsQueries().then(setQueries).catch(() => setQueries([]));
   }, []);
+
+  useEffect(() => {
+    setFieldSearch("");
+  }, [menuId]);
 
   useEffect(() => {
     if (!selectedDocument) {
@@ -254,6 +270,18 @@ export default function UserDefinedFieldsPage() {
           </Select>
         </div>
 
+        {selectedDocument && !loading && (
+          <div className="relative w-80">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={fieldSearch}
+              onChange={(e) => setFieldSearch(e.target.value)}
+              placeholder="Search field by name..."
+              className="h-9 pl-8"
+            />
+          </div>
+        )}
+
         {!selectedDocument ? (
           <p className="text-sm text-slate-500">Select a document to load its fields.</p>
         ) : loading ? (
@@ -273,7 +301,14 @@ export default function UserDefinedFieldsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {fields.map((field) => {
+                {filteredFields.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-slate-500">
+                      No fields match &quot;{fieldSearch}&quot;.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {filteredFields.map((field) => {
                   const assignment = assignments[field.name];
                   const queryValue = assignment?.queryCode || NONE;
                   return (

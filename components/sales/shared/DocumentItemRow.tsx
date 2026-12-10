@@ -1105,6 +1105,46 @@ if (isService) {
         </td>
       )}
 
+      {isFieldVisible(
+        "AdvanceTax"
+      ) && (
+        <td className="py-2 px-2">
+          <Input
+            className="h-6 w-full text-right"
+            type="number"
+            step="any"
+            disabled={
+              !isCellEditable(
+                "AdvanceTax"
+              )
+            }
+            value={
+              draftLine.AdvanceTax ||
+              0
+            }
+            onChange={(e) => {
+              const value =
+                Number(
+                  e.target.value
+                );
+
+              setDraftLine(
+                (prev) => ({
+                  ...prev,
+                  AdvanceTax:
+                    value,
+                })
+              );
+            }}
+            onBlur={() =>
+              calculateAndUpdate(
+                draftLine
+              )
+            }
+          />
+        </td>
+      )}
+
       {activeDimensions.flatMap((n) => {
         const costingField = costingCodeField(n);
         const cogsField = cogsCostingCodeField(n);
@@ -2131,6 +2171,46 @@ if (isService) {
                 (prev) => ({
                   ...prev,
                   Freight3LCAmount:
+                    value,
+                })
+              );
+            }}
+            onBlur={() =>
+              calculateAndUpdate(
+                draftLine
+              )
+            }
+          />
+        </td>
+      )}
+
+      {isFieldVisible(
+        "AdvanceTax"
+      ) && (
+        <td className="py-2 px-2">
+          <Input
+            className="h-6 w-full text-right"
+            type="number"
+            step="any"
+            disabled={
+              !isCellEditable(
+                "AdvanceTax"
+              )
+            }
+            value={
+              draftLine.AdvanceTax ||
+              0
+            }
+            onChange={(e) => {
+              const value =
+                Number(
+                  e.target.value
+                );
+
+              setDraftLine(
+                (prev) => ({
+                  ...prev,
+                  AdvanceTax:
                     value,
                 })
               );

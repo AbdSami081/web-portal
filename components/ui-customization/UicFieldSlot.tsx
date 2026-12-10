@@ -316,17 +316,25 @@ export function UicGenericFieldSlot({ fieldKey, label }: { fieldKey: string; lab
   );
 }
 
-export function UicEditModeExtraFields({ knownUdfKeys }: { knownUdfKeys?: Set<string> }) {
+export function UicEditModeExtraFields({
+  knownUdfKeys,
+  zone = "Header",
+}: {
+  knownUdfKeys?: Set<string>;
+  zone?: "Header" | "Footer";
+}) {
   const { enabled, fields } = useUicEditContext();
   if (!enabled) return null;
 
   return (
     <>
       {Object.values(fields)
-        // UDFs with a real, data-bound input elsewhere on this header (passed in via
+        // UDFs with a real, data-bound input elsewhere on this page (passed in via
         // knownUdfKeys) render through that slot instead - this generic placeholder is
-        // only a fallback for documents that have no dedicated UDF renderer yet.
-        .filter((field) => field.key.startsWith("U_") && !knownUdfKeys?.has(field.key))
+        // only a fallback for documents that have no dedicated UDF renderer yet. `zone`
+        // keeps a field added via "Add to Footer" out of the header's fallback (and
+        // vice versa) - defaults to "Header" so the existing call site is unaffected.
+        .filter((field) => field.key.startsWith("U_") && !knownUdfKeys?.has(field.key) && field.zone === zone)
         .map((field) => (
           <UicGenericFieldSlot key={field.key} fieldKey={field.key} label={field.caption} />
         ))}

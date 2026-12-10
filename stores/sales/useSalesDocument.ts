@@ -673,6 +673,8 @@ export const useSalesDocument = create<SalesDocumentStore>()(
             line.DocumentLineAdditionalExpenses?.[2]?.TaxCode ||
             line.DocumentLineAdditionalExpenses?.[2]?.VatGroup ||
             "",
+
+          AdvanceTax: parseSafe(line.AdvanceTax),
         };
       });
 

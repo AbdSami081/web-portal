@@ -89,6 +89,7 @@ const EMPTY_FORM = {
   ShippingTypeCode: "",
 
   Company: "",
+  CompanyCode: "",
 
   Status: "active",
 };
@@ -415,7 +416,12 @@ export default function BPMasterDataPage() {
 
       Indicator: formData.Indicator ? String(formData.Indicator).split(" - ")[0] : "",
 
-      CompanyPrivate: formData.Company ? String(formData.Company).split(" - ")[0] : "C",
+      // CompanyPrivate: formData.Company ? String(formData.Company).split(" - ")[0] : "C",
+      // ^ was sending the picker's display Name (e.g. "Company") straight to SAP -
+      // "Invalid item name 'Company' in Enum 'BoCardCompanyTypes'" confirmed live.
+      // formData.Company has no " - " separator, so split() was a no-op; use the
+      // actual code captured alongside it instead.
+      CompanyPrivate: formData.CompanyCode || "C",
 
       Industry:
         formData.IndustryCode &&
@@ -455,7 +461,12 @@ export default function BPMasterDataPage() {
 
       Indicator: formData.Indicator ? String(formData.Indicator).split(" - ")[0] : "",
 
-      CompanyPrivate: formData.Company ? String(formData.Company).split(" - ")[0] : "C",
+      // CompanyPrivate: formData.Company ? String(formData.Company).split(" - ")[0] : "C",
+      // ^ was sending the picker's display Name (e.g. "Company") straight to SAP -
+      // "Invalid item name 'Company' in Enum 'BoCardCompanyTypes'" confirmed live.
+      // formData.Company has no " - " separator, so split() was a no-op; use the
+      // actual code captured alongside it instead.
+      CompanyPrivate: formData.CompanyCode || "C",
 
       Industry:
         formData.IndustryCode &&
@@ -544,7 +555,14 @@ export default function BPMasterDataPage() {
 
       Project: item.ProjectCode ?? item.Project ?? "",
 
-      Company: item.CompanyPrivate ?? "",
+      // Company: item.CompanyPrivate ?? "",  // was leaving CompanyCode unset, so
+      // saving an existing BP without reopening the picker fell back to "C" and
+      // silently overwrote its real CompanyPrivate value - set both.
+      Company:
+        companies.find((c) => c.Code === item.CompanyPrivate)?.Name ??
+        item.CompanyPrivate ??
+        "",
+      CompanyCode: item.CompanyPrivate ?? "",
 
       Status: item.Valid === "tNO" || item.Frozen === "tYES" ? "inactive" : "active",
     });
@@ -757,7 +775,12 @@ export default function BPMasterDataPage() {
           onSelect={(value) => {
             const selected = companies.find((item) => item.Code === value);
             if (selected) {
+              // handleChange("Company", selected.Name);  // was storing the display Name only,
+              // which then went straight to SAP as CompanyPrivate below ("Invalid item name
+              // 'Company' in Enum 'BoCardCompanyTypes'" confirmed live). Keep Name for display,
+              // add CompanyCode for the real value to send - same split used for ShippingType.
               handleChange("Company", selected.Name);
+              handleChange("CompanyCode", selected.Code);
             }
             setOpenCompany(false);
           }}

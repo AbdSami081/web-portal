@@ -91,7 +91,24 @@ const HeaderActions: React.FC<Props> = ({
     trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: "New Document" });
     clearDocNavParams();
     const validUrls = getMenuUrlsByObjectCode(objectCode);
-    if (validUrls.length > 0 && pathname && !validUrls.includes(pathname)) {
+    // DocumentType.APDownPaymentRequest shares its numeric value with
+    // DocumentType.PurchaseRequests (1470000113 - see types/master/DocumentType.ts),
+    // and menu-data.ts only registers that code under the "Purchase Request" menu
+    // entry (A/P Down Payment Request's own entry is tagged 204 instead). So
+    // getMenuUrlsByObjectCode(objectCode) here never includes the current
+    // apdownpaymentrequest URL, and "New" (Alt+Shift+A) was redirecting to Purchase
+    // Request instead. Same disambiguation-by-path already used in resolveResource()
+    // above for this exact collision.
+    const isApDownPaymentRequestPage =
+      objectCode === DocumentType.PurchaseRequests &&
+      (pathname?.toLowerCase().includes("apdownpaymentrequest") ?? false);
+    // if (validUrls.length > 0 && pathname && !validUrls.includes(pathname)) {
+    if (
+      validUrls.length > 0 &&
+      pathname &&
+      !validUrls.includes(pathname) &&
+      !isApDownPaymentRequestPage
+    ) {
       router.push(validUrls[0]);
       return;
     }

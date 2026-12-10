@@ -83,6 +83,14 @@ export function buildSalesDocumentPayload({
 }: BuildSalesPayloadOptions) {
   const uoms = useUoMStore.getState().uoms;
 
+  // SAP's Return Request (ORRR) object does not accept a Service-type document
+  // ("Invalid value [ORRR.DocType]" confirmed live when documentMode === "service").
+  // The Items/Service switch in the UI isn't restricted per document type, so force
+  // Items mode here regardless of what the toggle/store currently holds.
+  if (targetDocType === DocumentType.ReturnRequest) {
+    documentMode = "items";
+  }
+
   return {
     ...pickLineUdfs(data),
     CardCode: data.CardCode,
@@ -171,6 +179,10 @@ const baseFields: Record<string, unknown> =
         baseFields.DocumentLineAdditionalExpenses = lineExpenses;
       }
 
+      if (line.AdvanceTax != null && Number(line.AdvanceTax) !== 0) {
+        baseFields.AdvanceTax = Number(line.AdvanceTax);
+      }
+
       const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);
       if (serialNumbers) baseFields.SerialNumbers = serialNumbers;
       const batchNumbers = withBaseLineNumber(line.BatchNumbers, index);
@@ -216,6 +228,11 @@ export function buildSalesDocumentPatchPayload({
   "data" | "lines" | "discountPercent" | "freight" | "additionalExpenses" | "downPaymentType" | "salesPersonCode"
 > & { includeLines?: boolean; targetDocType?: DocumentType; documentMode?: "items" | "service" }) {
   const uoms = useUoMStore.getState().uoms;
+
+  // Same ReturnRequest restriction as buildSalesDocumentPayload above - see note there.
+  if (targetDocType === DocumentType.ReturnRequest) {
+    documentMode = "items";
+  }
 
   return {
     ...pickLineUdfs(data),
@@ -278,6 +295,10 @@ const baseFields: Record<string, unknown> =
         const lineExpenses = mapLineExpenses(line);
         if (lineExpenses.length > 0) {
           baseFields.DocumentLineAdditionalExpenses = lineExpenses;
+        }
+
+        if (line.AdvanceTax != null && Number(line.AdvanceTax) !== 0) {
+          baseFields.AdvanceTax = Number(line.AdvanceTax);
         }
 
         const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);

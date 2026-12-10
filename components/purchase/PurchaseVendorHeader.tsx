@@ -129,7 +129,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   } = useFormContext();
   const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
-  const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
+  const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldZone, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
   const { user } = useAuth();
 
@@ -955,10 +955,14 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           )}
 
           {/* Render UDF fields - a UDF only renders once explicitly placed on the layout
-              via "Add to Header" (unlike standard catalog fields, which always render). */}
+              via "Add to Header" (unlike standard catalog fields, which always render).
+              The zone check keeps a field placed via "Add to Footer" (PurchaseFooter.tsx)
+              from also rendering here. */}
           {(useUDFStore((state) => state.definitions[config.type]) || []).map((udf: any) => {
             const fieldKey = `U_${udf.Name}`;
-            const isPlaced = uicEditing ? !!uicEditFields[fieldKey] : hasFieldPosition(fieldKey);
+            const isPlaced = uicEditing
+              ? !!uicEditFields[fieldKey] && uicEditFields[fieldKey].zone === "Header"
+              : hasFieldPosition(fieldKey) && getFieldZone(fieldKey) === "Header";
             if (!isPlaced || !isUdfFieldAllowed(fieldKey, fieldAccess) || !isUicVisible(fieldKey)) return null;
 
             const alignClass = getFieldAlignment(fieldKey, "Right") === "Left" ? "justify-start" : getFieldAlignment(fieldKey, "Right") === "Center" ? "justify-center" : "justify-end";

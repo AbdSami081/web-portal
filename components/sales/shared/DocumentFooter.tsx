@@ -1,12 +1,14 @@
+import React from "react";
 import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { useSalesDocConfig } from "./SalesDocumentLayout";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, Controller } from "react-hook-form";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { DocumentType } from "@/types/master/DocumentType";
 import { useFmsContext } from "@/hooks/useFMS";
@@ -16,14 +18,18 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { sumFooterWTax } from "@/lib/sap/helpers/withholdingTaxEngine";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
-import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
+import { UicFieldGrid, UicFieldSlot, UicEditModeExtraFields } from "@/components/ui-customization/UicFieldSlot";
+import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { UIC_SALES_HEADER_DEFAULT_ORDER } from "@/lib/config/uiCustomization/salesFieldMap";
 import { useState } from "react";
 import { DownPaymentsToDrawModal } from "@/modals/DownPaymentsToDrawModal";
 import { getOpenDownPaymentsToDraw } from "@/api+/sap/sales/salesService";
+import { isPostedSalesDocType } from "@/lib/sap/helpers/postedDocumentHelper";
+import { useUDFStore } from "@/stores/useUDFStore";
+import { toDateInputValue, toTimeInputValue, isUdfFieldAllowed } from "@/components/shared/UDFSheet";
 
 export default function DocumentFooter() {
-  const { watch, register, setValue } = useFormContext();
+  const { watch, register, setValue, control } = useFormContext();
   const config = useSalesDocConfig();
   const {
     DocTotal,
@@ -68,7 +74,10 @@ export default function DocumentFooter() {
     return getFieldSettings(config.type, "headerFieds", fieldName).enable !== false;
   };
 
-  const { isFieldVisible: isUicVisible } = useUicConfig();
+  const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldZone, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory } = useUicConfig();
+  const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
+  const footerUdfDefinitions = useUDFStore((state) => state.definitions[config.type]) || [];
+  const footerKnownUdfKeys = new Set(footerUdfDefinitions.map((udf: any) => `U_${udf.Name}`));
 
   const isFieldVisible = (fieldName: string) => {
     return fieldAccess.includes(fieldName) && getFieldSettings(config.type, "headerFieds", fieldName).visible !== false && isUicVisible(fieldName);
@@ -81,6 +90,13 @@ export default function DocumentFooter() {
   const docEntry = watch("DocEntry");
   const isLoadedDocument = docEntry && Number(docEntry) > 0;
   const isFooterDisabled = isLoadedDocument && docStatus === "bost_Close";
+  // Posted, GL-affecting doc types (AR Invoice, Delivery, Sales Return, Credit Memo,
+  // Down Payment Invoice...) reject DiscountPercent on update regardless of DocStatus -
+  // buildSalesDocumentPatchPayload already omits it for these types (includeLines:false,
+  // see lib/sap/helpers/postedDocumentHelper.ts), but the Discount input stayed editable,
+  // so edits looked saved and then silently reverted on reload. Lock just this field,
+  // not the whole footer (SalesPersonCode etc. are still sent on patch and stay editable).
+  const isDiscountLocked = isLoadedDocument && isPostedSalesDocType(config.type);
 
   const commentsField = register("Comments");
   const { triggerFMS } = useFmsContext();
@@ -177,7 +193,7 @@ export default function DocumentFooter() {
                     className="h-6 text-right pr-6"
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-                    disabled={isFooterDisabled || !isFieldEnabled("DiscountPercent")}
+                    disabled={isFooterDisabled || isDiscountLocked || !isFieldEnabled("DiscountPercent")}
                   />
                   <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">%</span>
                 </div>
@@ -194,7 +210,7 @@ export default function DocumentFooter() {
                     }
                     onChange={(e) => setDiscountSum(Number(e.target.value))}
                     readOnly={config.isDownPayment}
-                    disabled={isFooterDisabled || !isFieldEnabled("DiscountSum") || config.isDownPayment}
+                    disabled={isFooterDisabled || isDiscountLocked || !isFieldEnabled("DiscountSum") || config.isDownPayment}
                   />
                   <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
                 </div>
@@ -363,6 +379,118 @@ export default function DocumentFooter() {
           )}
         </UicFieldGrid>
       </div>
+
+      {/* UDF fields placed via "Add to Footer" (components/shared/UDFSheet.tsx) - mirrors
+          the header's own UDF loop (DocumentHeader.tsx) but filtered to zone "Footer", so a
+          field added to the header never shows up here too, and vice versa. */}
+      <UicFieldGrid variant="stack" className="mt-4 flex flex-col gap-3">
+        {footerUdfDefinitions.map((udf: any) => {
+          const fieldKey = `U_${udf.Name}`;
+          const isPlaced = uicEditing
+            ? !!uicEditFields[fieldKey] && uicEditFields[fieldKey].zone === "Footer"
+            : hasFieldPosition(fieldKey) && getFieldZone(fieldKey) === "Footer";
+          if (!isPlaced || !isUdfFieldAllowed(fieldKey, fieldAccess) || !isUicVisible(fieldKey)) return null;
+
+          const label = (
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption(fieldKey, udf.Description || fieldKey)}
+              {isUicMandatory(fieldKey) && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
+          );
+
+          let control_: React.ReactNode;
+          if (udf.SubType === "st_Checkbox") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Checkbox
+                    checked={field.value === "Y" || field.value === "tYES" || field.value === true}
+                    onCheckedChange={(checked) => field.onChange(checked ? "Y" : "N")}
+                    disabled={isFooterDisabled}
+                  />
+                )}
+              />
+            );
+          } else if (udf.ValidValuesMD && udf.ValidValuesMD.length > 0) {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} value={(field.value as string) || ""} disabled={isFooterDisabled}>
+                    <SelectTrigger className="h-8 w-48">
+                      <SelectValue placeholder={`Select ${udf.Description}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {udf.ValidValuesMD.map((vv: any) => (
+                        <SelectItem key={vv.Value} value={vv.Value}>
+                          {vv.Description}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            );
+          } else if (udf.Type === "db_Date" && udf.SubType === "st_Time") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Input
+                    type="time"
+                    value={toTimeInputValue(field.value)}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    className="h-8 w-48"
+                    disabled={isFooterDisabled}
+                  />
+                )}
+              />
+            );
+          } else if (udf.Type === "db_Date") {
+            control_ = (
+              <Controller
+                control={control}
+                name={fieldKey}
+                render={({ field }) => (
+                  <Input
+                    type="date"
+                    value={toDateInputValue(field.value)}
+                    onChange={(e) => field.onChange(e.target.value)}
+                    className="h-8 w-48"
+                    disabled={isFooterDisabled}
+                  />
+                )}
+              />
+            );
+          } else {
+            const isNumeric = udf.Type === "db_Numeric" || udf.Type === "db_Float";
+            control_ = (
+              <Input
+                type={isNumeric ? "number" : "text"}
+                {...register(fieldKey)}
+                className="h-8 w-48"
+                placeholder={udf.Description || fieldKey}
+                disabled={isFooterDisabled}
+              />
+            );
+          }
+
+          return (
+            <UicFieldSlot key={fieldKey} fieldKey={fieldKey} defaultOrder={999 + (udf.FieldID || 0)}>
+              <div className="flex items-center w-full gap-3">
+                {label}
+                {control_}
+              </div>
+            </UicFieldSlot>
+          );
+        })}
+
+        <UicEditModeExtraFields knownUdfKeys={footerKnownUdfKeys} zone="Footer" />
+      </UicFieldGrid>
 
       {isARInvoice && (
         <DownPaymentsToDrawModal

@@ -1,6 +1,22 @@
 import { DocumentType } from "./DocumentType";
 
-export function getMasterTable(docType: number): string {
+export function getMasterTable(docType: number, pathname = ""): string {
+  const path = pathname.toLowerCase();
+
+  // DocumentType.DownPaymentRequest (204) is the SAME numeric value as
+  // DocumentType.APDownPaymentInvoice (204), and DocumentType.PurchaseRequests
+  // (1470000113) is the SAME value as DocumentType.APDownPaymentRequest (see
+  // DocumentType.ts) - a plain switch on docType can't tell them apart.
+  // Resolve both by the page's own route, same pathname-disambiguation pattern
+  // already used for this exact collision in
+  // lib/config/purchase/documentConfig.ts.
+  if (docType === DocumentType.DownPaymentRequest && path.includes("apdownpaymentinvoice")) {
+    return "ODPO"; // A/P Down Payment Invoice - different table from A/R's "ODPI" below
+  }
+  if (docType === DocumentType.PurchaseRequests && path.includes("apdownpaymentrequest")) {
+    return "ODPO"; // A/P Down Payment Request - same object family as A/P Down Payment Invoice, not Purchase Requests' "OPRQ"
+  }
+
   switch (docType) {
     case DocumentType.BusinessPartner:
       return "OCRD";
@@ -34,6 +50,51 @@ export function getMasterTable(docType: number): string {
 
     case DocumentType.SalesReturn:
       return "ORDN";
+
+    // Below: these document types had no case here before, so getDocumentUDFs()
+    // got an empty tableName and returned [] without even calling the API -
+    // header UDFs silently never showed up for any of them (confirmed live for
+    // A/R Down Payment Request - "UDF Fields" panel came up empty).
+
+    case DocumentType.CreditMemo: // ARCreditMemo (14) - same value
+      return "ORIN";
+
+    case DocumentType.DownPaymentInvoice: // ARDownPaymentInvoice (203) - same value
+      return "ODPI";
+
+    case DocumentType.DownPaymentRequest: // ARDownPaymentRequest (204) - same value
+      // The apdownpaymentinvoice path is intercepted above before this switch
+      // runs, so reaching here means the A/R Down Payment Request page.
+      return "ODPI";
+
+    case DocumentType.ReturnRequest: // SalesReturnRequest (234000031) - same value
+      return "ORRR";
+
+    case DocumentType.PurchaseRequests:
+      // The apdownpaymentrequest path is intercepted above before this switch
+      // runs, so reaching here means the actual Purchase Request page.
+      return "OPRQ";
+
+    case DocumentType.PurchaseQuotation:
+      return "OPQT";
+
+    case DocumentType.PurchaseOrder:
+      return "OPOR";
+
+    case DocumentType.GoodsReceiptPO:
+      return "OPDN";
+
+    case DocumentType.APInvoice: // APReserveInvoice (18) - same value
+      return "OPCH";
+
+    case DocumentType.APCreditMemo:
+      return "ORPC";
+
+    case DocumentType.GoodsReturn:
+      return "ORPD";
+
+    case DocumentType.GoodsReturnRequest:
+      return "OPRR";
 
     default:
       return "";

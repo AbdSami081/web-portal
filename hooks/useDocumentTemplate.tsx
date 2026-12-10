@@ -130,6 +130,12 @@ export function useUicConfig() {
 
   const getFieldVAlign = (fieldKey: string): UicVAlign => parseFieldSpacing(positionsByKey[fieldKey]?.Caption).vAlign;
 
+  // A UDF's saved Zone ("Header"/"Footer") - which section's "Add to Header"/"Add to
+  // Footer"-placed UDF loop should treat it as placed. Defaults to "Header" since
+  // every row saved before this existed was always written with Zone "Header".
+  const getFieldZone = (fieldKey: string): "Header" | "Footer" =>
+    positionsByKey[fieldKey]?.Zone === "Footer" ? "Footer" : "Header";
+
   const layoutRow = positionsByKey[UIC_LAYOUT_KEY];
   const gaps = {
     x: layoutRow && layoutRow.ColSpan > 0 ? Math.min(48, layoutRow.ColSpan) : DEFAULT_UIC_GAPS.x,
@@ -146,6 +152,7 @@ export function useUicConfig() {
     getFieldAlignment,
     getFieldSpace,
     getFieldVAlign,
+    getFieldZone,
     gaps,
     mandatoryKeys,
     loaded,

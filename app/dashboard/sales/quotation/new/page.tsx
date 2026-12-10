@@ -132,6 +132,9 @@ export default function NewQuotationPage() {
           lineExpenses.push({ ExpenseCode: Number(line.Freight3Type), LineTotal: Number(line.Freight3LCAmount), VatGroup: line.Freight3TaxGroup || "" });
         }
         if (lineExpenses.length > 0) baseFields.DocumentLineAdditionalExpenses = lineExpenses;
+        if (line.AdvanceTax != null && Number(line.AdvanceTax) !== 0) {
+          baseFields.AdvanceTax = Number(line.AdvanceTax);
+        }
         return baseFields;
       }),
       ...(additionalExpenses.length > 0 && {

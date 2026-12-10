@@ -15,10 +15,20 @@ export interface UicEditField {
   alignment: "Left" | "Center" | "Right";
   spaceBefore: number;
   vAlign: UicVAlign;
+  // Which section a dynamically-added (UDF) field renders in - "Add to Header" vs
+  // "Add to Footer" in UDFSheet.tsx. Standard/static fields already have a fixed
+  // JSX location regardless of this value, so it only matters for U_-prefixed keys.
+  zone: "Header" | "Footer";
 }
 
-function defaultField(key: string, label: string, order: number, alignment: UicEditField["alignment"] = "Left"): UicEditField {
-  return { key, order, colSpan: 1, caption: label, visible: true, mandatory: false, alignment, spaceBefore: 0, vAlign: "top" };
+function defaultField(
+  key: string,
+  label: string,
+  order: number,
+  alignment: UicEditField["alignment"] = "Left",
+  zone: UicEditField["zone"] = "Header"
+): UicEditField {
+  return { key, order, colSpan: 1, caption: label, visible: true, mandatory: false, alignment, spaceBefore: 0, vAlign: "top", zone };
 }
 
 function alignmentAt(index: number, columns: 2 | 3): UicEditField["alignment"] {
@@ -114,6 +124,7 @@ export function useUicEditSession(params: {
             alignment,
             spaceBefore: spacing.spaceBefore,
             vAlign: spacing.vAlign,
+            zone: row.Zone === "Footer" ? "Footer" : "Header",
           };
         };
         if (!untouched && legacy) {
@@ -206,12 +217,12 @@ export function useUicEditSession(params: {
     setGaps((prev) => ({ ...prev, [axis]: Math.max(0, Math.min(48, value)) }));
   }, []);
 
-  const addField = useCallback((key: string, label: string) => {
+  const addField = useCallback((key: string, label: string, zone: UicEditField["zone"] = "Header") => {
     seenDynamicKeysRef.current.add(key);
     setFields((prev) => {
       if (prev[key]) return prev;
       const maxOrder = Object.values(prev).reduce((max, f) => Math.max(max, f.order), 0);
-      return { ...prev, [key]: defaultField(key, label, maxOrder + 10) };
+      return { ...prev, [key]: defaultField(key, label, maxOrder + 10, "Left", zone) };
     });
   }, []);
 
@@ -231,7 +242,7 @@ export function useUicEditSession(params: {
         .sort((a, b) => a.order - b.order)
         .map((f) => ({
           FieldKey: f.key,
-          Zone: "Header",
+          Zone: f.zone,
           SeqNo: f.order,
           ColSpan: 1,
           Caption: formatFieldSpacing(f.spaceBefore, f.vAlign),
