@@ -11,6 +11,8 @@ import { useSalesDocConfig, useHeaderFetchRef } from "./SalesDocumentLayout";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { toast } from "sonner";
 import { getDocumentsList, getQuotationDocument, getSalesDeliveryDocument, getSalesOrderDocument, getARInvoiceDocument, getSalesReturnDocument, getDraftDocument, closeQuotation, closeSalesOrder, closeDeliveryNote, closeARInvoice, closeSalesReturn, getSalesReturnRequestDocument, getSalesCreditMemoDocument, getARDownPaymentRequestDocument, getARDownPaymentInvoiceDocument } from "@/api+/sap/sales/salesService";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
+import { getSapErrorMessage } from "@/lib/errorHelper";
 import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorDialog";
 import { ConfirmationModal } from "@/modals/ConfirmationModal";
 import { GenericModal } from "@/modals/GenericModal";
@@ -257,10 +259,17 @@ const hasFieldAccess = (fieldName: string) =>
 
       if (requestId !== searchRequestIdRef.current) return;
 
-      const newDocs = (data || []).map((d: any) => ({
+      const mapped = (data || []).map((d: any) => ({
         ...d,
         DocumentStatus: d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
+        // SAP Service Layer misspells the header-level field "RequriedDate" (not
+        // "RequiredDate") on marketing documents - normalize it, falling back to
+        // Due Date since sales docs rarely have this field filled in at all.
+        RequiredDate: d.RequriedDate ?? d.RequiredDate ?? d.DocDueDate,
       }));
+      const newDocs = await resolveUserNames(mapped);
+
+      if (requestId !== searchRequestIdRef.current) return;
 
       if (isLoadMore) {
         setDocumentsList(prev => [...prev, ...newDocs]);
@@ -273,7 +282,7 @@ const hasFieldAccess = (fieldName: string) =>
 
     } catch (error) {
       if (requestId === searchRequestIdRef.current) {
-        toast.error("Failed to fetch documents list.");
+        toast.error(getSapErrorMessage(error));
       }
     } finally {
       if (requestId === searchRequestIdRef.current) {
@@ -1021,8 +1030,11 @@ const hasFieldAccess = (fieldName: string) =>
             { key: "CardCode", label: "Customer Code" },
             { key: "CardName", label: "Customer Name" },
             { key: "DocDate", label: "Date" },
+            { key: "RequiredDate", label: "Required Date" },
             { key: "DocTotal", label: "Total" },
             { key: "DocumentStatus", label: "Status" },
+            { key: "OriginatorName", label: "Originator" },
+            { key: "Comments", label: "Remarks" },
           ]}
           isLoading={isLoadingList}
           onLoadMore={() => fetchDocumentsList(true, listSearch)}

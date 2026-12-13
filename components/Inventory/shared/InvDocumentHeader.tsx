@@ -19,6 +19,7 @@ import { List } from "lucide-react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useDocNavParams } from "@/lib/docNavParams";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
 import { BusinessPartner } from "@/types/sales/businessPartner.type";
 import { useInvDocConfig } from "./InvDocumentLayout";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
@@ -390,12 +391,15 @@ export function InvDocumentHeader() {
         listSkipRef.current = 0;
       }
 
-      const newDocs = (rawList || []).map((d: any) => ({
+      const mapped = (rawList || []).map((d: any) => ({
         ...d,
         DocNum: d.DocNum ?? d.DocumentNumber ?? d.docNum,
         DocumentStatus:
           d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
       }));
+      const newDocs = await resolveUserNames(mapped);
+
+      if (requestId !== searchRequestIdRef.current) return;
 
       if (isLoadMore) {
         setDocumentsList((prev) => [...prev, ...newDocs]);
@@ -978,6 +982,8 @@ export function InvDocumentHeader() {
           },
           { key: "DocDate", label: "Date" },
           { key: "DocumentStatus", label: "Status" },
+          { key: "OriginatorName", label: "Originator" },
+          { key: "Comments", label: "Remarks" },
         ]}
         isLoading={isLoadingList}
         onLoadMore={() => fetchDocumentsList(true, listSearch)}

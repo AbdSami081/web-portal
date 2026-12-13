@@ -107,11 +107,25 @@ function catalogFieldsForDocument(docType: string): Field[] {
 }
 
 function withCatalogFields(docType: string, fields: Field[]): Field[] {
-  const present = new Set(fields.map((field) => field.FieldName.toLowerCase()));
-  const missing = catalogFieldsForDocument(docType).filter(
-    (field) => field.FieldName && !present.has(field.FieldName.toLowerCase())
-  );
-  const combined = [...fields, ...missing];
+  const catalogFields = catalogFieldsForDocument(docType);
+
+  // Documents with a static catalog (everything except Business Partner) only
+  // ever show fields that are currently enabled in documentFieldsConfig.ts -
+  // this drops stale rows (e.g. a field disabled after it was already synced
+  // to WP_FIELDS_CFG) so a field hidden via enabled:false also disappears here.
+  let combined: Field[];
+  if (catalogFields.length === 0) {
+    combined = fields;
+  } else {
+    const catalogNames = new Set(catalogFields.map((field) => field.FieldName.toLowerCase()));
+    const known = fields.filter((field) => catalogNames.has(field.FieldName.toLowerCase()));
+    const present = new Set(known.map((field) => field.FieldName.toLowerCase()));
+    const missing = catalogFields.filter(
+      (field) => field.FieldName && !present.has(field.FieldName.toLowerCase())
+    );
+    combined = [...known, ...missing];
+  }
+
   return clientSettings.branchEnabled
     ? combined
     : combined.filter((field) => !isBranchFieldKey(field.FieldName));
@@ -281,12 +295,7 @@ export default function FieldAccessManagement() {
 
       const response = await getAllFields(userCode, docType);
       const data = Array.isArray(response) ? response : [];
-      const normalized = data.map(normalizeField);
-      setAllFields(
-        clientSettings.branchEnabled
-          ? normalized
-          : normalized.filter((field) => !isBranchFieldKey(field.FieldName))
-      );
+      setAllFields(withCatalogFields(docType, data.map(normalizeField)));
       setSelectedFields(allowedFieldNames(data));
       setAssignmentsError(null);
     } catch (error) {

@@ -1,7 +1,7 @@
 import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { DocumentType } from "@/types/master/DocumentType";
 import { DISTRIBUTION_LINE_FIELDS } from "@/lib/sap/helpers/distributionHelper";
-import { clientSettings, isBranchFieldKey } from "@/lib/config/Client/clientSettings";
+import { clientSettings, isBranchFieldKey, isSeriesFieldKey } from "@/lib/config/Client/clientSettings";
 
 export interface FieldDef extends FieldCatalogEntry {
   enabled: boolean;
@@ -160,13 +160,13 @@ export const SALES_LINE_FIELDS: FieldDef[] = [
   { key: "LineTotal", title: "Line Total", enabled: true },
   { key: "FreeText", title: "Free Text", enabled: true },
   { key: "Project", title: "Project", enabled: true },
-  { key: "Freight1Type", title: "Freight 1 Type", enabled: true },
-  { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: true },
-  { key: "Freight2Type", title: "Freight 2 Type", enabled: true },
-  { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: true },
-  { key: "Freight3Type", title: "Freight 3 Type", enabled: true },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: true },
-  { key: "AdvanceTax", title: "Advance Tax", enabled: true },
+  { key: "Freight1Type", title: "Freight 1 Type", enabled: false },
+  { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: false },
+  { key: "Freight2Type", title: "Freight 2 Type", enabled: false },
+  { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: false },
+  { key: "Freight3Type", title: "Freight 3 Type", enabled: false },
+  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: false },
+  { key: "AdvanceTax", title: "Advance Tax", enabled: false },
   ...DISTRIBUTION_LINE_FIELDS.map((f) => ({ ...f, enabled: true })),
 ];
 
@@ -178,13 +178,13 @@ export const SALES_SERVICE_LINE_FIELDS: FieldDef[] = [
   { key: "TaxCode", title: "Tax Code", enabled: true },
   { key: "LineTotal", title: "Line Total", enabled: true },
   { key: "TaxAmount", title: "Tax Amount (LC)", enabled: true },
-  { key: "Freight1Type", title: "Freight 1 Type", enabled: true },
-  { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: true },
-  { key: "Freight2Type", title: "Freight 2 Type", enabled: true },
-  { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: true },
-  { key: "Freight3Type", title: "Freight 3 Type", enabled: true },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: true },
-  { key: "AdvanceTax", title: "Advance Tax", enabled: true },
+  { key: "Freight1Type", title: "Freight 1 Type", enabled: false },
+  { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: false },
+  { key: "Freight2Type", title: "Freight 2 Type", enabled: false },
+  { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: false },
+  { key: "Freight3Type", title: "Freight 3 Type", enabled: false },
+  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: false },
+  { key: "AdvanceTax", title: "Advance Tax", enabled: false },
 ];
 
 export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
@@ -395,5 +395,6 @@ export function getFieldDef(
 export function resolveFields(fields: FieldDef[]): FieldCatalogEntry[] {
   return fields
     .filter((f) => f.enabled && (clientSettings.branchEnabled || !isBranchFieldKey(f.key)))
+    .filter((f) => clientSettings.seriesEnabled || !isSeriesFieldKey(f.key))
     .map(({ key, title }) => ({ key, title }));
 }

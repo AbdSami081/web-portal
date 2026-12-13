@@ -16,7 +16,7 @@ export const getDocumentsList = async (
       `api/Documents/getAll/${resourceName}`,
       {
         params: { skip, top, search: trimmedSearch || undefined, allUsers: allUsers || undefined, cardCode: cardCode || undefined, select: select || undefined },
-        timeout: select ? 45000 : undefined,
+        timeout: 45000,
       }
     );
 

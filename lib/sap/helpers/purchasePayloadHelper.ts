@@ -152,6 +152,14 @@ export function buildPurchaseDocumentPayload({
             };
       baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
 
+      // AP Invoice item lines can carry a G/L Account override (service lines
+      // always send it above) - only sent when actually set, so other purchase
+      // doc types' item lines (which don't expose this field) are unaffected.
+      if (documentMode !== "service" && line.AccountCode) {
+        baseFields.AccountCode = line.AccountCode;
+        baseFields.AccountName = line.AccountName || "";
+      }
+
       if (
         line.BaseType != null &&
         Number(line.BaseType) !== -1 &&
@@ -260,6 +268,14 @@ export function buildPurchaseDocumentPatchPayload({
                 UoMEntry: resolveUoMEntryByCode(line.UoMCode, uoms),
               };
         baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
+
+        // AP Invoice item lines can carry a G/L Account override (service lines
+        // always send it above) - only sent when actually set, so other purchase
+        // doc types' item lines (which don't expose this field) are unaffected.
+        if (documentMode !== "service" && line.AccountCode) {
+          baseFields.AccountCode = line.AccountCode;
+          baseFields.AccountName = line.AccountName || "";
+        }
 
         if (line.LineNum !== undefined && line.LineNum >= 0) {
           baseFields.LineNum = line.LineNum;

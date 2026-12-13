@@ -15,6 +15,7 @@ import { DraftSubmitChoice } from "@/lib/draft/draftPreference";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
 import { getInventoryTransferRequest, getInventoryTransferRequestList } from "@/api+/sap/inventory/inventoryService";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
 import { FilePlus2, Loader2, Keyboard } from "lucide-react";
 import { HeaderActionPortal } from "@/components/header-portal";
 import { HeaderModalAction } from "@/components/header-modal-action";
@@ -432,7 +433,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
     try {
       const result = await getInventoryTransferRequestList(0, PAGE_SIZE, "");
       const filterdData = result.value.filter((d: any) => d.FromWarehouse == store.fromWarehouse);
-      setItrData(filterdData);
+      setItrData(await resolveUserNames(filterdData));
       setItrHasMore(result.hasMore);
       setCopyFromOpen(true);
     } catch (err: any) {
@@ -448,9 +449,10 @@ function InvDocumentLayoutInner<T extends FieldValues>({
     setIsLoadingCopyFrom(true);
     try {
       const result = await getInventoryTransferRequestList(nextSkip, PAGE_SIZE, itrSearchRef.current);
+      const resolvedPage = await resolveUserNames(result.value);
       setItrData(prev => {
         const existingDocNums = new Set(prev.map((d: any) => d.DocNum));
-        const unique = result.value.filter((d: any) => !existingDocNums.has(d.DocNum));
+        const unique = resolvedPage.filter((d: any) => !existingDocNums.has(d.DocNum));
         return [...prev, ...unique];
       });
       itrSkipRef.current = nextSkip;
@@ -471,7 +473,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
     setIsLoadingCopyFrom(true);
     try {
       const result = await getInventoryTransferRequestList(0, PAGE_SIZE, value);
-      setItrData(result.value);
+      setItrData(await resolveUserNames(result.value));
       setItrHasMore(result.hasMore);
     } catch (err: any) {
       toast.error(err.message || "Failed to search.");
@@ -812,7 +814,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
           {!relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex items-center justify-end gap-4 bg-white shadow-md">
 
-            {config.enableDraft && onSaveDraft && !isEditMode && (
+            {clientSettings.draftEnabled && config.enableDraft && onSaveDraft && !isEditMode && (
               <div className="mr-auto">
                 <DraftSplitButton
                   docTypeKey={String(docType)}
@@ -895,6 +897,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
               { key: "DocDate", label: "Doc Date" },
               { key: "FromWarehouse", label: "From Whse" },
               { key: "ToWarehouse", label: "To Whse" },
+              { key: "OriginatorName", label: "Originator" },
               { key: "Comments", label: "Comments" },
             ]}
             getSelectValue={(item: any) => item.DocNum}

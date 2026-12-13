@@ -732,6 +732,36 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
         </td>
       )}
 
+      {config.type === DocumentType.APInvoice && isFieldVisible("AccountCode") && (
+        <td className="w-[160px]">
+          <div className="flex items-center gap-1">
+            <Input
+              className="h-6 w-full bg-gray-100 text-left text-xs"
+              value={draftLine.AccountCode || ""}
+              disabled
+              readOnly
+            />
+            <FieldLookupButton
+              hasValue={Boolean(draftLine.AccountCode)}
+              onSearch={() => setGlAccountModalOpen(true)}
+              onClear={() => patchLine({ AccountCode: "", AccountName: "" })}
+              disabled={!isFieldEnabled("AccountCode")}
+            />
+          </div>
+        </td>
+      )}
+
+      {config.type === DocumentType.APInvoice && isFieldVisible("AccountName") && (
+        <td className="w-[180px]">
+          <Input
+            className="h-6 w-full bg-gray-100 text-left text-xs"
+            value={draftLine.AccountName || ""}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
       {config.type === DocumentType.PurchaseRequests && isFieldVisible("LineVendor") && (
         <td className="w-[160px]">
           <div className="flex items-center gap-1">
@@ -1284,6 +1314,38 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
           setVendorDialogOpen(false);
         }}
         cardType="cSupplier"
+      />
+
+      <GenericModal
+        open={glAccountModalOpen}
+        onClose={() => {
+          setGlAccountModalOpen(false);
+          setGlAccountSearch("");
+        }}
+        data={chartOfAccounts}
+        onSelect={(value) => {
+          const selectedAccount = chartOfAccounts.find((account: any) => account.Code === value);
+          if (!selectedAccount) return;
+
+          patchLine({
+            AccountCode: selectedAccount.Code,
+            AccountName: selectedAccount.Name,
+          });
+
+          setGlAccountModalOpen(false);
+          setGlAccountSearch("");
+        }}
+        columns={glAccountColumns}
+        title="Select G/L Account"
+        onLoadMore={loadMoreChartOfAccounts}
+        hasMore={chartOfAccountsHasMore}
+        isLoading={chartOfAccountsLoading}
+        onRetry={() => loadChartOfAccounts(glAccountSearch)}
+        searchValue={glAccountSearch}
+        onSearch={(value) => {
+          setGlAccountSearch(value);
+          debouncedLoadChartOfAccounts(value);
+        }}
       />
 
       <GenericModal

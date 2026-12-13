@@ -336,12 +336,17 @@ export function PurchaseItems() {
 
   const isPurchaseRequestDocType = config.type === DocumentType.PurchaseRequests;
   const needsLineRequiredDateColumn = isPurchaseRequestDocType || config.type === DocumentType.PurchaseQuotation;
+  const needsItemGlAccountColumns = config.type === DocumentType.APInvoice;
 
   const columns = [
     { key: "serial", title: "S#", width: 48 },
     { key: "actions", title: "Actions", width: 80 },
     { key: "ItemCode", title: "Item Code", width: 180 },
     { key: "ItemName", title: "Item Description", width: 300 },
+    ...(needsItemGlAccountColumns ? [
+      { key: "AccountCode", title: "G/L Account", width: 200 },
+      { key: "AccountName", title: "G/L Account Name", width: 200 },
+    ] : []),
     ...(isPurchaseRequestDocType ? [{ key: "LineVendor", title: "Vendor", width: 160 }] : []),
     { key: "Quantity", title: "Qty", width: 100 },
     { key: "OnHand", title: "Qty In Whs", width: 100 },

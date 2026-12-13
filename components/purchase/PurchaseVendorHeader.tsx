@@ -50,6 +50,9 @@ import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFie
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
 import { toast } from "sonner";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
+import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getSapErrorMessage } from "@/lib/errorHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { getDraftDocument, findDraftByNumber } from "@/api+/sap/draft/draftService";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
@@ -311,12 +314,20 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
         if (requestId !== searchRequestIdRef.current) return;
 
-        const newDocs = (data || []).map((d: any) => ({
+        const mapped = (data || []).map((d: any) => ({
           ...d,
           DocumentStatus:
             d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
+          // SAP Service Layer misspells the header-level field "RequriedDate"
+          // (not "RequiredDate") on marketing documents - normalize it here so
+          // the column always finds a value regardless of which spelling SAP
+          // actually sent.
+          RequiredDate: d.RequriedDate ?? d.RequiredDate,
         }));
+        const newDocs = await resolveUserNames(mapped);
         newDocs.sort((a: { DocNum?: number }, b: { DocNum?: number }) => Number(b.DocNum ?? 0) - Number(a.DocNum ?? 0));
+
+        if (requestId !== searchRequestIdRef.current) return;
 
         if (isLoadMore) {
           setDocumentsList((prev) => [...prev, ...newDocs]);
@@ -328,7 +339,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         setHasMore(newDocs.length === PAGE_SIZE);
       } catch (error) {
         if (requestId === searchRequestIdRef.current) {
-          toast.error("Failed to fetch documents list.");
+          toast.error(getSapErrorMessage(error));
         }
       } finally {
         if (requestId === searchRequestIdRef.current) {
@@ -840,7 +851,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         </div>
 
         <UicFieldGrid variant="stack" className="flex flex-col gap-2 w-full lg:w-1/2">
-          {hasFieldAccess("Series") && isUicVisible("Series") && (
+          {hasFieldAccess("Series") && isUicVisible("Series") &&
+            getFieldSettings(config.type, "headerFieds", "Series").visible !== false && (
             <UicFieldSlot fieldKey="Series" defaultOrder={5}>
             <div className="flex items-center w-full gap-3 justify-end">
               <AppLabel className="w-28 shrink-0 text-right">
@@ -1088,8 +1100,11 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             { key: "CardCode", label: "Vendor Code" },
             { key: "CardName", label: "Vendor Name" },
             { key: "DocDate", label: "Date" },
+            { key: "RequiredDate", label: "Required Date" },
             { key: "DocTotal", label: "Total" },
             { key: "DocumentStatus", label: "Status" },
+            { key: "OriginatorName", label: "Originator" },
+            { key: "Comments", label: "Remarks" },
           ]}
           isLoading={isLoadingList}
           onLoadMore={() => fetchDocumentsList(true, listSearch)}

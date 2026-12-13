@@ -63,3 +63,7 @@ export const getDistributionRulesCached = (dimension: number): Promise<Distribut
   }
   return cached;
 };
+
+export function clearDistributionRulesCache() {
+  distributionRulesCache.clear();
+}

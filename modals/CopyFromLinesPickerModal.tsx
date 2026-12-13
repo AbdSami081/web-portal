@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/sap/helpers/currencyFormatter";
 import { MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { getUserName } from "@/lib/sap/helpers/userNameCache";
 
 interface CopyFromLinesPickerModalProps {
   open: boolean;
@@ -30,10 +31,25 @@ export function CopyFromLinesPickerModal({
   onConfirm,
 }: CopyFromLinesPickerModalProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [originatorNames, setOriginatorNames] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (open) setSelected(new Set(lines.map((row) => row._mergeKey)));
   }, [open, lines]);
+
+  useEffect(() => {
+    if (!open) return;
+    const codes = [...new Set(lines.map((row) => row._sourceDocUserSign).filter((c): c is number => c != null && c >= 0))];
+    const missing = codes.filter((c) => !(c in originatorNames));
+    if (missing.length === 0) return;
+    Promise.all(missing.map((code) => getUserName(code))).then((names) => {
+      setOriginatorNames((prev) => {
+        const next = { ...prev };
+        missing.forEach((code, i) => { next[code] = names[i]; });
+        return next;
+      });
+    });
+  }, [open, lines, originatorNames]);
 
   const toggleRow = (mergeKey: string) => {
     setSelected((prev) => {
@@ -73,17 +89,20 @@ export function CopyFromLinesPickerModal({
                   </TableHead>
                   <TableHead className={thClass}>Doc Num</TableHead>
                   <TableHead className={thClass}>Doc Date</TableHead>
+                  <TableHead className={thClass}>Required Date</TableHead>
                   <TableHead className={thClass}>Item Code</TableHead>
                   <TableHead className={thClass}>Description</TableHead>
                   <TableHead className={`${thClass} text-right`}>Qty</TableHead>
                   <TableHead className={thClass}>UoM</TableHead>
                   <TableHead className={`${thClass} text-right`}>Price</TableHead>
+                  <TableHead className={thClass}>Originator</TableHead>
+                  <TableHead className={thClass}>Remarks</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {lines.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-40 text-center text-sm text-zinc-400">
+                    <TableCell colSpan={11} className="h-40 text-center text-sm text-zinc-400">
                       No lines available.
                     </TableCell>
                   </TableRow>
@@ -102,6 +121,7 @@ export function CopyFromLinesPickerModal({
                         </TableCell>
                         <TableCell className="text-xs text-zinc-700">{row._sourceDocNum}</TableCell>
                         <TableCell className="text-xs text-zinc-700">{(row._sourceDocDate || "").split("T")[0]}</TableCell>
+                        <TableCell className="text-xs text-zinc-700">{(row._sourceDocRequiredDate || "").split("T")[0]}</TableCell>
                         <TableCell className="text-xs text-zinc-700">{row.ItemCode}</TableCell>
                         <TableCell className="text-xs text-zinc-700">{row.ItemDescription}</TableCell>
                         <TableCell className="text-xs text-zinc-700 text-right">{row.Quantity}</TableCell>
@@ -109,6 +129,10 @@ export function CopyFromLinesPickerModal({
                         <TableCell className="text-xs text-zinc-700 text-right">
                           {formatCurrency(row.Price ?? row.UnitPrice ?? 0)}
                         </TableCell>
+                        <TableCell className="text-xs text-zinc-700">
+                          {row._sourceDocUserSign != null ? originatorNames[row._sourceDocUserSign] ?? "" : ""}
+                        </TableCell>
+                        <TableCell className="text-xs text-zinc-700">{row._sourceDocComments || ""}</TableCell>
                       </TableRow>
                     );
                   })

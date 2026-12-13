@@ -18,6 +18,10 @@ import { usePublicConfigStore } from "@/stores/usePublicConfigStore";
 import { queuePendingLogout, flushPendingLogout } from "@/lib/audit/pendingLogout";
 // import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
+import { clearDistributionRulesCache } from "@/api+/sap/master-data/distribution/distributionService";
+import { clearActiveDimensionsCache } from "@/hooks/useActiveDimensions";
+import { clearItemCache } from "@/lib/sap/helpers/itemCacheHelper";
+import { clearUserNameCache } from "@/lib/sap/helpers/userNameCache";
 interface User {
   empId: string;
   sapUserId?: number;
@@ -350,6 +354,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useBranchStore.getState().clearBranch();
     useUoMStore.getState().reset();
     useSalesPersonsStore.getState().reset();
+    useChartOfAccountsStore.getState().reset();
+    clearDistributionRulesCache();
+    clearActiveDimensionsCache();
+    clearItemCache();
+    clearUserNameCache();
+    if (typeof window !== "undefined") {
+      sessionStorage.clear();
+    }
     router.push("/");
   };
 

@@ -64,3 +64,8 @@ export function useDimensionLabels(): Record<number, string> {
 export function getDimensionLabelSync(dimensionCode: number): string | undefined {
   return cachedDimensions?.find((d) => d.DimensionCode === dimensionCode)?.DimensionDescription;
 }
+
+export function clearActiveDimensionsCache() {
+  cachedDimensions = null;
+  pendingLoad = null;
+}

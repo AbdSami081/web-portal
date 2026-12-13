@@ -66,6 +66,7 @@ import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValid
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
 import { sapObjectType } from "@/lib/config/referencedDocuments";
 import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
 import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { RelationshipMapView } from "@/components/shared/RelationshipMapView";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
@@ -358,7 +359,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
       } else if (type === DocumentType.ReturnRequest) {
         data = await getSalesReturnRequestByBP(customer.CardCode, 0, 20, documentMode);
       }
-      setCopyFromData(data || []);
+      setCopyFromData(await resolveUserNames(data || []));
       setCopyFromOpen(true);
     } catch (err) {
       toast.error("Failed to fetch documents");
@@ -954,7 +955,7 @@ const documentMode = useSalesDocument(
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex items-center justify-end bg-white shadow-md gap-4 shrink-0">
-              {config.enableDraft && onSaveDraft && !isEditMode && (
+              {clientSettings.draftEnabled && config.enableDraft && onSaveDraft && !isEditMode && (
                 <div className="mr-auto">
                   <DraftSplitButton
                     docTypeKey={String(docType)}
@@ -1112,6 +1113,9 @@ const documentMode = useSalesDocument(
               { key: "CardName", label: "Customer Name" },
               { key: "RefDate", label: "Doc Date" },
               { key: "DueDate", label: "Due Date" },
+              { key: "RequiredDate", label: "Required Date" },
+              { key: "OriginatorName", label: "Originator" },
+              { key: "Remarks", label: "Remarks" },
             ]}
             getSelectValue={(item) => item.DocNum}
             isLoading={isLoadingCopyFrom}

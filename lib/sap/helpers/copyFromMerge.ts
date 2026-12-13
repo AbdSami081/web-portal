@@ -15,6 +15,9 @@ export interface MergedCopyFromLine extends Record<string, any> {
   _sourceDocEntry: number;
   _sourceDocNum: number | string;
   _sourceDocDate: string;
+  _sourceDocRequiredDate: string | null;
+  _sourceDocComments: string | null;
+  _sourceDocUserSign: number | null;
 }
 
 export interface MergeConflictField {
@@ -69,6 +72,11 @@ export function mergeLinesFromSourceDocuments(
         _sourceDocEntry: doc.DocEntry,
         _sourceDocNum: doc.DocNum,
         _sourceDocDate: doc.DocDate,
+        // SAP Service Layer misspells this header field "RequriedDate" (not
+        // "RequiredDate") on marketing documents.
+        _sourceDocRequiredDate: doc.RequriedDate ?? doc.RequiredDate ?? doc.DocDueDate ?? null,
+        _sourceDocComments: doc.Comments ?? null,
+        _sourceDocUserSign: doc.UserSign ?? null,
       });
     }
   }

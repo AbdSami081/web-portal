@@ -41,6 +41,7 @@ import { linesHaveInvalidPrice, linesHaveInvalidQuantity } from "@/lib/sap/helpe
 import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValidationHelper";
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
 import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
 import { sapObjectType } from "@/lib/config/referencedDocuments";
 import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { getDocumentsList } from "@/api+/sap/common/documentService";
@@ -424,6 +425,10 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
           ...item,
           RefDate: item.DocDate,
           DueDate: item.DocDueDate,
+          // SAP Service Layer misspells this header field "RequriedDate" (not
+          // "RequiredDate") on marketing documents.
+          RequiredDate: item.RequriedDate ?? item.RequiredDate,
+          Remarks: item.Comments,
         }));
         hasMore = Boolean((rawData as { hasMore?: boolean } | null)?.hasMore) || (data?.length ?? 0) === COPY_FROM_PAGE_SIZE;
       }
@@ -436,6 +441,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
       else if (type === DocumentType.GoodsReturnRequest) {
         data = await getGoodsReturnRequestByBP(requester.CardCode, 0, 20, documentMode);
       }
+      data = await resolveUserNames(data || []);
       if (isLoadMore && type === DocumentType.PurchaseRequests) {
         setCopyFromData((prev) => [...prev, ...(data || [])]);
       } else {
@@ -999,7 +1005,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
             <div className="border-t px-6 py-4 flex items-center justify-end bg-white shadow-md gap-4 shrink-0">
-              {config.enableDraft && onSaveDraft && !isEditMode && (
+              {clientSettings.draftEnabled && config.enableDraft && onSaveDraft && !isEditMode && (
                 <div className="mr-auto">
                   <DraftSplitButton
                     docTypeKey={String(docType)}
@@ -1178,6 +1184,9 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               { key: "CardName", label: "Vendor Name" },
               { key: "RefDate", label: "Doc Date" },
               { key: "DueDate", label: "Due Date" },
+              { key: "RequiredDate", label: "Required Date" },
+              { key: "OriginatorName", label: "Originator" },
+              { key: "Remarks", label: "Remarks" },
             ]}
             getSelectValue={(item) => item.DocNum}
             isLoading={isLoadingCopyFrom}
