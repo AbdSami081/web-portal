@@ -25,6 +25,7 @@ import {
   resolveFields,
   INVENTORY_GOOD_RECEIPT_HEADER_FIELDS,
   INVENTORY_GOOD_RECEIPT_LINE_FIELDS,
+  OPEN_ITEMS_REPORT_FIELDS,
 } from "./documentFieldsConfig";
 
 export interface DocFieldCatalog {
@@ -98,6 +99,11 @@ const INVENTORY_GOOD_RECEIPT_CATALOG: DocFieldCatalog = {
   line: resolveFields(INVENTORY_GOOD_RECEIPT_LINE_FIELDS),
 }
 
+const OPEN_ITEMS_REPORT_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields(OPEN_ITEMS_REPORT_FIELDS)),
+  line: [],
+};
+
 export function getFieldCatalog(
   url: string,
   objectCode: number | string | undefined
@@ -106,6 +112,7 @@ export function getFieldCatalog(
   const code = Number(objectCode);
   if (Number.isNaN(code)) return null;
 
+  if (url === "/dashboard/reports/open-items") return OPEN_ITEMS_REPORT_CATALOG;
   if (url.startsWith("/dashboard/purchase")) {
     if (url === "/dashboard/purchase/invoice/new") return PURCHASE_INVOICE_CATALOG;
     if (url === "/dashboard/purchase/apdownpaymentinvoice") return PURCHASE_DOWNPAYMENT_INVOICE_CATALOG;

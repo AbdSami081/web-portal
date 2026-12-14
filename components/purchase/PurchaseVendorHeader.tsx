@@ -127,7 +127,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     setValue,
     control,
   } = useFormContext();
-  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
+  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, currency, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldZone, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
@@ -302,11 +302,14 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
       setIsLoadingList(true);
       try {
+        const currentCardCode = watch("CardCode");
         const data = await getDocumentsList(
           resourceName,
           currentSkip,
           PAGE_SIZE,
           searchText,
+          undefined,
+          currentCardCode || undefined,
         );
 
         if (requestId !== searchRequestIdRef.current) return;
@@ -336,7 +339,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         }
       }
     },
-    [config.type, skip, PAGE_SIZE, pathname],
+    [config.type, skip, PAGE_SIZE, pathname, watch],
   );
 
   const debouncedFetchDocumentsList = useDebouncedCallback((val: string) => {
@@ -525,6 +528,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         } else {
           setValue("CardCode", (resolvedDocument.CardCode as string) || "");
           setValue("CardName", (resolvedDocument.CardName as string) || "");
+          setValue("NumAtCard", (resolvedDocument as any).NumAtCard || "");
 
           const cardCodeForWTax = String(resolvedDocument.CardCode || "");
           if (cardCodeForWTax) {
@@ -763,6 +767,24 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
               placeholder={isPurchaseRequest ? "Requester Full Name" : "Card Name"}
               disabled
             />
+          </div>
+          )}
+
+          {!isPurchaseRequest && hasFieldAccess("NumAtCard") && (
+          <div className="flex items-center w-full gap-3">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("NumAtCard", "Vendor Ref. No.")}
+            </AppLabel>
+            <Input type="text" {...register("NumAtCard")} className="h-8 w-48" disabled={isHeaderDisabled} />
+          </div>
+          )}
+
+          {!isPurchaseRequest && hasFieldAccess("DocCurrency") && (
+          <div className="flex items-center w-full gap-3">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("DocCurrency", "Currency")}
+            </AppLabel>
+            <Input type="text" value={currency || ""} className="h-8 w-48" disabled readOnly />
           </div>
           )}
 

@@ -144,7 +144,7 @@ export interface SalesDocumentLine {
   Freight3TaxAmount?: number;
   Freight3TaxLCAmount?: number;
 
-  AdvanceTax?: number;
+  // AdvanceTax?: number; // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field (see 2026-12-11 discussion)
 
   BaseType?: number;
   BaseEntry?: number;

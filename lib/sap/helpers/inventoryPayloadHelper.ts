@@ -105,6 +105,7 @@ export function buildInventoryTransferRequestPayload({
   return withDocumentReferences({
     ...pickLineUdfs(data),
     CardCode: data.CardCode || "",
+    NumAtCard: data.NumAtCard || "",
     FromWarehouse: fromWarehouse || "",
     ToWarehouse: toWarehouse || "",
     Comments: data.Comments || "",
@@ -141,6 +142,7 @@ export function buildInventoryTransferPayload({
   return withDocumentReferences({
     ...pickLineUdfs(data),
     CardCode: data.CardCode || "",
+    NumAtCard: data.NumAtCard || "",
     FromWarehouse: fromWarehouse || "",
     ToWarehouse: toWarehouse || "",
     Comments: data.Comments || "",

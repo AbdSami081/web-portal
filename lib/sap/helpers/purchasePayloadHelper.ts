@@ -97,6 +97,7 @@ export function buildPurchaseDocumentPayload({
     ...(!isPurchaseRequest && {
       CardCode: data.CardCode,
       CardName: data.CardName,
+      NumAtCard: data.NumAtCard || "",
     }),
     ...(isPurchaseRequest && {
       Requester: data.Requester,
@@ -228,6 +229,7 @@ export function buildPurchaseDocumentPatchPayload({
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
     ...(data.TaxDate && { TaxDate: data.TaxDate }),
+    ...(!isPurchaseRequest && data.NumAtCard !== undefined && { NumAtCard: data.NumAtCard || "" }),
     ...((isPurchaseRequest || data.RequiredDate) && data.RequiredDate && { RequriedDate: data.RequiredDate }),
     ...(data.RequesterEmail && { RequesterEmail: data.RequesterEmail }),
     ...(data.SendNotification && { SendNotification: data.SendNotification }),

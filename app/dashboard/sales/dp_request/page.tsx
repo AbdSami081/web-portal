@@ -27,6 +27,7 @@ export default function ARDownPaymentRequestPage() {
     TaxTotal: 0,
     DocTotal: 0,
     TaxDate: "",
+    NumAtCard: "",
     DocumentLines: [],
   };
 

@@ -216,7 +216,7 @@ const setDocumentMode = useSalesDocument(
   Freight3LCAmount: 0,
   Freight3TaxGroup: "",
 
-  AdvanceTax: 0,
+  // AdvanceTax: 0, // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
 });
     });
 
@@ -567,21 +567,29 @@ console.log("UOM DEBUG", {
     },
 
     {
+      key: "Freight2TaxGroup",
+      title: "Freight 2 Tax Group",
+      width: 160,
+    },
+
+    {
       key: "Freight3Type",
-      title: "Freight 3 Type",
+      title: "Advance Tax Type",
       width: 180,
     },
 
     {
       key: "Freight3LCAmount",
-      title: "Freight 3 (LC)",
+      title: "Advance Tax (LC)",
       width: 180,
     },
+
     {
-      key: "AdvanceTax",
-      title: "Advance Tax",
+      key: "Freight3TaxGroup",
+      title: "Advance Tax Group",
       width: 160,
     },
+    // { key: "AdvanceTax", title: "Advance Tax", width: 160 }, // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
@@ -674,21 +682,29 @@ console.log("UOM DEBUG", {
     },
 
     {
+      key: "Freight2TaxGroup",
+      title: "Freight 2 Tax Group",
+      width: 160,
+    },
+
+    {
       key: "Freight3Type",
-      title: "Freight 3 Type",
+      title: "Advance Tax Type",
       width: 180,
     },
 
     {
       key: "Freight3LCAmount",
-      title: "Freight 3 (LC)",
+      title: "Advance Tax (LC)",
       width: 180,
     },
+
     {
-      key: "AdvanceTax",
-      title: "Advance Tax",
+      key: "Freight3TaxGroup",
+      title: "Advance Tax Group",
       width: 160,
     },
+    // { key: "AdvanceTax", title: "Advance Tax", width: 160 }, // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },

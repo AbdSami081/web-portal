@@ -66,6 +66,7 @@ import { isBranchMissing, isBranchInactive } from "@/lib/sap/helpers/branchValid
 import { openLinesForCopyFrom } from "@/lib/sap/helpers/copyFromQuantity";
 import { sapObjectType } from "@/lib/config/referencedDocuments";
 import { mergeLinesFromSourceDocuments, MergedCopyFromLine } from "@/lib/sap/helpers/copyFromMerge";
+import { hydrateCopyFromBatchAllocations } from "@/lib/sap/helpers/copyFromBatchHydration";
 import { CopyFromLinesPickerModal } from "@/modals/CopyFromLinesPickerModal";
 import { RelationshipMapView } from "@/components/shared/RelationshipMapView";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
@@ -425,12 +426,19 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     }
   };
 
-  const handleCopyFromLinesConfirm = (lines: MergedCopyFromLine[]) => {
+  const handleCopyFromLinesConfirm = async (lines: MergedCopyFromLine[]) => {
     if (!copyFromPickerHeaderDoc || !copyFromType) return;
     const sourceLabel = sourceLabelForCopyFromType(copyFromType);
     const sourceDocNums = Array.from(new Set(lines.map((l) => l._sourceDocNum)));
 
-    loadFromDocument({ ...copyFromPickerHeaderDoc, DocumentLines: lines }, copyFromType);
+    // Client-reported (2026-12-14): copying from a Delivery that already had
+    // Batch Numbers selected made the new document ask for Batch again - the
+    // Copy From GET doesn't reliably bring BatchNumbers/SerialNumbers along.
+    // Fetch the source document(s)' real allocations and fill them in (trimmed
+    // to each line's actual copied quantity) before loading the lines.
+    const hydratedLines = await hydrateCopyFromBatchAllocations(lines, Number(copyFromType));
+
+    loadFromDocument({ ...copyFromPickerHeaderDoc, DocumentLines: hydratedLines }, copyFromType);
     const existingComments = ((copyFromPickerHeaderDoc.Comments !== undefined && copyFromPickerHeaderDoc.Comments !== null) ? copyFromPickerHeaderDoc.Comments : (copyFromPickerHeaderDoc.comments || "")).trim();
     const copyFromText = `Copy From Based on ${sourceLabel} ${sourceDocNums.join(", ")}`;
     const updatedComments = existingComments ? `${existingComments}\n${copyFromText}` : copyFromText;

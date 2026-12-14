@@ -674,7 +674,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
             line.DocumentLineAdditionalExpenses?.[2]?.VatGroup ||
             "",
 
-          AdvanceTax: parseSafe(line.AdvanceTax),
+          // AdvanceTax: parseSafe(line.AdvanceTax), // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
         };
       });
 

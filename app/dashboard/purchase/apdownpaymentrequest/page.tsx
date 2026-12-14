@@ -30,6 +30,7 @@ export default function APDownPaymentRequestPage() {
     DocStatus: "bost_Open",
     Comments: "",
     CardCode: "",
+    NumAtCard: "",
   });
   const handleSubmit = async (data: APDownPaymentRequestFormData) => {
     const {
