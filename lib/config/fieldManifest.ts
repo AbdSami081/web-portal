@@ -59,10 +59,6 @@ const SALES_CATALOG: DocFieldCatalog = {
   line: dedupe(resolveFields([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS])),
 };
 
-// A/R Invoice and A/R Down Payment Invoice carry fields (Total Down Payment,
-// Applied Amount, Balance Due, WTax Amount) that no other Sales document has -
-// these two get their own catalog so those fields never leak into Quotation,
-// Order, Delivery, Down Payment Request, Credit Memo, etc.
 const SALES_INVOICE_CATALOG: DocFieldCatalog = {
   header: dedupe(resolveFields([...SALES_HEADER_FIELDS, ...SALES_INVOICE_FOOTER_FIELDS])),
   line: SALES_CATALOG.line,

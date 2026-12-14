@@ -10,13 +10,6 @@ export interface ReferenceableDocument {
   hasBusinessPartner: boolean;
 }
 
-/**
- * Documents whose SAP Accounting tab exposes Referenced Document.
- * Left out until their SAP help page is confirmed for the supported patch:
- * Sales Return Request (234000031), A/R Down Payment Request, Purchase Request
- * (1470000113), A/P Reserve Invoice (shares object 18 with A/P Invoice),
- * A/P Down Payment Request, Goods Return Request (234000032), Goods Receipt (59).
- */
 const CONFIRMED_URLS = new Set([
   "/dashboard/sales/quotation/new",
   "/dashboard/sales/order",

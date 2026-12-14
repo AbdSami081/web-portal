@@ -8,6 +8,7 @@ import { BranchSelectionModal } from "@/components/shared/BranchSelectionModal";
 import { RelationshipMapRouteWatcher } from "@/components/shared/RelationshipMapRouteWatcher";
 import logoImage from "@/public/assets/logo.png";
 import { VersionBadge } from "@/components/version-badge";
+import { DowntimeBanner } from "@/components/shared/DowntimeBanner";
 
 const DashboardLayout = ({
   children,
@@ -16,6 +17,7 @@ const DashboardLayout = ({
 }>) => {
   return (
     <SidebarProvider>
+      <DowntimeBanner />
       <RelationshipMapRouteWatcher />
       <AppSidebar />
       <SidebarInset className="flex flex-col min-h-0 overflow-hidden">
