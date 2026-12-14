@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Mail, MailOpen, AlertOctagon, Info, Paperclip,
   Trash2, CornerUpRight, Reply, CheckCircle, RefreshCw,
-  FolderOpen, ArrowRight, ArrowUpRight, XCircle, Clock, ThumbsUp, User2, FileText, Calendar
+  FolderOpen, ArrowRight, ArrowUpRight, XCircle, Clock, ThumbsUp, User2, FileText, Calendar, Filter, X
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -33,6 +33,7 @@ import { alertFieldsFromSapMessage, formatApprovalAlert } from "@/lib/messages/f
 import { getPostedDocumentForDraft } from "@/api+/sap/draft/draftService";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useGlobalRights } from "@/hooks/useDocumentRights";
+import { getUserName } from "@/lib/sap/helpers/userNameCache";
 
 import { ApprovalRemarksEntry, PendingApproval } from "@/context/NotificationContext";
 
@@ -50,7 +51,13 @@ export default function MessagesOverviewPage() {
     refreshPendingApprovals,
     loadMorePendingApprovals,
     optimisticRemoveApproval,
+    pendingApprovalsDateRange,
   } = useNotifications();
+  const [filterPopupOpen, setFilterPopupOpen] = useState(false);
+  const [filterFromDate, setFilterFromDate] = useState("");
+  const [filterToDate, setFilterToDate] = useState("");
+  const [isFiltering, setIsFiltering] = useState(false);
+  const hasActiveApprovalFilter = !!(pendingApprovalsDateRange.fromDate || pendingApprovalsDateRange.toDate);
   const [messages, setMessages] = useState<SAPMessage[]>([]);
   const [selectedMessage, setSelectedMessage] = useState<SAPMessage | null>(null);
   const [activeTab, setActiveTab] = useState<string>("inbox");
@@ -73,6 +80,19 @@ export default function MessagesOverviewPage() {
   const { canUpdateApprovedDocument } = useApprovalSettings();
   const { allowedActions: globalAllowedActions } = useGlobalRights();
   const canSeeApprovals = globalAllowedActions.includes("Bell");
+  const [originatorNames, setOriginatorNames] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    const id = selectedApproval?.OriginatorID;
+    if (id === undefined || id === null || id < 0 || originatorNames[id] !== undefined) return;
+    let cancelled = false;
+    getUserName(id).then((name) => {
+      if (!cancelled) setOriginatorNames((prev) => ({ ...prev, [id]: name }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedApproval, originatorNames]);
 
   const sortedMessages = useMemo(() => {
     return [...messages].sort((a, b) => {
@@ -134,6 +154,41 @@ export default function MessagesOverviewPage() {
       toast.success("Messages refreshed successfully");
     } else {
       toast.error("Failed to refresh messages. Please try again.");
+    }
+  };
+
+  const openFilterPopup = () => {
+    setFilterFromDate(pendingApprovalsDateRange.fromDate || "");
+    setFilterToDate(pendingApprovalsDateRange.toDate || "");
+    setFilterPopupOpen(true);
+  };
+
+  const applyApprovalFilter = async () => {
+    setIsFiltering(true);
+    try {
+      const ok = await refreshPendingApprovals(false, {
+        fromDate: filterFromDate || undefined,
+        toDate: filterToDate || undefined,
+      });
+      if (ok) {
+        setFilterPopupOpen(false);
+      } else {
+        toast.error("Failed to apply filter. Please try again.");
+      }
+    } finally {
+      setIsFiltering(false);
+    }
+  };
+
+  const clearApprovalFilter = async () => {
+    setFilterFromDate("");
+    setFilterToDate("");
+    setIsFiltering(true);
+    try {
+      const ok = await refreshPendingApprovals(false, {});
+      if (ok) setFilterPopupOpen(false);
+    } finally {
+      setIsFiltering(false);
     }
   };
 
@@ -515,6 +570,21 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   </TabsTrigger>
                 )}
               </TabsList>
+              {canSeeApprovals && activeTab === "approvals" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openFilterPopup}
+                  disabled={pendingApprovals.length === 0 && !hasActiveApprovalFilter}
+                  className="h-8 gap-1.5 text-xs font-medium border-slate-200 text-slate-700 hover:bg-slate-50 relative"
+                >
+                  <Filter className="h-3.5 w-3.5" />
+                  Filter
+                  {hasActiveApprovalFilter && (
+                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-500" />
+                  )}
+                </Button>
+              )}
             </div>
 
             <TabsContent value="inbox" className="flex-1 flex flex-col min-h-0 m-0 border-0 outline-none">
@@ -784,7 +854,11 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                     <div className="flex items-center gap-1.5 text-slate-500">
                       <User2 className="h-3.5 w-3.5 text-slate-400" />
                       <span className="text-slate-400">Originator:</span>
-                      <span className="text-slate-800 font-bold">{selectedApproval.OriginatorID ? `User #${selectedApproval.OriginatorID}` : "—"}</span>
+                      <span className="text-slate-800 font-bold">
+                        {selectedApproval.OriginatorID != null
+                          ? originatorNames[selectedApproval.OriginatorID] || `User #${selectedApproval.OriginatorID}`
+                          : "—"}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-500 text-right justify-end">
                       <span className="text-slate-400">Stage:</span>
@@ -1076,6 +1150,71 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   ? "Confirm Reject"
                   : "Confirm Approve"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={filterPopupOpen} onOpenChange={(val) => !val && !isFiltering && setFilterPopupOpen(false)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-slate-600" />
+              Filter Pending Approvals
+            </DialogTitle>
+            <DialogDescription>
+              Filter by the date the approval request was raised. Applies across all pending approvals, not just the ones currently loaded.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">From Date</label>
+              <input
+                type="date"
+                value={filterFromDate}
+                max={filterToDate || undefined}
+                onChange={(e) => setFilterFromDate(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 px-3 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">To Date</label>
+              <input
+                type="date"
+                value={filterToDate}
+                min={filterFromDate || undefined}
+                onChange={(e) => setFilterToDate(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 px-3 text-sm"
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              variant="ghost"
+              onClick={clearApprovalFilter}
+              disabled={isFiltering || (!filterFromDate && !filterToDate && !hasActiveApprovalFilter)}
+              className="h-9 gap-1.5 text-slate-500"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setFilterPopupOpen(false)}
+                disabled={isFiltering}
+                className="h-9"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applyApprovalFilter}
+                disabled={isFiltering}
+                className="h-9 bg-neutral-900 hover:bg-neutral-800 text-white font-bold gap-2"
+              >
+                {isFiltering ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Filter className="h-4 w-4" />}
+                Apply
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

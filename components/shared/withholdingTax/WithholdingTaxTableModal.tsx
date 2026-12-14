@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2 } from "lucide-react";
+import { Trash2, Maximize2, Minimize2 } from "lucide-react";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
 import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
@@ -51,6 +51,7 @@ export function WithholdingTaxTableModal({
   const updateAccount = useWithholdingTaxStore((s) => s.updateAccount);
   const removeRow = useWithholdingTaxStore((s) => s.removeRow);
 
+  const [isMaximized, setIsMaximized] = useState(false);
   const [codeListOpen, setCodeListOpen] = useState(false);
   const [codeDefs, setCodeDefs] = useState<WithholdingTaxCodeDefinition[]>([]);
   const [codesLoading, setCodesLoading] = useState(false);
@@ -62,6 +63,10 @@ export function WithholdingTaxTableModal({
   const chartOfAccountsLoading = useChartOfAccountsStore((s) => s.isLoading);
   const loadChartOfAccounts = useChartOfAccountsStore((s) => s.loadChartOfAccounts);
   const loadMoreChartOfAccounts = useChartOfAccountsStore((s) => s.loadMoreChartOfAccounts);
+
+  useEffect(() => {
+    if (!open) setIsMaximized(false);
+  }, [open]);
 
   useEffect(() => {
     if (!codeListOpen || codeDefs.length > 0 || bpAllowedWTCodes.length === 0) return;
@@ -107,7 +112,25 @@ export function WithholdingTaxTableModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onClose}>
-        <DialogContent className="max-w-6xl w-full max-h-[88vh] flex flex-col p-6 overflow-hidden">
+        <DialogContent
+          className={`w-full flex flex-col p-6 overflow-hidden transition-all duration-200 ${
+            isMaximized ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]" : "sm:max-w-6xl max-w-6xl max-h-[88vh]"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setIsMaximized((prev) => !prev)}
+            title={isMaximized ? "Restore" : "Maximize"}
+            className="absolute right-10 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+          >
+            {isMaximized ? (
+              <Minimize2 className="h-4 w-4" />
+            ) : (
+              <Maximize2 className="h-4 w-4" />
+            )}
+            <span className="sr-only">{isMaximized ? "Restore" : "Maximize"}</span>
+          </button>
+
           <DialogHeader className="shrink-0">
             <DialogTitle>Withholding Tax Table</DialogTitle>
           </DialogHeader>

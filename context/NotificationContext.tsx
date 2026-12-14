@@ -36,6 +36,11 @@ export interface PendingApproval {
   ApprovalBadge?: "WP" | "SAP";
 }
 
+export interface PendingApprovalsDateRange {
+  fromDate?: string;
+  toDate?: string;
+}
+
 interface NotificationContextType {
   messages: SAPMessage[];
   unreadCount: number;
@@ -43,9 +48,11 @@ interface NotificationContextType {
   pendingApprovals: PendingApproval[];
   pendingApprovalsTotalCount: number;
   pendingApprovalsHasMore: boolean;
+  pendingApprovalsDateRange: PendingApprovalsDateRange;
   isLoadingApprovals: boolean;
   isLoadingMoreApprovals: boolean;
-    refreshNotifications: () => Promise<boolean>;refreshPendingApprovals: (silent?: boolean) => Promise<boolean>;
+  refreshNotifications: () => Promise<boolean>;
+  refreshPendingApprovals: (silent?: boolean, dateRange?: PendingApprovalsDateRange) => Promise<boolean>;
   loadMorePendingApprovals: () => Promise<boolean>;
   clearUnread: () => void;
   optimisticRemoveApproval: (requestCode: number) => void;
@@ -64,6 +71,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
   const [pendingApprovalsTotalCount, setPendingApprovalsTotalCount] = useState(0);
   const [pendingApprovalsHasMore, setPendingApprovalsHasMore] = useState(false);
+  const [pendingApprovalsDateRange, setPendingApprovalsDateRange] = useState<PendingApprovalsDateRange>({});
   const [isLoadingApprovals, setIsLoadingApprovals] = useState(false);
   const [isLoadingMoreApprovals, setIsLoadingMoreApprovals] = useState(false);
   const router = useRouter();
@@ -101,12 +109,19 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     return { approvals, totalCount: approvals.length, hasMore: false };
   };
 
-  const refreshPendingApprovals = async (silent = false): Promise<boolean> => {
+  const refreshPendingApprovals = async (silent = false, dateRange?: PendingApprovalsDateRange): Promise<boolean> => {
     if (!accessToken) return false;
+    const activeRange = dateRange ?? pendingApprovalsDateRange;
+    if (dateRange) setPendingApprovalsDateRange(dateRange);
     if (!silent) setIsLoadingApprovals(true);
     try {
       const res = await apiClient.get("api/Notifications/GetPendingApprovals", {
-        params: { skip: 0, top: PENDING_APPROVALS_PAGE_SIZE },
+        params: {
+          skip: 0,
+          top: PENDING_APPROVALS_PAGE_SIZE,
+          fromDate: activeRange.fromDate || undefined,
+          toDate: activeRange.toDate || undefined,
+        },
       });
       const { approvals, totalCount, hasMore } = extractApprovalsPage(res.data);
       setPendingApprovals(approvals);
@@ -126,7 +141,12 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     setIsLoadingMoreApprovals(true);
     try {
       const res = await apiClient.get("api/Notifications/GetPendingApprovals", {
-        params: { skip: pendingApprovals.length, top: PENDING_APPROVALS_PAGE_SIZE },
+        params: {
+          skip: pendingApprovals.length,
+          top: PENDING_APPROVALS_PAGE_SIZE,
+          fromDate: pendingApprovalsDateRange.fromDate || undefined,
+          toDate: pendingApprovalsDateRange.toDate || undefined,
+        },
       });
       const { approvals, totalCount, hasMore } = extractApprovalsPage(res.data);
       setPendingApprovals((prev) => [...prev, ...approvals]);
@@ -314,6 +334,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
         pendingApprovals,
         pendingApprovalsTotalCount,
         pendingApprovalsHasMore,
+        pendingApprovalsDateRange,
         isLoadingApprovals,
         isLoadingMoreApprovals,
         refreshNotifications,
