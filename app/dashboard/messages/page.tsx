@@ -740,9 +740,13 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                     <CheckCircle className="h-6 w-6 text-slate-300" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-800 text-sm">No pending approvals</h3>
+                    <h3 className="font-bold text-slate-800 text-sm">
+                      {hasActiveApprovalFilter ? "No matching record found" : "No pending approvals"}
+                    </h3>
                     <p className="text-xs text-slate-500 max-w-xs mt-1">
-                      All approval requests have been processed. New pending approvals will appear here.
+                      {hasActiveApprovalFilter
+                        ? "No pending approvals fall within the selected date range. Clear the filter to see all of them."
+                        : "All approval requests have been processed. New pending approvals will appear here."}
                     </p>
                   </div>
                 </div>
