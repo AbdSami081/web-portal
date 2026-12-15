@@ -180,6 +180,14 @@ export const approveWpInstance = async (wddCode: string, remarks = "Approved"): 
   return res.data;
 };
 
+export const setWpInstanceRemarks = async (wddCode: string, remarks: string): Promise<any> => {
+  const res = await apiClient.patch(
+    `api/Approval/WpInstances/${encodeURIComponent(wddCode)}/remarks`,
+    { Remarks: remarks }
+  );
+  return res.data;
+};
+
 export const cancelWpDraft = async (draftEntry: number): Promise<any> => {
   const res = await apiClient.post(`api/Approval/WpDrafts/${draftEntry}/cancel`);
   return res.data;

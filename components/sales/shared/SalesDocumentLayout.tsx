@@ -47,7 +47,7 @@ import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog"
 import HeaderActions from "@/components/Custom/HeaderAction";
 import { useDocumentRights, useGlobalRights } from "@/hooks/useDocumentRights";
 
-import { planDocumentApproval, submitApprovalRequest, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
+import { planDocumentApproval, submitApprovalRequest, setWpInstanceRemarks, validateDraftChanged, interpretReApprovalResponse } from "@/api+/sap/Templates/approvalTemplate";
 import { isCustomApprovalEngineResult } from "@/lib/approval/postSubmitApproval";
 import { APPROVED_DOC_EDIT_BLOCKED_MSG, REJECTED_DOC_EDIT_BLOCKED_MSG } from "@/lib/approval/approvalCondition";
 import { runReopenApproval } from "@/lib/approval/reopenApproval";
@@ -1211,24 +1211,26 @@ const documentMode = useSalesDocument(
               const result = await onSubmit(finalData);
               setPendingFinalData(null);
 
-              if (
-                result &&
-                (result as any).IsDraft &&
-                (result as any).DocEntry &&
-                !isCustomApprovalEngineResult(result)
-              ) {
+              if (result && (result as any).IsDraft && (result as any).DocEntry) {
                 const tpl = approvalTemplates[0];
                 const remarks = tpl ? (remarksMap[tpl.Code] ?? "").trim() : "";
                 if (remarks) {
                   try {
-                    await submitApprovalRequest(0, {
-                      TemplateCode: tpl?.Code,
-                      ObjectEntry: Number((result as any).DocEntry),
-                      ObjectType: DRAFT_OBJECT_TYPES[0],
-                      IsDraft: "Y",
-                      OriginatorID: user?.sapUserId,
-                      Remarks: remarks,
-                    });
+                    if (isCustomApprovalEngineResult(result)) {
+                      const wddCode = (result as any).WddCode;
+                      if (wddCode) {
+                        await setWpInstanceRemarks(wddCode, remarks);
+                      }
+                    } else {
+                      await submitApprovalRequest(0, {
+                        TemplateCode: tpl?.Code,
+                        ObjectEntry: Number((result as any).DocEntry),
+                        ObjectType: DRAFT_OBJECT_TYPES[0],
+                        IsDraft: "Y",
+                        OriginatorID: user?.sapUserId,
+                        Remarks: remarks,
+                      });
+                    }
                   } catch (err: any) {
                     toast.warning(
                       err?.response?.data?.Message ||

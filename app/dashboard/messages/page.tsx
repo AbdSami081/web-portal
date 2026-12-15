@@ -96,12 +96,12 @@ export default function MessagesOverviewPage() {
 
   const sortedMessages = useMemo(() => {
     return [...messages].sort((a, b) => {
-      const codeA = Number(a.MessageCode || 0);
-      const codeB = Number(b.MessageCode || 0);
-      if (codeB !== codeA) return codeB - codeA;
       const timeA = a.ApprovalCreationDate ? new Date(a.ApprovalCreationDate).getTime() : 0;
       const timeB = b.ApprovalCreationDate ? new Date(b.ApprovalCreationDate).getTime() : 0;
-      return timeB - timeA;
+      if (timeB !== timeA) return timeB - timeA;
+      const codeA = Number(a.MessageCode || 0);
+      const codeB = Number(b.MessageCode || 0);
+      return codeB - codeA;
     });
   }, [messages]);
 
