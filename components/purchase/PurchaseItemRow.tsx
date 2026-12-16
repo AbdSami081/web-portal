@@ -378,6 +378,19 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
           </td>
         )}
 
+        {isFieldVisible("OpenAmount") && (
+          <td className="py-2 px-2">
+            <Input
+              type="number"
+              step="any"
+              className="h-6 w-full text-right bg-neutral-100"
+              value={draftLine.OpenAmount ?? draftLine.LineTotal ?? ""}
+              disabled
+              readOnly
+            />
+          </td>
+        )}
+
         {isFieldVisible("TaxAmount") && (
           <td className="py-2 px-2">
             <Input
@@ -814,6 +827,18 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
         </td>
       )}
 
+      {isFieldVisible("RemainingOpenQuantity") && (
+        <td className="w-[100px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.RemainingOpenQuantity ?? draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
       {isFieldVisible("Price") && (
         <td className="w-[110px]">
           <Input
@@ -825,6 +850,17 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
               setDraftLine({ ...draftLine, Price: val });
             }}
             disabled={!isFieldEnabled("Price")}
+          />
+        </td>
+      )}
+
+      {isFieldVisible("OpenAmount") && (
+        <td className="w-[120px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            value={draftLine.OpenAmount ?? draftLine.LineTotal ?? 0}
+            disabled
+            readOnly
           />
         </td>
       )}

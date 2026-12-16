@@ -477,9 +477,19 @@ console.log("UOM DEBUG", {
       width: 100,
     },
     {
+      key: "RemainingOpenQuantity",
+      title: "Open Qty",
+      width: 100,
+    },
+    {
       key: "Price",
       title: "Unit Price",
       width: 120,
+    },
+    {
+      key: "OpenAmount",
+      title: "Open Amount",
+      width: 150,
     },
 
     {
@@ -636,6 +646,11 @@ console.log("UOM DEBUG", {
       key: "LineTotal",
       title: "Line Total",
       width: 180,
+    },
+    {
+      key: "OpenAmount",
+      title: "Open Amount",
+      width: 150,
     },
     {
       key: "TaxAmount",

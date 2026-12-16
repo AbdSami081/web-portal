@@ -720,6 +720,18 @@ if (isService) {
 />
   </td>
 )}
+{isFieldVisible("OpenAmount") && (
+  <td className="py-2 px-2">
+    <Input
+      type="number"
+      step="any"
+      className="h-6 w-full text-right bg-neutral-100"
+      value={draftLine.OpenAmount ?? draftLine.LineTotal ?? ""}
+      disabled
+      readOnly
+    />
+  </td>
+)}
 {isFieldVisible(
         "TaxAmount"
       ) && (
@@ -1465,6 +1477,19 @@ if (isService) {
         </td>
       )}
 
+      {isFieldVisible("RemainingOpenQuantity") && (
+        <td className="py-2 px-2">
+          <Input
+            name={`DocumentLines.${index}.RemainingOpenQuantity`}
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.RemainingOpenQuantity ?? draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
       {isFieldVisible(
         "Price"
       ) && (
@@ -1508,6 +1533,17 @@ if (isService) {
               }
             />
           </div>
+        </td>
+      )}
+
+      {isFieldVisible("OpenAmount") && (
+        <td className="py-2 px-2">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            value={draftLine.OpenAmount ?? draftLine.LineTotal ?? 0}
+            disabled
+            readOnly
+          />
         </td>
       )}
 

@@ -61,6 +61,8 @@ export interface SalesDocumentLine {
   Quantity: number;
   OnHand: number;
   Price: number;
+  RemainingOpenQuantity?: number;
+  OpenAmount?: number;
   FreeText?: string;
   Project?: string;
   DiscountPercent?: number;

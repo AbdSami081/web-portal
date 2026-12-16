@@ -364,6 +364,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
           LineStatus: line.LineStatus,
           IsClosed: line.IsClosed || (line.LineStatus === "bost_Close" ? "tYES" : "tNO"),
           RemainingOpenQuantity: line.RemainingOpenQuantity,
+          OpenAmount: line.OpenAmount,
           Freight1Type: line.DocumentLineAdditionalExpenses?.[0]?.ExpenseCode?.toString() || "",
           Freight1LCAmount: parseSafe(line.DocumentLineAdditionalExpenses?.[0]?.LineTotal),
           Freight1TaxGroup: line.DocumentLineAdditionalExpenses?.[0]?.TaxCode || line.DocumentLineAdditionalExpenses?.[0]?.VatGroup || "",

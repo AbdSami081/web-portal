@@ -640,6 +640,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
             line.IsClosed ||
             (line.LineStatus === "bost_Close" ? "tYES" : "tNO"),
           RemainingOpenQuantity: line.RemainingOpenQuantity,
+          OpenAmount: line.OpenAmount,
 
           Freight1Type:
             line.DocumentLineAdditionalExpenses?.[0]?.ExpenseCode?.toString() ||

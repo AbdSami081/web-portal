@@ -90,6 +90,8 @@ export interface PurchaseDocumentLine {
   Quantity: number;
   Price: number;
   OnHand: number;
+  RemainingOpenQuantity?: number;
+  OpenAmount?: number;
   QtyInWhs?: any[];
   DiscountPercent?: number;
   WarehouseCode?: string;
