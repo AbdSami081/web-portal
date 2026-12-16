@@ -152,12 +152,13 @@ export default function AuthorizationPage() {
   }, [portalConfig]);
 
   const filteredMenus = useMemo(() => {
-    if (portalConfig.length === 0) return [];
-
     const filterRecursive = (items: AuthMenuItem[]): AuthMenuItem[] => {
       return items
         .map((menu) => {
           const cloned: AuthMenuItem = { ...menu };
+          if (menu.title === "Financial") {
+            return cloned;
+          }
           if (cloned.items?.length) {
             cloned.items = filterRecursive(cloned.items as AuthMenuItem[]);
           }
@@ -165,6 +166,7 @@ export default function AuthorizationPage() {
         })
         .filter((menu) => {
           return (
+            menu.title === "Financial" ||
             configuredModuleIds.has(menu.id.toLowerCase()) ||
             Boolean(menu.items?.length)
           );

@@ -1,0 +1,21 @@
+export type JournalVoucher = {
+  id: number;
+  GLAcctCode: string;
+  GLAcctName: string;
+  Debit: string;
+  Credit: string;
+  BPLID: string;
+  RemarksTemplate: string;
+  TaxGroup: string;
+  FederalTaxId: string;
+  ReceiptNumber: string;
+  TaxAmount: string;
+  GrossValue: string;
+  BaseAmount: string;
+  PrimaryFormItem: string;
+  Departments: string;
+  LineOfBusiness: string;
+  Plant: string;
+  Commercial: string;
+  Payment: string;
+};

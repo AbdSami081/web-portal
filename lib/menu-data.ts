@@ -322,6 +322,30 @@ export const SERVER_MENUS: MenuItem[] = [
     },
 
     {
+        id: "242b5f88-3319-4a29-b844-0d38c40dfb39",
+        title: "Financial",
+        url: "/dashboard/Financials",
+        isMain: true,
+        iconName: "BadgeDollarSign",
+        items: [
+            {
+                id: "7b0ef476-132a-4f22-8b0a-8de8bdc27bcd",
+                title: "Journal Entry",
+                url: "/dashboard/Financials/JournalEntry",
+                objectCode: 0,
+                isReporting: true,
+            },
+            {
+                id: "f7c9b28a-01c7-40f8-b975-5dd3705df2c7",
+                title: "Journal Voucher",
+                url: "/dashboard/journal-voucher/drafts",
+                objectCode: 0,
+                isReporting: true,
+            },
+        ],
+    },
+
+    {
         id: "41d32b37-f60a-4f85-879b-9ef904695054",
         title: "Reporting",
         url: "#",
