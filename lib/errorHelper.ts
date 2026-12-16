@@ -1,7 +1,17 @@
 export const getSapErrorMessage = (error: any): string => {
     let rawMessage = "";
 
-    if (error?.response?.data?.detail) {
+    const data = error?.response?.data ?? error?.data;
+    if (data?.errors) {
+        const validationMessages = Object.entries(data.errors)
+            .flatMap(([field, messages]) =>
+                (Array.isArray(messages) ? messages : [messages])
+                    .map((message) => `${field}: ${String(message)}`)
+            );
+        if (validationMessages.length) {
+            rawMessage = validationMessages.join("; ");
+        }
+    } else if (error?.response?.data?.detail) {
         rawMessage = error.response.data.detail;
     } else if (error?.data?.detail) {
         rawMessage = error.data.detail;

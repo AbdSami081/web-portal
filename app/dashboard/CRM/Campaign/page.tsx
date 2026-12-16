@@ -30,6 +30,8 @@ import { CRMDocumentLayout } from "@/components/CRM/CRMDocumentLayout";
 import { CRMFooter } from "@/components/CRM/CRMFooter";
 import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getCampaign, getCampaigns, patchCampaign, postCampaign } from "@/api+/sap/crm/crmService";
+import { getSapErrorMessage } from "@/lib/errorHelper";
 
 
 type TargetBP = {
@@ -1333,22 +1335,39 @@ export default function CampaignPage() {
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<number | null>(null);
   const [isPayloadModalOpen, setIsPayloadModalOpen] = useState(false);
   const [payloadPreview, setPayloadPreview] = useState<string>("");
+  const [isExistingDocument, setIsExistingDocument] = useState(false);
 
   useEffect(() => {
-    const mapped = SEED_CAMPAIGNS.map((c: any) =>
-      "CampaignNumber" in c ? mapRawCampaignToRecord(c) : c
-    );
-    setCampaigns(mapped);
+    let cancelled = false;
+    const loadCampaigns = async () => {
+      try {
+        const apiCampaigns = await getCampaigns();
+        if (cancelled) return;
+        const source = apiCampaigns;
+        const mapped = source.map((campaign: any) =>
+          "CampaignNumber" in campaign ? mapRawCampaignToRecord(campaign) : campaign
+        );
+        setCampaigns(mapped);
 
-    const rawByNo: Record<string, any> = {};
-    SEED_CAMPAIGNS.forEach((c: any) => {
-      if ("CampaignNumber" in c) {
-        rawByNo[String(c.CampaignNumber)] = c;
+        const rawByNo: Record<string, any> = {};
+        source.forEach((campaign: any) => {
+          if ("CampaignNumber" in campaign) {
+            rawByNo[String(campaign.CampaignNumber)] = campaign;
+          }
+        });
+        setRawCampaignsByNo(rawByNo);
+      } catch (error) {
+        if (cancelled) return;
+        setCampaigns([]);
+        toast.error(getSapErrorMessage(error) || "Campaigns could not be loaded from the API.");
+      } finally {
+        if (!cancelled) reset(makeEmptyForm());
       }
-    });
-    setRawCampaignsByNo(rawByNo);
-
-    reset(makeEmptyForm());
+    };
+    void loadCampaigns();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const watchedTargetGroupType = watch("TargetGroupType");
@@ -1364,27 +1383,89 @@ export default function CampaignPage() {
     setSelectedBPIndex((prev) => (prev === index ? null : prev));
   };
 
-  const generateNextNumber = () => {
-    const used = new Set(campaigns.map((c) => Number(c.CampaignNo)).filter((n) => Number.isFinite(n)));
-    let next = 1;
-    while (used.has(next)) next++;
-    return String(next);
-  };
+  const onValidSubmit = async (data: CampaignRecord) => {
+    const number = data.CampaignNo?.trim() || "";
+    const exists = isExistingDocument
+      && !!number
+      && campaigns.some((campaign) => campaign.CampaignNo === number);
+    const existingNumbers = new Set(campaigns.map((campaign) => campaign.CampaignNo));
+    const record = {
+      ...data,
+      CampaignNo: number,
+      id: exists ? campaigns.find((c) => c.CampaignNo === number)!.id : `c-${Date.now()}`,
+    };
+    const payload = buildPayload(record);
+    const patchPayload = {
+      ...payload,
+      StartDate: data.StartDate || null,
+      FinishDate: data.EndDate || null,
+    };
 
-  const onValidSubmit = (data: CampaignRecord) => {
-    const number = data.CampaignNo || generateNextNumber();
-    const exists = campaigns.some((c) => c.CampaignNo === number);
+    try {
+      const response = exists
+        ? await patchCampaign(number, patchPayload)
+        : await postCampaign(payload);
+      const responseRecord =
+        response && typeof response === "object" && !Array.isArray(response)
+          ? response as Record<string, unknown>
+          : {};
+      let savedNumber = String(
+        responseRecord.CampaignNumber ??
+          responseRecord.CampaignNo ??
+          responseRecord.Code ??
+          number,
+      );
+      let refreshedRecords: (CampaignRecord & { id: string })[] | undefined;
+      try {
+        const refreshed = await getCampaigns();
+        if (refreshed.length) {
+          refreshedRecords = refreshed.map((campaign: any) =>
+            "CampaignNumber" in campaign
+              ? mapRawCampaignToRecord(campaign)
+              : { ...campaign, id: `c-${campaign.CampaignNo ?? campaign.CampaignNumber}` } as CampaignRecord & { id: string },
+          );
+          if (!savedNumber && !exists) {
+            const matchingNewRecords = refreshedRecords.filter((campaign) =>
+              !existingNumbers.has(campaign.CampaignNo) &&
+              campaign.CampaignName === record.CampaignName &&
+              campaign.StartDate === record.StartDate &&
+              campaign.EndDate === record.EndDate &&
+              campaign.Remarks === record.Remarks,
+            );
+            if (matchingNewRecords.length === 1) {
+              savedNumber = matchingNewRecords[0].CampaignNo;
+            }
+          }
+        }
+      } catch (refreshError) {
+        toast.warning(`Campaign saved, but the campaign list could not be refreshed: ${getSapErrorMessage(refreshError)}`);
+      }
 
-    if (exists && data.CampaignNo) {
-      toast.error(`Campaign ${number} already exists.`);
-      return;
+      if (!savedNumber) {
+        if (refreshedRecords) setCampaigns(refreshedRecords);
+        toast.error("Campaign was saved, but the API did not return its Campaign No. Refresh the list before editing it.");
+        return;
+      }
+
+      const savedRecord =
+        refreshedRecords?.find((campaign) => campaign.CampaignNo === savedNumber) ??
+        { ...record, CampaignNo: savedNumber };
+      setCampaigns((current) => {
+        const base = refreshedRecords ?? current;
+        const alreadyListed = base.some((campaign) => campaign.CampaignNo === savedNumber);
+        if (alreadyListed) {
+          return base.map((campaign) =>
+            campaign.CampaignNo === savedNumber ? savedRecord : campaign,
+          );
+        }
+        return [...base, savedRecord];
+      });
+      reset(savedRecord);
+      setIsExistingDocument(true);
+      toast.success(`Campaign ${savedNumber} ${exists ? "updated" : "added"} successfully!`);
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || `Campaign ${number} could not be saved.`);
     }
-
-    const record = { ...data, CampaignNo: number, id: exists ? campaigns.find((c) => c.CampaignNo === number)!.id : `c-${Date.now()}` };
-
-    setCampaigns((prev) => (exists ? prev.map((c) => (c.CampaignNo === number ? record : c)) : [...prev, record]));
-    reset(record);
-    toast.success(`Campaign ${number} added successfully!`);
   };
 
   const onInvalidSubmit = () => {
@@ -1394,17 +1475,54 @@ export default function CampaignPage() {
   const handleCancel = () => {
     reset(makeEmptyForm());
     setSelectedBPIndex(null);
+    setIsExistingDocument(false);
   };
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     const search = searchValue.trim();
     if (!search) {
       toast.error("Please enter a Campaign No.");
       return;
     }
-    const found = campaigns.find((c) => c.CampaignNo === search);
+    let found = campaigns.find((campaign) => campaign.CampaignNo === search);
+    if (!found) {
+      try {
+        const response = await getCampaign(search);
+        const responseRecord =
+          response && typeof response === "object" && !Array.isArray(response)
+            ? response as Record<string, unknown>
+            : {};
+        const nested =
+          responseRecord.Value ??
+          responseRecord.value ??
+          responseRecord.Campaign ??
+          responseRecord.campaign;
+        const raw = Array.isArray(nested)
+          ? nested[0]
+          : nested && typeof nested === "object"
+            ? nested
+            : Array.isArray(response)
+              ? response[0]
+              : response;
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          const rawRecord = raw as Record<string, unknown>;
+          found = "CampaignNumber" in rawRecord
+            ? mapRawCampaignToRecord(rawRecord as unknown as RawCampaign)
+            : { ...rawRecord, id: `c-${rawRecord.CampaignNo ?? search}` } as CampaignRecord & { id: string };
+          setCampaigns((current) =>
+            current.some((campaign) => campaign.CampaignNo === found?.CampaignNo)
+              ? current
+              : [...current, found as CampaignRecord & { id: string }],
+          );
+        }
+      } catch (error) {
+        toast.error(getSapErrorMessage(error) || `Campaign "${search}" not found.`);
+        return;
+      }
+    }
     if (found) {
       reset(found);
+      setIsExistingDocument(true);
       toast.success("Campaign loaded successfully.");
     } else {
       toast.error(`Campaign "${searchValue}" not found.`);
@@ -1434,6 +1552,7 @@ export default function CampaignPage() {
       return;
     }
     reset(found);
+    setIsExistingDocument(true);
     setSearchValue(found.CampaignNo);
     setIsListModalOpen(false);
     toast.success("Campaign loaded successfully.");
@@ -1513,8 +1632,16 @@ export default function CampaignPage() {
   };
 
   const buildPayload = (data: CampaignRecord) => {
+    const targetBPs = data.TargetBPs
+      .map((bp) => ({
+        ...bp,
+        BPCode: bp.BPCode.trim(),
+        BPName: bp.BPName.trim(),
+        Contact: bp.Contact.trim(),
+      }))
+      .filter((bp) => bp.BPCode || bp.BPName || bp.Contact);
+
     return {
-      CampaignNumber: data.CampaignNo ? Number(data.CampaignNo) : null,
       CampaignName: data.CampaignName,
       CampaignType: data.CampaignType ? CAMPAIGN_TYPE_REVERSE_MAP[data.CampaignType] ?? null : null,
       TargetGroup: data.TargetGroup || null,
@@ -1526,12 +1653,10 @@ export default function CampaignPage() {
       GeneratedByWizard: data.CreatedByWizard ? "tYES" : "tNO",
       AttachementsEntry: null,
       TargetGroupType: data.TargetGroupType === "Customer" ? "tgtCustomer" : "tgtVendor",
-
-      CampaignBusinessPartners: data.TargetBPs
-        .filter((bp) => bp.BPCode || bp.BPName)
-        .map((bp, idx) => ({
+ 
+      CampaignBusinessPartners: targetBPs.map((bp, idx) => ({
           CampaignNumber: data.CampaignNo ? Number(data.CampaignNo) : null,
-          CampaignLineNumber: idx,
+          CampaignLineNumber: idx + 1,
           BPCode: bp.BPCode || null,
           BPName: bp.BPName || null,
           BPGroupName: bp.BPGroup || null,
@@ -1543,7 +1668,7 @@ export default function CampaignPage() {
           ContactEmail: bp.Email || null,
           ContactTelephone: bp.Telephone || null,
           ContactMobile: bp.MobilePhone || null,
-          ContactFax: bp.Fax || null,
+          ContactFax: bp.Fax || null,   
           ContactAddress: bp.Address || null,
           Response: bp.Response ? "tYES" : "tNO",
           RelatedSalesOpportunity: null,
@@ -1578,7 +1703,7 @@ export default function CampaignPage() {
         .filter((i) => i.ItemNo)
         .map((item, idx) => ({
           CampaignNumber: data.CampaignNo ? Number(data.CampaignNo) : null,
-          CampaignLineNumber: idx,
+          CampaignLineNumber: idx + 1,
           ItemCode: item.ItemNo,
           ItemName: item.ItemDescription || null,
           ItemType: item.ItemType || "citItems",
@@ -1589,7 +1714,7 @@ export default function CampaignPage() {
         .filter((p) => p.Name)
         .map((p, idx) => ({
           CampaignNumber: data.CampaignNo ? Number(data.CampaignNo) : null,
-          CampaignLineNumber: idx,
+          CampaignLineNumber: idx + 1,
           Name: p.Name,
           Relationship: p.Relationship || null,
           RelatedBP: p.RelatedBP || null,
@@ -2294,7 +2419,10 @@ export default function CampaignPage() {
         </Tabs>
 
         
-        <CRMFooter onCancel={handleCancel} />
+        <CRMFooter
+          onCancel={handleCancel}
+          addLabel={isExistingDocument ? "Update" : "Add"}
+        />
       </form>
     </CRMDocumentLayout>
   );

@@ -29,6 +29,8 @@ import { toast } from "sonner";
 import { CRMDocumentLayout } from "@/components/CRM/CRMDocumentLayout";
 import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { getActivities, getActivity, patchActivity, postActivity } from "@/api+/sap/crm/crmService";
+import { getSapErrorMessage } from "@/lib/errorHelper";
 import { cn } from "@/lib/utils";
 
 export default function ActivityPage() {
@@ -48,6 +50,7 @@ export default function ActivityPage() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const attachmentFileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<number | null>(null);
+  const [isExistingDocument, setIsExistingDocument] = useState(false);
 
   const generateNextNumber = () => {
     const usedNumbers = new Set(
@@ -59,39 +62,187 @@ export default function ActivityPage() {
   };
 
   useEffect(() => {
-    const savedActivities = localStorage.getItem("crm-activities");
-    if (savedActivities) {
+    let cancelled = false;
+    const loadActivities = async () => {
       try {
-        const parsedActivities: ActivityRecord[] = JSON.parse(savedActivities);
-        setActivities(parsedActivities);
-      } catch {
-        setActivities(SEED_ACTIVITIES);
+        const apiActivities = await getActivities();
+        if (cancelled) return;
+        if (apiActivities.length) {
+          const mapped = apiActivities.map((activity: any, index: number) => mapApiActivity(activity, index));
+          setActivities(mapped);
+          return;
+        }
+        setActivities([]);
+      } catch (error) {
+        if (cancelled) return;
+        setActivities([]);
+        toast.error(getSapErrorMessage(error) || "Activities could not be loaded from the API.");
       }
-    } else {
-      setActivities(SEED_ACTIVITIES);
-    }
+    };
+    void loadActivities();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    if (activities.length > 0) {
-      localStorage.setItem("crm-activities", JSON.stringify(activities));
-    }
-  }, [activities]);
-
-  const onValidSubmit = (data: ActivityRecord) => {
+  const onValidSubmit = async (data: ActivityRecord) => {
     const nextNumber = data.Number || generateNextNumber();
-    const alreadyExists = activities.some((item) => item.Number === nextNumber);
-
-    if (alreadyExists && data.Number) {
-      toast.error(`Activity ${nextNumber} already exists.`);
-      return;
+    const alreadyExists = isExistingDocument
+      && !!data.Number
+      && activities.some((item) => item.Number === data.Number);
+    const activityMap: Record<string, string> = {
+      "Phone Call": "cn_PhoneCall",
+      Meeting: "cn_Meeting",
+      Task: "cn_Task",
+      Note: "cn_Note",
+      Campaign: "cn_Campaign",
+    };
+    const priorityMap: Record<string, string> = {
+      Low: "pr_Low",
+      Normal: "pr_Normal",
+      High: "pr_High",
+    };
+    const recurrenceMap: Record<string, string> = {
+      None: "rpNone",
+      Daily: "rpDaily",
+      Weekly: "rpWeekly",
+      Monthly: "rpMonthly",
+      Yearly: "rpYearly",
+    };
+    const durationSecondsByLabel: Record<string, number> = {
+      "15 Minutes": 900,
+      "30 Minutes": 1800,
+      "1 Hour": 3600,
+      "2 Hours": 7200,
+    };
+    const durationSeconds = durationSecondsByLabel[data.Duration] ?? (() => {
+      if (!data.StartTime || !data.EndTime) return 0;
+      const [startHour, startMinute] = data.StartTime.split(":").map(Number);
+      const [endHour, endMinute] = data.EndTime.split(":").map(Number);
+      if ([startHour, startMinute, endHour, endMinute].some(Number.isNaN)) return 0;
+      return Math.max(0, (endHour * 60 + endMinute - (startHour * 60 + startMinute)) * 60);
+    })();
+    const reminderMinutesByLabel: Record<string, number> = {
+      "5 Minutes": 5,
+      "15 Minutes": 15,
+      "30 Minutes": 30,
+      "1 Hour": 60,
+    };
+    const reminderPeriod = reminderMinutesByLabel[data.ReminderValue] ?? 0;
+    const startDate = data.StartDate ? `${data.StartDate}T00:00:00Z` : null;
+    const endDate = data.EndDate ? `${data.EndDate}T00:00:00Z` : null;
+    const payload = {
+      Activity: activityMap[data.Activity] ?? data.Activity,
+      ActivityType: data.ActivityType ? Number(data.ActivityType) || -1 : -1,
+      CardCode: data.BPCode || null,
+      ContactPersonCode: data.ContactPerson ? Number(data.ContactPerson) || null : null,
+      PersonalFlag: data.Personal ? "tYES" : "tNO",
+      HandledBy: data.AssignedTo ? Number(data.AssignedTo) || null : null,
+      Subject: data.Subject && data.Subject !== "none" ? Number(data.Subject) || -1 : -1,
+      Notes: data.Remarks || null,
+      Details: data.Remarks || "",
+      StartDate: startDate,
+      StartTime: data.StartTime || "",
+      EndDueDate: endDate,
+      EndTime: data.EndTime || "",
+      Duration: durationSeconds,
+      DurationType: "du_Seconds",
+      Priority: priorityMap[data.Priority] ?? "prNormal",
+      Room: data.MeetingLocation || null,
+      RecurrencePattern: recurrenceMap[data.Recurrence] ?? "rpNone",
+      Reminder: data.ReminderEnabled ? "tYES" : "tNO",
+      ReminderPeriod: data.ReminderEnabled ? reminderPeriod : 0,
+      ReminderType: "du_Minuts",
+      TentativeFlag: data.Tentative ? "tYES" : "tNO",
+      InactiveFlag: data.Inactive ? "tYES" : "tNO",
+      Closed: data.Closed ? "tYES" : "tNO",
+    };
+    if (process.env.NODE_ENV === "development") {
+      console.log("Activity screen payload:", {
+        Details: payload.Details,
+        StartDate: payload.StartDate,
+        StartTime: payload.StartTime,
+        EndDueDate: payload.EndDueDate,
+        EndTime: payload.EndTime,
+        Duration: payload.Duration,
+        Priority: payload.Priority,
+        Room: payload.Room,
+        RecurrencePattern: payload.RecurrencePattern,
+        Reminder: payload.Reminder,
+        ReminderPeriod: payload.ReminderPeriod,
+        TentativeFlag: payload.TentativeFlag,
+        InactiveFlag: payload.InactiveFlag,
+        Closed: payload.Closed,
+      });
     }
+    try {
+      const response = alreadyExists
+        ? await patchActivity(nextNumber, payload)
+        : await postActivity(payload);
+      const responseRecord =
+        response && typeof response === "object" && !Array.isArray(response)
+          ? response as Record<string, unknown>
+          : {};
+      let savedNumber = String(
+        responseRecord.ActivityCode ??
+          responseRecord.Code ??
+          responseRecord.DocEntry ??
+          (alreadyExists ? nextNumber : ""),
+      );
+      let refreshedRecords: ActivityRecord[] | undefined;
+      try {
+        const refreshed = await getActivities();
+        if (refreshed.length) {
+          refreshedRecords = refreshed.map((activity: any, index: number) =>
+            mapApiActivity(activity, index),
+          );
+          if (!savedNumber && !alreadyExists) {
+            const existingNumbers = new Set(activities.map((activity) => activity.Number));
+            const matchingNewRecords = refreshedRecords.filter((activity) =>
+              !existingNumbers.has(activity.Number) &&
+              activity.Activity === data.Activity &&
+              activity.Subject === data.Subject &&
+              activity.BPCode === data.BPCode &&
+              activity.StartDate === data.StartDate,
+            );
+            if (matchingNewRecords.length === 1) {
+              savedNumber = matchingNewRecords[0].Number;
+            }
+          }
+        }
+      } catch (refreshError) {
+        toast.warning(`Activity saved, but the activity list could not be refreshed: ${getSapErrorMessage(refreshError)}`);
+      }
 
-    const newRecord: ActivityRecord = { ...data, Number: nextNumber };
+      if (!savedNumber) {
+        if (refreshedRecords) setActivities(refreshedRecords);
+        toast.error("Activity was saved, but the API did not return its Activity Code. Refresh the list before editing it.");
+        return;
+      }
 
-    setActivities((prev) => [...prev, newRecord]);
-    reset({ ...EMPTY_FORM, Number: "" });
-    toast.success(`Activity ${nextNumber} added successfully!`);
+      const newRecord: ActivityRecord =
+        refreshedRecords?.find((activity) => activity.Number === savedNumber) ??
+        { ...data, Number: savedNumber };
+      setActivities((current) => {
+        const base = refreshedRecords ?? current;
+        const alreadyListed = base.some((activity) => activity.Number === savedNumber);
+        if (alreadyListed) {
+          return base.map((activity) =>
+            activity.Number === savedNumber ? newRecord : activity,
+          );
+        }
+        return [...base, newRecord];
+      });
+      if (alreadyExists) {
+        setIsExistingDocument(true);
+        reset(newRecord);
+      } else {
+        startNewActivity();
+      }
+      toast.success(`Activity ${savedNumber} ${alreadyExists ? "updated" : "added"} successfully!`);
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || `Activity ${nextNumber} could not be saved.`);
+    }
   };
 
   const onInvalidSubmit = () => {
@@ -99,7 +250,7 @@ export default function ActivityPage() {
   };
 
   const handleCancel = () => {
-    reset(EMPTY_FORM);
+    startNewActivity();
     toast.info("Activity cancelled.");
   };
 
@@ -107,15 +258,55 @@ export default function ActivityPage() {
     toast.info("Follow Up activity created.");
   };
 
-  const loadActivityIntoForm = (item: ActivityRecord) => reset(item);
+  const loadActivityIntoForm = (item: ActivityRecord) => {
+    reset(item);
+    setIsExistingDocument(true);
+  };
 
-  const handleSearch = () => {
+  const startNewActivity = () => {
+    reset(EMPTY_FORM);
+    setIsExistingDocument(false);
+  };
+
+  const handleSearch = async () => {
     const search = searchValue.trim();
     if (!search) {
       toast.error("Please enter an Activity Code");
       return;
     }
-    const found = activities.find((item) => item.Number === search);
+    let found = activities.find((item) => item.Number === search);
+    if (!found) {
+      try {
+        const activity = await getActivity(search);
+        const responseRecord =
+          activity && typeof activity === "object" && !Array.isArray(activity)
+            ? activity as Record<string, unknown>
+            : {};
+        const nested =
+          responseRecord.Value ??
+          responseRecord.value ??
+          responseRecord.Activity ??
+          responseRecord.activity;
+        const raw = Array.isArray(nested)
+          ? nested[0]
+          : nested && typeof nested === "object"
+            ? nested
+            : Array.isArray(activity)
+              ? activity[0]
+              : activity;
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          found = mapApiActivity(raw);
+          setActivities((current) =>
+            current.some((item) => item.Number === found?.Number)
+              ? current
+              : [...current, found as ActivityRecord],
+          );
+        }
+      } catch (error) {
+        toast.error(getSapErrorMessage(error) || `Activity "${search}" not found.`);
+        return;
+      }
+    }
     if (found) {
       loadActivityIntoForm(found);
       toast.success(`Activity loaded successfully.`);
@@ -124,10 +315,30 @@ export default function ActivityPage() {
     }
   };
 
-  const openActivityListModal = () => {
+  const openActivityListModal = async () => {
     setModalSearchValue("");
     setSelectedListNumber(null);
     setIsListModalOpen(true);
+    try {
+      const apiActivities = await getActivities();
+      if (apiActivities.length) {
+        const apiRecords = apiActivities.map((activity: any, index: number) =>
+          mapApiActivity(activity, index),
+        );
+        setActivities((current) => {
+          const recordsByNumber = new Map(current.map((activity) => [activity.Number, activity]));
+          apiRecords.forEach((activity) => {
+            recordsByNumber.set(activity.Number, {
+              ...recordsByNumber.get(activity.Number),
+              ...activity,
+            });
+          });
+          return Array.from(recordsByNumber.values());
+        });
+      }
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Activities could not be refreshed.");
+    }
   };
 
   const filteredListActivities = Array.from(
@@ -301,7 +512,7 @@ export default function ActivityPage() {
                   <th className="border-b px-3 py-2">BP Code</th>
                   <th className="border-b px-3 py-2">Start Date</th>
                   <th className="border-b px-3 py-2">Activity</th>
-                  <th className="border-b px-3 py-2">Details</th>
+                  <th className="border-b px-3 py-2">Remarks</th>
                 </tr>
               </thead>
               <tbody>
@@ -455,6 +666,7 @@ export default function ActivityPage() {
       
       <ActivityForm
         onValidSubmit={onValidSubmit}
+        isExistingDocument={isExistingDocument}
         onInvalidSubmit={onInvalidSubmit}
         handleCancel={handleCancel}
         handleFollowUp={handleFollowUp}
@@ -478,7 +690,7 @@ export default function ActivityPage() {
   );
 }
 
-export type Activity = {
+type Activity = {
   id: number;
 
   // Header - left
@@ -515,7 +727,7 @@ export type Activity = {
   Closed: boolean;
 };
 
-export const EMPTY_FORM = {
+const EMPTY_FORM = {
   Activity: "",
   Type: "",
   Subject: "",
@@ -563,9 +775,9 @@ export const EMPTY_FORM = {
   Closed: false,
 };
 
-export type ActivityRecord = typeof EMPTY_FORM;
+type ActivityRecord = typeof EMPTY_FORM;
 
-export type LinkedDocumentRecord = {
+type LinkedDocumentRecord = {
   id: string;
   documentType: string;
   number: string;
@@ -576,7 +788,7 @@ export type LinkedDocumentRecord = {
   dueDate: string;
 };
 
-export const LINKED_DOCUMENT_TYPES: Record<
+const LINKED_DOCUMENT_TYPES: Record<
   string,
   { listTitle: string; partnerLabel: string; detailsLabel: string }
 > = {
@@ -623,10 +835,10 @@ const createMockLinkedDocuments = (draft: boolean): LinkedDocumentRecord[] =>
     }));
   });
 
-export const NORMAL_LINKED_DOCUMENTS = createMockLinkedDocuments(false);
-export const DRAFT_LINKED_DOCUMENTS = createMockLinkedDocuments(true);
+const NORMAL_LINKED_DOCUMENTS = createMockLinkedDocuments(false);
+const DRAFT_LINKED_DOCUMENTS = createMockLinkedDocuments(true);
 
-export type Attachment = {
+type Attachment = {
   id: number;
   TargetPath: string;
   FileName: string;
@@ -636,7 +848,74 @@ export type Attachment = {
   file?: File;
 };
 
-export const SEED_ACTIVITIES: ActivityRecord[] = [
+function mapApiActivity(activity: any, index = 0): ActivityRecord {
+  const durationLabel = activity.Duration === 900
+    ? "15 Minutes"
+    : activity.Duration === 1800
+      ? "30 Minutes"
+      : activity.Duration === 3600
+        ? "1 Hour"
+        : activity.Duration === 7200
+          ? "2 Hours"
+          : "";
+  const activityType = activity.Activity === "cn_PhoneCall" || activity.Activity === "cnPhoneCall"
+    ? "Phone Call"
+    : activity.Activity === "cn_Meeting" || activity.Activity === "cnMeeting"
+      ? "Meeting"
+      : activity.Activity === "cn_Task" || activity.Activity === "cnTask"
+        ? "Task"
+        : activity.Activity === "cn_Note" || activity.Activity === "cnNote"
+          ? "Note"
+          : activity.Activity === "cn_Campaign" || activity.Activity === "cnCampaign"
+            ? "Campaign"
+            : activity.Activity ?? activity.ActivityType ?? "";
+  const reminderValue = activity.ReminderPeriod === 5
+    ? "5 Minutes"
+    : activity.ReminderPeriod === 30
+      ? "30 Minutes"
+      : activity.ReminderPeriod === 60
+        ? "1 Hour"
+        : "15 Minutes";
+  return {
+    ...EMPTY_FORM,
+    Number: String(activity.ActivityCode ?? activity.Code ?? activity.DocEntry ?? activity.Number ?? index + 1),
+    Activity: activityType,
+    Subject: activity.Subject != null && activity.Subject !== -1 ? String(activity.Subject) : "",
+    BPCode: activity.CardCode ?? "",
+    BPName: activity.CardName ?? "",
+    ContactPerson: activity.ContactPersonCode != null ? String(activity.ContactPersonCode) : "",
+    AssignedTo: activity.HandledBy != null ? String(activity.HandledBy) : "",
+    Personal: activity.PersonalFlag === "tYES" || activity.PersonalFlag === true,
+    Remarks: activity.Details ?? activity.Remarks ?? activity.Notes ?? "",
+    StartDate: (activity.StartDate ?? "").toString().split("T")[0],
+    StartTime: activity.StartTime ?? "",
+    EndDate: (activity.EndDueDate ?? activity.EndDate ?? "").toString().split("T")[0],
+    EndTime: activity.EndTime ?? "",
+    Duration: durationLabel,
+    Priority: activity.Priority === "pr_Low" || activity.Priority === "prLow"
+      ? "Low"
+      : activity.Priority === "pr_High" || activity.Priority === "prHigh"
+        ? "High"
+        : "Normal",
+    MeetingLocation: activity.Room ?? activity.MeetingLocation ?? "",
+    Recurrence: activity.RecurrencePattern === "rpDaily" || activity.Recurrence === "recDaily"
+      ? "Daily"
+      : activity.RecurrencePattern === "rpWeekly" || activity.Recurrence === "recWeekly"
+        ? "Weekly"
+        : activity.RecurrencePattern === "rpMonthly" || activity.Recurrence === "recMonthly"
+          ? "Monthly"
+          : activity.RecurrencePattern === "rpYearly" || activity.Recurrence === "recYearly"
+            ? "Yearly"
+            : "None",
+    ReminderEnabled: activity.Reminder === "tYES" || activity.ReminderEnabled === true || activity.ReminderEnabled === "tYES",
+    ReminderValue: reminderValue,
+    Closed: activity.Closed === "tYES" || activity.Closed === true,
+    Inactive: activity.InactiveFlag === "tYES" || activity.Inactive === "tYES" || activity.Inactive === true,
+    Tentative: activity.TentativeFlag === "tYES" || activity.Tentative === "tYES" || activity.Tentative === true,
+  };
+}
+
+const SEED_ACTIVITIES: ActivityRecord[] = [
   {
     ...EMPTY_FORM,
     Number: "1",
@@ -654,7 +933,7 @@ export const SEED_ACTIVITIES: ActivityRecord[] = [
   },
 ];
 
-export const parseDateValue = (value: string): Date | undefined => {
+const parseDateValue = (value: string): Date | undefined => {
   if (!value) return undefined;
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return undefined;
@@ -662,14 +941,14 @@ export const parseDateValue = (value: string): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-export const toISODateString = (date: Date): string => {
+const toISODateString = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
-export const formatDateDisplay = (value: string): string => {
+const formatDateDisplay = (value: string): string => {
   const date = parseDateValue(value);
   if (!date) return "";
   const day = String(date.getDate()).padStart(2, "0");
@@ -678,7 +957,7 @@ export const formatDateDisplay = (value: string): string => {
   return `${day}.${month}.${year}`;
 };
 
-export const toAttachmentDateFormat = toISODateString;
+const toAttachmentDateFormat = toISODateString;
 
 const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   const totalMinutes = i * 15;
@@ -687,7 +966,7 @@ const TIME_OPTIONS = Array.from({ length: 96 }, (_, i) => {
   return `${hours}:${minutes}`;
 });
 
-export function DatePickerField({
+function DatePickerField({
   value,
   onChange,
   className,
@@ -723,7 +1002,7 @@ export function DatePickerField({
   );
 }
 
-export function TimePickerField({
+function TimePickerField({
   value,
   onChange,
   className,
@@ -1246,6 +1525,7 @@ function ActivityAttachmentsTab({ attachments, attachmentFileInputRef, selectedA
 
 type ActivityFormProps = {
   onValidSubmit: (data: ActivityRecord) => void; onInvalidSubmit: () => void;
+  isExistingDocument: boolean;
   handleCancel: () => void; handleFollowUp: () => void; openDocumentSelection: () => void;
   setSelectedDocumentId: (id: string | null) => void; attachments: Attachment[];
   attachmentFileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -1258,7 +1538,7 @@ type ActivityFormProps = {
 };
 
 function ActivityForm({
-  onValidSubmit, onInvalidSubmit, handleCancel, handleFollowUp, openDocumentSelection,
+  onValidSubmit, onInvalidSubmit, isExistingDocument, handleCancel, handleFollowUp, openDocumentSelection,
   setSelectedDocumentId, attachments, attachmentFileInputRef, selectedAttachmentId,
   setSelectedAttachmentId, handleBrowseAttachment, handleDisplayAttachment,
   handleDeleteAttachment, handleAttachmentFieldChange, handleAttachmentCopyToTargetChange,
@@ -1487,7 +1767,10 @@ function ActivityForm({
           </TabsContent>
         </Tabs>
 
-        <CRMFooter onCancel={handleCancel} />
+        <CRMFooter
+          onCancel={handleCancel}
+          addLabel={isExistingDocument ? "Update" : "Add"}
+        />
       </form>
   );
 }

@@ -31,6 +31,13 @@ import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
 import { getBpChannelContactOptions, getIndustries } from "@/api+/sap/BusinessPartner/BPService";
 import { getAllDraftDocs, getDocumentsList } from "@/api+/sap/common/documentService";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import {
+  getSalesOpportunity,
+  getSalesOpportunities,
+  patchSalesOpportunity,
+  postSalesOpportunity,
+} from "@/api+/sap/crm/crmService";
+import { getSapErrorMessage } from "@/lib/errorHelper";
 
 
 
@@ -82,7 +89,7 @@ type Opportunity = {
   ReasonRange: Row[];
 };
 
-type OpportunityEntry = Opportunity & { id: string };
+type OpportunityEntry = Opportunity & { id: string; docEntry?: string };
 
 type Column = {
   name: string;
@@ -467,6 +474,151 @@ const SEED_OPPORTUNITIES: OpportunityEntry[] = [
   }),
 ];
 
+const API_STATUS: Record<string, string> = {
+  sos_Open: "Open",
+  sos_Sold: "Won",
+  sos_Missed: "Lost",
+};
+
+const API_LINKED_DOCUMENT_TYPE: Record<string, string> = {
+  "23": "Sales Quotation",
+  "17": "Sales Order",
+  "15": "Deliveries",
+  "234000031": "Return Request",
+  "16": "Returns",
+  "13": "A/R Invoices",
+  "14": "A/R Credit Memos",
+  "203": "A/R Down Payment",
+};
+
+const padOpportunityRows = (rows: Row[], count: number, emptyRow: Row): Row[] =>
+  rows.length >= count
+    ? rows
+    : [...rows, ...Array.from({ length: count - rows.length }, () => ({ ...emptyRow }))];
+
+function mapApiOpportunity(raw: Record<string, any>, index = 0): OpportunityEntry {
+  const opportunityNo = String(
+    raw.SequentialNo ?? raw.OpportunityNo ?? raw.SequenceNo ?? raw.Code ?? index + 1,
+  );
+  const startDate = String(raw.StartDate ?? "").split("T")[0];
+  const predictedClosingDate = String(raw.PredictedClosingDate ?? raw.PredictedClosingDate ?? "").split("T")[0];
+  const closingDate = String(raw.ClosingDate ?? "").split("T")[0];
+  const closingType = raw.ClosingType;
+  const stageLines = Array.isArray(raw.SalesOpportunitiesLines)
+    ? raw.SalesOpportunitiesLines
+    : [];
+  const stageRange = padOpportunityRows(
+    stageLines.map((line: Record<string, any>) => ({
+      ...EMPTY.stage,
+      StartDate: String(line.StartDate ?? "").split("T")[0],
+      ClosingDate: String(line.ClosingDate ?? "").split("T")[0],
+      SalesEmployee: line.SalesPerson != null ? String(line.SalesPerson) : "-1",
+      Stage: line.StageKey != null ? String(line.StageKey) : "",
+      Percentage: money(Number(line.PercentageRate ?? 0)),
+      PotentialAmount: money(Number(line.MaxLocalTotal ?? raw.MaxLocalTotal ?? 0)),
+      WeightedAmount: money(Number(line.WeightedAmountLocal ?? 0)),
+      ShowBPsDocs: line.DocumentCheckbox === "tYES" || line.DocumentCheckbox === true,
+      DocumentType: Object.entries(SAP_DOC_TYPE).find(([, sapValue]) => sapValue === line.DocumentType)?.[0] ?? "",
+      DocNo: line.DocumentNumber != null ? String(line.DocumentNumber) : "",
+      Owner: "",
+    })),
+    2,
+    EMPTY.stage,
+  );
+
+  const interestRows = Array.isArray(raw.SalesOpportunitiesInterests)
+    ? raw.SalesOpportunitiesInterests
+    : [];
+  const partnerRows = Array.isArray(raw.SalesOpportunitiesPartners)
+    ? raw.SalesOpportunitiesPartners
+    : [];
+  const competitorRows = Array.isArray(raw.SalesOpportunitiesCompetition)
+    ? raw.SalesOpportunitiesCompetition
+    : [];
+  const reasonRows = Array.isArray(raw.SalesOpportunitiesReasons)
+    ? raw.SalesOpportunitiesReasons
+    : [];
+
+  return {
+    ...makeEmptyForm(),
+    id: `sap-${opportunityNo}`,
+    docEntry: raw.DocEntry != null ? String(raw.DocEntry) : undefined,
+    OpportunityType: raw.OpportunityType === "boOpPurchasing" ? "Purchasing" : "Sales",
+    BPCode: raw.CardCode != null ? String(raw.CardCode) : "",
+    BPName: raw.CustomerName != null ? String(raw.CustomerName) : "",
+    ContactPerson: raw.ContactPerson != null ? String(raw.ContactPerson) : "",
+    TotalAmountInvoiced: "",
+    BPTerritory: raw.Territory != null ? String(raw.Territory) : "",
+    SalesEmployee: raw.SalesPerson != null ? String(raw.SalesPerson) : "",
+    Owner: raw.UserSignature != null ? String(raw.UserSignature) : "",
+
+    OpportunityName: raw.OpportunityName != null ? String(raw.OpportunityName) : "",
+    OpportunityNo: opportunityNo,
+    Status: API_STATUS[String(raw.Status)] ?? "Open",
+    StartDate: startDate,
+    ClosingDate: closingDate,
+    OpenActivities: "",
+    ClosingPercent: raw.ClosingPercentage != null ? money(Number(raw.ClosingPercentage)) : "",
+
+    PredictedClosingIn: startDate && predictedClosingDate ? daysBetween(startDate, predictedClosingDate) : "",
+    PredictedClosingUnit: closingType === "sos_Weeks" ? "Weeks" : closingType === "sos_Months" ? "Months" : "Days",
+    PredictedClosingDate: predictedClosingDate,
+    PotentialAmount: money(Number(raw.MaxLocalTotal ?? raw.TotalAmountLocal ?? 0)),
+    WeightedAmount: money(Number(raw.WeightedSumLC ?? 0)),
+    GrossProfitPercent: money(Number(raw.GrossProfit ?? 0)),
+    GrossProfitTotal: money(Number(raw.GrossProfitTotalLocal ?? 0)),
+    LevelOfInterest: raw.InterestLevel === 1 ? "Low" : raw.InterestLevel === 2 ? "Medium" : raw.InterestLevel === 3 ? "High" : "",
+
+    BPChannelCode: raw.BPChanelCode != null ? String(raw.BPChanelCode) : "",
+    BPChannelName: raw.BPChanelName != null ? String(raw.BPChanelName) : "",
+    BPChannelContact: raw.BPChannelContact != null ? String(raw.BPChannelContact) : "",
+    BusinessPartnerProject: raw.ProjectCode != null ? String(raw.ProjectCode) : "",
+    InformationSource: raw.Source != null ? String(raw.Source) : "",
+    Industry: raw.Industry != null ? String(raw.Industry) : "",
+    Remarks: raw.Remarks != null ? String(raw.Remarks) : "",
+
+    LinkedDocumentType: API_LINKED_DOCUMENT_TYPE[String(raw.LinkedDocumentType)] ?? "",
+    LinkedDocumentNumber: raw.LinkedDocumentNumber != null ? String(raw.LinkedDocumentNumber) : "",
+
+    InterestRange: padOpportunityRows(
+      interestRows.map((row: Record<string, any>) => ({
+        Description: row.Interest ?? row.Description ?? "",
+        Primary: row.PrimaryInterest === "tYES" || row.Primary === true,
+      })),
+      6,
+      EMPTY.interest,
+    ),
+    StageRange: stageRange,
+    PartnerRange: padOpportunityRows(
+      partnerRows.map((row: Record<string, any>) => ({
+        Name: row.PartnerName ?? row.Name ?? "",
+        Relationship: row.Relationship ?? "",
+        RelatedBP: row.RelatedBP ?? "",
+        Remarks: row.Remarks ?? "",
+      })),
+      1,
+      EMPTY.partner,
+    ),
+    CompetitorRange: padOpportunityRows(
+      competitorRows.map((row: Record<string, any>) => ({
+        Name: row.CompetitorName ?? row.Name ?? "",
+        ThreatLevel: row.ThreatLevel ?? "",
+        Remarks: row.Remarks ?? "",
+        Won: row.Won === "tYES" || row.Won === true,
+      })),
+      1,
+      EMPTY.competitor,
+    ),
+    ReasonRange: padOpportunityRows(
+      reasonRows.map((row: Record<string, any>) => ({
+        Description: row.Reason ?? row.Description ?? "",
+      })),
+      5,
+      EMPTY.reason,
+    ),
+  };
+}
+
 function buildPayload(f: Opportunity) {
   const seq = num(f.OpportunityNo);
   const stages = f.StageRange.filter((s) => s.Stage || s.StartDate);
@@ -477,7 +629,7 @@ function buildPayload(f: Opportunity) {
     CardCode: f.BPCode || null,
     CustomerName: f.BPName || null,
     SalesPerson: num(f.SalesEmployee) ?? -1,
-    ContactPerson: num(f.ContactPerson) ?? 0,
+    ContactPerson: num(f.ContactPerson) || null,
     Source: num(f.InformationSource),
     InterestLevel: LEVELS.findIndex((l) => l.value === f.LevelOfInterest) + 1 || null,
     StartDate: sapDate(f.StartDate),
@@ -502,7 +654,7 @@ function buildPayload(f: Opportunity) {
     ClosingDate: sapDate(f.ClosingDate),
     BPChanelCode: f.BPChannelCode || null,
     BPChanelName: f.BPChannelName || null,
-    BPChannelContact: num(f.BPChannelContact),
+    BPChannelContact: num(f.BPChannelContact) || null,
     ClosingType: "sos_Days",
     OpportunityType: f.OpportunityType === "Purchasing" ? "boOpPurchasing" : "boOpSales",
 
@@ -936,6 +1088,7 @@ export default function OpportunityPage() {
   const [listOpen, setListOpen] = useState(false);
   const [modalSearch, setModalSearch] = useState("");
   const [selectedNo, setSelectedNo] = useState<string | null>(null);
+  const [isExistingDocument, setIsExistingDocument] = useState(false);
 
   
   const [payloadOpen, setPayloadOpen] = useState(false);
@@ -958,7 +1111,14 @@ export default function OpportunityPage() {
       .then(([contacts, industries]) => {
         if (!active) return;
         setContactOptions(contacts.map((contact) => {
-          const value = contact.InternalCode ?? contact.ContactPersonCode ?? contact.Name ?? contact.FirstName ?? "";
+          const internalCode = Number(contact.InternalCode);
+          const personCode = Number(contact.ContactPersonCode);
+          const value =
+            Number.isFinite(internalCode) && internalCode > 0
+              ? String(internalCode)
+              : Number.isFinite(personCode) && personCode > 0
+                ? String(personCode)
+                : "";
           const label = [contact.FirstName, contact.MiddleName, contact.LastName].filter(Boolean).join(" ") || String(contact.Name ?? contact.ContactPersonCode ?? value);
           return { value: String(value), label };
         }).filter((option) => option.value));
@@ -973,14 +1133,25 @@ export default function OpportunityPage() {
 
   
   useEffect(() => {
-    const byNo = new Map<string, OpportunityEntry>();
-    SEED_OPPORTUNITIES.forEach((o) => byNo.set(o.OpportunityNo, o));
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (Array.isArray(saved)) saved.forEach((o: OpportunityEntry) => byNo.set(o.OpportunityNo, o));
-    } catch {
-    }
-    setOpportunities([...byNo.values()].sort((a, b) => Number(a.OpportunityNo) - Number(b.OpportunityNo)));
+    let cancelled = false;
+    const loadOpportunities = async () => {
+      try {
+        const apiOpportunities = await getSalesOpportunities();
+        if (cancelled) return;
+        const mapped = apiOpportunities.map((opportunity: Record<string, unknown>, index: number) =>
+          mapApiOpportunity(opportunity as Record<string, any>, index),
+        );
+        setOpportunities(mapped);
+      } catch (error) {
+        if (cancelled) return;
+        setOpportunities([]);
+        toast.error(getSapErrorMessage(error) || "Sales opportunities could not be loaded from the API.");
+      }
+    };
+    void loadOpportunities();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const loadDraftDocuments = async () => {
@@ -1084,19 +1255,83 @@ export default function OpportunityPage() {
     return String(n);
   };
 
-  const onValid = (data: Opportunity) => {
-    const existing = opportunities.find((o) => o.OpportunityNo === data.OpportunityNo);
-    if (existing) return toast.error(`Opportunity ${data.OpportunityNo} already exists.`);
+  const onValid = async (data: Opportunity) => {
+    const existing = isExistingDocument
+      ? opportunities.find((o) => o.OpportunityNo === data.OpportunityNo)
+      : undefined;
+    const number = existing?.OpportunityNo || nextNumber();
+    const existingNumbers = new Set(opportunities.map((opportunity) => opportunity.OpportunityNo));
+    const record: OpportunityEntry = existing
+      ? { ...data, OpportunityNo: number, id: existing.id, docEntry: existing.docEntry }
+      : { ...data, OpportunityNo: number, id: `c-${Date.now()}` };
+    const payload = buildPayload(record);
 
-    const number = nextNumber();
-    const record: OpportunityEntry = { ...data, OpportunityNo: number, id: `c-${Date.now()}` };
-    const next = [...opportunities, record];
+    setPayloadText(JSON.stringify(payload, null, 2));
 
-    setOpportunities(next);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    showPayload(record);
-    reset(record);
-    toast.success(`Opportunity ${number} added successfully!`);
+    try {
+      const response = existing
+        ? await patchSalesOpportunity(existing.docEntry || number, payload)
+        : await postSalesOpportunity(payload);
+      const responseRecord =
+        response && typeof response === "object" && !Array.isArray(response)
+          ? response as Record<string, unknown>
+          : {};
+      let savedNumber = String(
+        responseRecord.SequentialNo ??
+        responseRecord.OpportunityNo ??
+        responseRecord.SequenceNo ??
+        responseRecord.Code ??
+        (existing ? number : ""),
+      );
+
+      let refreshed: OpportunityEntry[] | undefined;
+      try {
+        const apiOpportunities = await getSalesOpportunities();
+        refreshed = apiOpportunities.map((opportunity: Record<string, unknown>, index: number) =>
+          mapApiOpportunity(opportunity as Record<string, any>, index),
+        );
+        if (!savedNumber && !existing) {
+          const matchingNewRecords = refreshed.filter((opportunity) =>
+            !existingNumbers.has(opportunity.OpportunityNo) &&
+            opportunity.OpportunityName === record.OpportunityName &&
+            opportunity.BPCode === record.BPCode &&
+            opportunity.StartDate === record.StartDate,
+          );
+          if (matchingNewRecords.length === 1) {
+            savedNumber = matchingNewRecords[0].OpportunityNo;
+          }
+        }
+      } catch (refreshError) {
+        toast.warning(`Opportunity saved, but the list could not be refreshed: ${getSapErrorMessage(refreshError)}`);
+      }
+
+      if (!savedNumber) {
+        if (refreshed) setOpportunities(refreshed);
+        toast.error("Opportunity was saved, but the API did not return its Opportunity No. Refresh the list before editing it.");
+        return;
+      }
+
+      const savedRecord = refreshed?.find((o) => o.OpportunityNo === savedNumber) ?? {
+        ...record,
+        OpportunityNo: savedNumber,
+      };
+      setOpportunities((current) => {
+        const base = refreshed ?? current;
+        const alreadyListed = base.some((opportunity) => opportunity.OpportunityNo === savedNumber);
+        if (alreadyListed) {
+          return base.map((opportunity) =>
+            opportunity.OpportunityNo === savedNumber ? savedRecord : opportunity,
+          );
+        }
+        return [...base, savedRecord];
+      });
+      setIsExistingDocument(true);
+      reset(savedRecord);
+      setSearchValue(savedNumber);
+      toast.success(`Opportunity ${savedNumber} ${existing ? "updated" : "added"} successfully!`);
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || `Opportunity ${number} could not be saved.`);
+    }
   };
 
   const onInvalid = () => toast.error("Please enter an Opportunity Name.");
@@ -1106,13 +1341,59 @@ export default function OpportunityPage() {
     if (!record) return false;
     reset(record);
     setSearchValue(record.OpportunityNo);
+    setIsExistingDocument(true);
     return true;
   };
 
-  const handleSearch = () => {
+  const refreshOpportunities = async () => {
+    try {
+      const apiOpportunities = await getSalesOpportunities();
+      const mapped = apiOpportunities.map((opportunity: Record<string, unknown>, index: number) =>
+        mapApiOpportunity(opportunity as Record<string, any>, index),
+      );
+      setOpportunities(mapped);
+      return mapped;
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Sales opportunities could not be refreshed.");
+      return null;
+    }
+  };
+
+  const handleSearch = async () => {
     const no = searchValue.trim();
     if (!no) return toast.error("Please enter an Opportunity No.");
-    if (loadRecord(opportunities.find((o) => o.OpportunityNo === no))) toast.success("Opportunity loaded successfully.");
+    let found = opportunities.find((opportunity) => opportunity.OpportunityNo === no);
+    if (!found) {
+      try {
+        const response = await getSalesOpportunity(no);
+        const nested =
+          response && typeof response === "object" && !Array.isArray(response)
+            ? (response as Record<string, unknown>).Value ??
+              (response as Record<string, unknown>).value ??
+              (response as Record<string, unknown>).SalesOpportunity ??
+              (response as Record<string, unknown>).SalesOpportunities
+            : undefined;
+        const raw = Array.isArray(nested)
+          ? nested[0]
+          : nested && typeof nested === "object"
+            ? nested
+            : Array.isArray(response)
+              ? response[0]
+              : response;
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          found = mapApiOpportunity(raw as Record<string, any>);
+          setOpportunities((current) =>
+            current.some((opportunity) => opportunity.OpportunityNo === found?.OpportunityNo)
+              ? current
+              : [...current, found as OpportunityEntry],
+          );
+        }
+      } catch (error) {
+        toast.error(getSapErrorMessage(error) || `Opportunity "${no}" not found.`);
+        return;
+      }
+    }
+    if (loadRecord(found)) toast.success("Opportunity loaded successfully.");
     else toast.error(`Opportunity "${no}" not found.`);
   };
 
@@ -1141,10 +1422,11 @@ export default function OpportunityPage() {
             value={searchValue}
             onValueChange={setSearchValue}
             onSearch={handleSearch}
-            onOpenList={() => {
+            onOpenList={async () => {
               setModalSearch("");
               setSelectedNo(null);
               setListOpen(true);
+              await refreshOpportunities();
             }}
             placeholder="Search By No."
           />
@@ -1533,12 +1815,18 @@ export default function OpportunityPage() {
           {/* Footer buttons */}
           <div className="mt-4 flex items-center justify-between border-t bg-white px-4 py-3">
             <div className="flex items-center gap-2">
-              <Button type="submit" className="h-9 min-w-[70px] px-5 font-medium">Add</Button>
+              <Button type="submit" className="h-9 min-w-[70px] px-5 font-medium">
+                {isExistingDocument ? "Update" : "Add"}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="h-9 min-w-[70px] px-5 font-medium"
-                onClick={() => reset(makeEmptyForm())}
+                onClick={() => {
+                  reset(makeEmptyForm());
+                  setSearchValue("");
+                  setIsExistingDocument(false);
+                }}
               >
                 Cancel
               </Button>
