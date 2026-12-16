@@ -118,9 +118,7 @@ export const getSalesOpportunity = async (sequentialNo: number | string) => {
 };
 
 export const postSalesOpportunity = async (payload: any) => {
-  if (process.env.NODE_ENV === "development") {
-    console.log("POST api/CRM/SalesOpportunities request body:", payload);
-  }
+  console.log("POST api/CRM/SalesOpportunities request body:", JSON.stringify(payload, null, 2));
   const response = await apiClient.post("api/CRM/SalesOpportunities", payload);
   return unwrapResponse(response.data);
 };

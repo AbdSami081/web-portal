@@ -620,85 +620,53 @@ function mapApiOpportunity(raw: Record<string, any>, index = 0): OpportunityEntr
 }
 
 function buildPayload(f: Opportunity) {
-  const seq = num(f.OpportunityNo);
-  const stages = f.StageRange.filter((s) => s.Stage || s.StartDate);
-  const lastIndex = stages.length - 1;
+  const enteredStages = f.StageRange.filter((stage) => stage.Stage || stage.StartDate);
+  const stageAmounts = enteredStages.map((stage) => num(stage.PotentialAmount) ?? 0);
+  const potentialAmount = Math.max(num(f.PotentialAmount) ?? 0, ...stageAmounts);
+  const contactPerson = num(f.ContactPerson);
+  const stages = enteredStages.length
+    ? enteredStages
+    : [{
+        ...EMPTY.stage,
+        StartDate: f.StartDate,
+        ClosingDate: f.ClosingDate || f.PredictedClosingDate,
+        SalesEmployee: f.SalesEmployee || "-1",
+        Stage: "1",
+        Percentage: f.ClosingPercent || "0.00",
+        PotentialAmount: String(potentialAmount),
+      }];
 
   return {
-    SequentialNo: seq,
     CardCode: f.BPCode || null,
-    CustomerName: f.BPName || null,
     SalesPerson: num(f.SalesEmployee) ?? -1,
-    ContactPerson: num(f.ContactPerson) || null,
-    Source: num(f.InformationSource),
-    InterestLevel: LEVELS.findIndex((l) => l.value === f.LevelOfInterest) + 1 || null,
+    ...(contactPerson != null && contactPerson > 0 ? { ContactPerson: contactPerson } : {}),
     StartDate: sapDate(f.StartDate),
     PredictedClosingDate: sapDate(f.PredictedClosingDate),
-    MaxLocalTotal: num(f.PotentialAmount) ?? 0,
-    MaxSystemTotal: num(f.PotentialAmount) ?? 0,
-    WeightedSumLC: num(f.WeightedAmount) ?? 0,
-    WeightedSumSC: num(f.WeightedAmount) ?? 0,
-    GrossProfit: num(f.GrossProfitPercent),
-    GrossProfitTotalLocal: num(f.GrossProfitTotal) ?? 0,
-    GrossProfitTotalSystem: num(f.GrossProfitTotal) ?? 0,
+    MaxLocalTotal: potentialAmount,
     Remarks: f.Remarks || null,
     Status: SAP_STATUS[f.Status] ?? "sos_Open",
-    ClosingPercentage: num(f.ClosingPercent) ?? 0,
-    CurrentStageNo: num(stages[lastIndex]?.Stage),
     OpportunityName: f.OpportunityName || null,
-    Industry: num(f.Industry),
-    LinkedDocumentType: SAP_LINKED_DOC[f.LinkedDocumentType] ?? (f.LinkedDocumentType || null),
-    LinkedDocumentNumber: num(f.LinkedDocumentNumber),
-    ProjectCode: f.BusinessPartnerProject || null,
-    Territory: num(f.BPTerritory),
-    ClosingDate: sapDate(f.ClosingDate),
-    BPChanelCode: f.BPChannelCode || null,
-    BPChanelName: f.BPChannelName || null,
-    BPChannelContact: num(f.BPChannelContact) || null,
-    ClosingType: "sos_Days",
+    ClosingType: f.PredictedClosingUnit === "Weeks"
+      ? "sos_Weeks"
+      : f.PredictedClosingUnit === "Months"
+        ? "sos_Months"
+        : "sos_Days",
     OpportunityType: f.OpportunityType === "Purchasing" ? "boOpPurchasing" : "boOpSales",
-
-    SalesOpportunitiesLines: stages.map((s, i) => ({
-      LineNum: i,
-      SalesPerson: num(s.SalesEmployee) ?? -1,
-      StartDate: sapDate(s.StartDate),
-      ClosingDate: sapDate(s.ClosingDate),
-      StageKey: num(s.Stage),
-      PercentageRate: num(s.Percentage) ?? 0,
-      MaxLocalTotal: num(s.PotentialAmount) ?? 0,
-      MaxSystemTotal: num(s.PotentialAmount) ?? 0,
-      Status: f.Status === "Open" && i === lastIndex ? "so_Open" : "so_Closed",
-      WeightedAmountLocal: num(s.WeightedAmount) ?? 0,
-      WeightedAmountSystem: num(s.WeightedAmount) ?? 0,
-      DocumentNumber: num(s.DocNo),
-      DocumentType: SAP_DOC_TYPE[s.DocumentType] ?? "bodt_MinusOne",
-      DocumentCheckbox: s.ShowBPsDocs ? "tYES" : null,
-      SequenceNo: seq,
-    })),
-
-    SalesOpportunitiesCompetition: f.CompetitorRange.filter((c) => c.Name).map((c, i) => ({
-      LineNum: i,
-      CompetitorName: c.Name,
-      ThreatLevel: c.ThreatLevel || null,
-      Remarks: c.Remarks || null,
-      Won: c.Won ? "tYES" : "tNO",
-    })),
-    SalesOpportunitiesPartners: f.PartnerRange.filter((p) => p.Name).map((p, i) => ({
-      LineNum: i,
-      PartnerName: p.Name,
-      Relationship: p.Relationship || null,
-      RelatedBP: p.RelatedBP || null,
-      Remarks: p.Remarks || null,
-    })),
-    SalesOpportunitiesInterests: f.InterestRange.filter((r) => r.Description).map((r, i) => ({
-      LineNum: i,
-      Interest: r.Description,
-      PrimaryInterest: r.Primary ? "tYES" : "tNO",
-    })),
-    SalesOpportunitiesReasons: f.ReasonRange.filter((r) => r.Description).map((r, i) => ({
-      LineNum: i,
-      Reason: r.Description,
-    })),
+    SalesOpportunitiesLines: stages.map((stage, index) => {
+      const stageAmount = num(stage.PotentialAmount) ?? 0;
+      return {
+        SalesPerson: num(stage.SalesEmployee) ?? -1,
+        StartDate: sapDate(stage.StartDate || f.StartDate),
+        ClosingDate: sapDate(stage.ClosingDate || f.ClosingDate),
+        StageKey: num(stage.Stage) ?? 1,
+        PercentageRate: num(stage.Percentage) ?? 0,
+        MaxLocalTotal: stageAmount > 0 ? stageAmount : potentialAmount,
+        Remarks: f.Remarks || null,
+        Contact: "tNO",
+        Status: f.Status === "Open" && index === stages.length - 1 ? "so_Open" : "so_Closed",
+        DocumentType: SAP_DOC_TYPE[stage.DocumentType] ?? "bodt_MinusOne",
+      };
+    }),
   };
 }
 
@@ -1093,8 +1061,13 @@ export default function OpportunityPage() {
   
   const [payloadOpen, setPayloadOpen] = useState(false);
   const [payloadText, setPayloadText] = useState("");
-  const [contactOptions, setContactOptions] = useState<{ value: string; label: string }[]>([]);
+  const [contactOptions, setContactOptions] = useState<
+    { value: string; label: string; cardCode: string }[]
+  >([]);
   const [industryOptions, setIndustryOptions] = useState<{ value: string; label: string }[]>([]);
+  const contactPersonOptions = currentBPCode
+    ? contactOptions.filter((option) => option.cardCode === currentBPCode.trim())
+    : [];
 
   const [linkDraft, setLinkDraft] = useState(false);
   const [showDocumentsRelatedToBP, setShowDocumentsRelatedToBP] = useState(true);
@@ -1110,7 +1083,7 @@ export default function OpportunityPage() {
     Promise.all([getBpChannelContactOptions(), getIndustries()])
       .then(([contacts, industries]) => {
         if (!active) return;
-        setContactOptions(contacts.map((contact) => {
+        setContactOptions(contacts.flatMap((contact) => {
           const internalCode = Number(contact.InternalCode);
           const personCode = Number(contact.ContactPersonCode);
           const value =
@@ -1120,8 +1093,9 @@ export default function OpportunityPage() {
                 ? String(personCode)
                 : "";
           const label = [contact.FirstName, contact.MiddleName, contact.LastName].filter(Boolean).join(" ") || String(contact.Name ?? contact.ContactPersonCode ?? value);
-          return { value: String(value), label };
-        }).filter((option) => option.value));
+          const cardCode = String(contact.CardCode ?? "").trim();
+          return value && cardCode ? [{ value, label, cardCode }] : [];
+        }));
         setIndustryOptions(industries.map((industry) => ({
           value: String(industry.IndustryCode),
           label: industry.IndustryDescription || industry.IndustryName,
@@ -1259,6 +1233,29 @@ export default function OpportunityPage() {
     const existing = isExistingDocument
       ? opportunities.find((o) => o.OpportunityNo === data.OpportunityNo)
       : undefined;
+    const contactPerson = num(data.ContactPerson);
+    if (
+      contactPerson != null &&
+      contactPerson > 0 &&
+      !contactOptions.some(
+        (option) =>
+          option.value === String(contactPerson) &&
+          option.cardCode === data.BPCode.trim(),
+      )
+    ) {
+      toast.error("Select a Contact Person that belongs to the Business Partner.");
+      return;
+    }
+
+    const potentialAmount = Math.max(
+      num(data.PotentialAmount) ?? 0,
+      ...data.StageRange.map((stage) => num(stage.PotentialAmount) ?? 0),
+    );
+    if (potentialAmount <= 0) {
+      toast.error("Potential Amount must be greater than 0.");
+      return;
+    }
+
     const number = existing?.OpportunityNo || nextNumber();
     const existingNumbers = new Set(opportunities.map((opportunity) => opportunity.OpportunityNo));
     const record: OpportunityEntry = existing
@@ -1351,8 +1348,15 @@ export default function OpportunityPage() {
       const mapped = apiOpportunities.map((opportunity: Record<string, unknown>, index: number) =>
         mapApiOpportunity(opportunity as Record<string, any>, index),
       );
-      setOpportunities(mapped);
-      return mapped;
+      const mergedByNumber = new Map(
+        opportunities.map((opportunity) => [opportunity.OpportunityNo, opportunity]),
+      );
+      mapped.forEach((opportunity) => {
+        mergedByNumber.set(opportunity.OpportunityNo, opportunity);
+      });
+      const merged = Array.from(mergedByNumber.values());
+      setOpportunities(merged);
+      return merged;
     } catch (error) {
       toast.error(getSapErrorMessage(error) || "Sales opportunities could not be refreshed.");
       return null;
@@ -1608,7 +1612,7 @@ export default function OpportunityPage() {
               </FieldRow>
               <TextField label="Business Partner Code" name="BPCode" />
               <TextField label="Business Partner Name" name="BPName" />
-              <SelectField label="Contact Person" name="ContactPerson" options={contactOptions} />
+              <SelectField label="Contact Person" name="ContactPerson" options={contactPersonOptions} />
               <TextField label="Total Amount Invoiced" name="TotalAmountInvoiced" readOnly />
               <TextField label="Business Partner Territory" name="BPTerritory" />
               <SelectField label="Sales Employee" name="SalesEmployee" options={SALES_EMPLOYEES} />
