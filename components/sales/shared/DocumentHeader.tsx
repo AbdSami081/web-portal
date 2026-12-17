@@ -332,16 +332,12 @@ const hasFieldAccess = (fieldName: string) =>
 
     setModalOpen(false);
 
-    // Any existing WTax rows belonged to the previous BP - clear them immediately.
-    // Don't pre-clear bpSubjectToWithholdingTax/allowed codes here though: that would
-    // hide the footer/menu for a moment even when the newly selected BP also turns out
-    // to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite once
-    // the fetch resolves.
     clearWTaxRows();
     getBusinessPartnerFull(bp.CardCode).then((full) => {
       setBpWTaxInfo(
         full?.SubjectToWithholdingTax,
-        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+        full?.AccrualCriteria
       );
     });
   };
@@ -506,7 +502,8 @@ const hasFieldAccess = (fieldName: string) =>
         getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
           setBpWTaxInfo(
             full?.SubjectToWithholdingTax,
-            (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+            (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+            full?.AccrualCriteria
           );
 
           const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as

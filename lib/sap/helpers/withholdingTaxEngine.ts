@@ -30,7 +30,11 @@ export function formatWTaxCategory(category: string | undefined): string {
 }
 
 export function formatWTaxBaseType(baseType: string | undefined): string {
-  return isNetBaseType(baseType) ? "Net" : "VAT";
+  return isNetBaseType(baseType) ? "Net" : "Gross";
+}
+
+export function formatWTaxCriteria(accrualCriteria: string | undefined): string {
+  return accrualCriteria === "tYES" ? "Accrual" : "Cash";
 }
 
 export function formatWTaxRounding(roundingType: string | undefined): string {
@@ -83,16 +87,18 @@ export function computeBaseAmount(
 ): number {
   const liableLines = lines.filter((l) => l.WTLiable !== false);
 
-  if (!isNetBaseType(baseType)) {
-    return liableLines.reduce((sum, l) => sum + (Number(l.TaxAmount) || 0), 0);
-  }
-
+  // LineTotal in this app already includes tax (see calculateTotals in the sales/
+  // purchase document stores), so it IS the gross amount as-is - Net base type
+  // subtracts the tax back out, Gross base type uses it unchanged. Lines without
+  // a LineTotal yet (e.g. a line still being entered) fall back to Qty*Price+Tax.
   return liableLines.reduce((sum, l) => {
-    const net =
+    const gross =
       l.LineTotal !== undefined && l.LineTotal !== null
-        ? Number(l.LineTotal) - (Number(l.TaxAmount) || 0)
-        : (Number(l.Quantity) || 0) * (Number(l.Price) || 0);
-    return sum + net;
+        ? Number(l.LineTotal)
+        : (Number(l.Quantity) || 0) * (Number(l.Price) || 0) + (Number(l.TaxAmount) || 0);
+
+    const amount = isNetBaseType(baseType) ? gross - (Number(l.TaxAmount) || 0) : gross;
+    return sum + amount;
   }, 0);
 }
 

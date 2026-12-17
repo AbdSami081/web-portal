@@ -22,10 +22,11 @@ export interface WTaxLiableLine {
 interface WithholdingTaxStore {
   bpSubjectToWithholdingTax?: string;
   bpAllowedWTCodes: string[];
+  bpAccrualCriteria?: string;
   rows: WithholdingTaxRow[];
   codeDefinitions: Record<string, WithholdingTaxCodeDefinition>;
 
-  setBpInfo: (subjectToWithholdingTax?: string, allowedCodes?: string[]) => void;
+  setBpInfo: (subjectToWithholdingTax?: string, allowedCodes?: string[], accrualCriteria?: string) => void;
   addRow: (
     code: WithholdingTaxCodeDefinition,
     postingDate: string,
@@ -49,6 +50,7 @@ interface WithholdingTaxStore {
 const initialState = {
   bpSubjectToWithholdingTax: undefined as string | undefined,
   bpAllowedWTCodes: [] as string[],
+  bpAccrualCriteria: undefined as string | undefined,
   rows: [] as WithholdingTaxRow[],
   codeDefinitions: {} as Record<string, WithholdingTaxCodeDefinition>,
 };
@@ -56,10 +58,11 @@ const initialState = {
 export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => ({
   ...initialState,
 
-  setBpInfo: (subjectToWithholdingTax, allowedCodes) =>
+  setBpInfo: (subjectToWithholdingTax, allowedCodes, accrualCriteria) =>
     set({
       bpSubjectToWithholdingTax: subjectToWithholdingTax,
       bpAllowedWTCodes: allowedCodes || [],
+      bpAccrualCriteria: accrualCriteria,
     }),
 
   addRow: (code, postingDate, lines) => {
@@ -85,6 +88,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       WTAmount: 0,
       Category: code.Category,
       BaseType: code.BaseType,
+      Criteria: get().bpAccrualCriteria,
       Rounding: code.RoundingType,
       Account: code.Account,
       Currency: code.Currency,
@@ -181,6 +185,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
         WTAmount: line.WTAmount,
         Category: codeDef?.Category || "",
         BaseType: codeDef?.BaseType || "",
+        Criteria: get().bpAccrualCriteria,
         Rounding: codeDef?.RoundingType || "",
         Account: codeDef?.Account || "",
         Currency: codeDef?.Currency,

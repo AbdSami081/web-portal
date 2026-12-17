@@ -542,7 +542,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
               setBpWTaxInfo(
                 full?.SubjectToWithholdingTax,
-                (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+                (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+                full?.AccrualCriteria
               );
 
               const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
@@ -629,7 +630,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     getBusinessPartnerFull(bp.CardCode).then((full) => {
       setBpWTaxInfo(
         full?.SubjectToWithholdingTax,
-        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode)
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+        full?.AccrualCriteria
       );
     });
   };

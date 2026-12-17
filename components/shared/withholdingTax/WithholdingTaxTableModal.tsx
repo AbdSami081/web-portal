@@ -20,6 +20,7 @@ import {
   resolveEffectiveRate,
   formatWTaxCategory,
   formatWTaxBaseType,
+  formatWTaxCriteria,
   formatWTaxRounding,
 } from "@/lib/sap/helpers/withholdingTaxEngine";
 import { WithholdingTaxCodeDefinition } from "@/types/withholdingTax.type";
@@ -196,7 +197,7 @@ export function WithholdingTaxTableModal({
                       <td className="px-3 py-2 text-right whitespace-nowrap">{row.WTAmount.toFixed(2)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxCategory(row.Category)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxBaseType(row.BaseType)}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{row.Criteria || "-"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{formatWTaxCriteria(row.Criteria)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxRounding(row.Rounding)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         <div className="flex items-center gap-1">

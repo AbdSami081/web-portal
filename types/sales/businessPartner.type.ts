@@ -23,4 +23,5 @@ export type BusinessPartner = {
   FatherCard?: string;
   SubjectToWithholdingTax?: string;
   BPWithholdingTaxCollection?: { WTCode: string; BPCode: string }[];
+  AccrualCriteria?: string;
 };

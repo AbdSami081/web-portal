@@ -4,9 +4,6 @@ export interface WithholdingTaxCodeLine {
   Rate: number;
 }
 
-// Category/BaseType/RoundingType are raw SAP Service Layer enum strings
-// (e.g. "wtcc_Payment", "wtcbt_Net", "rt_CommercialValues"), not plain words -
-// see lib/sap/helpers/withholdingTaxEngine.ts for the comparison/formatting helpers.
 export interface WithholdingTaxCodeDefinition {
   WTCode: string;
   WTName: string;
