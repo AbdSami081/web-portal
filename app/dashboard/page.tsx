@@ -28,9 +28,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import apiClient from "@/lib/apiClient";
+import { useAuth } from "@/context/authContext";
 import { toast } from "sonner";
 import { GenericModal } from "@/modals/GenericModal";
 import { buildDocumentUrl, getMenuInfoByObjectCode, getMenuUrlsByObjectCode } from "@/lib/menu-lookup";
+import { isRouteAllowed } from "@/lib/menu-data";
 import { stageDocNavParams } from "@/lib/docNavParams";
 import {
   Tabs,
@@ -345,6 +347,7 @@ const DashboardCard = ({ title, amount, trend, trendValue, description, icon: Ic
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { user, isPermissionsLoading } = useAuth();
   const [summaryGroups, setSummaryGroups] = useState<DashboardSummaryGroup[]>([]);
   const [isLoadingSummary, setIsLoadingSummary] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -357,6 +360,20 @@ export default function DashboardPage() {
   const [hasMoreDocuments, setHasMoreDocuments] = useState(false);
   const DOCUMENTS_PAGE_SIZE = 20;
 
+  const visibleSummaryGroups = isPermissionsLoading
+    ? []
+    : summaryGroups
+      .map((group) => ({
+        ...group,
+        cards: group.cards.filter((card) => {
+          const docType = card.docType ?? getFallbackProductionDocType(group.category, card.title);
+          if (docType === undefined || docType === null) return false;
+          const route = getDocumentRoute(docType, group.category, card.title);
+          return Boolean(route && isRouteAllowed(route, user?.allowedModules));
+        }),
+      }))
+      .filter((group) => group.cards.length > 0);
+
   const setDocumentPagination = (raw: any, loadedCount: number, pageCount: number) => {
     const total = getDocumentTotal(raw);
     setHasMoreDocuments(
@@ -368,6 +385,13 @@ export default function DashboardPage() {
 
   const openCardDocuments = async (card: DashboardSummaryItem) => {
     if (!card.cardKey) return;
+
+    const docType = card.docType ?? getFallbackProductionDocType(card.category, card.title);
+    const cardRoute = docType !== undefined && docType !== null ? getDocumentRoute(docType, card.category, card.title) : undefined;
+    if (!cardRoute || !isRouteAllowed(cardRoute, user?.allowedModules)) {
+      toast.error("You do not have permission to open this document.");
+      return;
+    }
 
     setIsLoadingDocuments(true);
     try {
@@ -437,6 +461,10 @@ export default function DashboardPage() {
     );
     if (!documentRoute) {
       toast.warning(`Route not configured for document type ${docType}`);
+      return;
+    }
+    if (!isRouteAllowed(documentRoute, user?.allowedModules)) {
+      toast.error("You do not have permission to open this document.");
       return;
     }
 
@@ -525,7 +553,18 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      {isLoadingSummary && summaryGroups.length === 0 ? (
+      {isPermissionsLoading ? (
+        DEFAULT_SKELETON_GROUPS.map((group) => (
+          <section key={group.category} className="space-y-3">
+            <Skeleton className="h-5 w-28 bg-zinc-200 rounded" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+              {Array.from({ length: group.count }).map((_, idx) => (
+                <DashboardCardSkeleton key={`${group.category}-permissions-skeleton-${idx}`} />
+              ))}
+            </div>
+          </section>
+        ))
+      ) : isLoadingSummary && summaryGroups.length === 0 ? (
         DEFAULT_SKELETON_GROUPS.map((group) => (
           <section key={group.category} className="space-y-3">
             <Skeleton className="h-5 w-28 bg-zinc-200 rounded" />
@@ -537,7 +576,7 @@ export default function DashboardPage() {
           </section>
         ))
       ) : (
-        summaryGroups.map((group) => (
+        visibleSummaryGroups.map((group) => (
           <section key={group.category} className={`space-y-3 transition-opacity duration-300 ${isRefreshing ? "opacity-60" : "opacity-100"}`}>
             <h2 className="text-lg font-semibold text-zinc-900">{group.category}</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
