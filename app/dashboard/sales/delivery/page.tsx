@@ -34,6 +34,7 @@ export default function DeliveryPage() {
     TaxTotal: 0,
     DocTotal: 0,
     TaxDate: "",
+    NumAtCard: "",
     DocumentLines: [],
   };
 

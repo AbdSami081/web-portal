@@ -43,6 +43,7 @@ export default function SalesDraftPage() {
     TaxTotal: 0,
     DocTotal: 0,
     TaxDate: "",
+    NumAtCard: "",
     DocumentLines: [],
   });
 
@@ -91,6 +92,7 @@ export default function SalesDraftPage() {
               ? documentData.DocDueDate.split("T")[0]
               : new Date().toISOString().split("T")[0],
             TaxDate: documentData.TaxDate ? documentData.TaxDate.split("T")[0] : "",
+            NumAtCard: (documentData as any).NumAtCard || "",
             Comments: documentData.Comments || "",
             DocumentLines: documentData.DocumentLines,
           }));

@@ -130,7 +130,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     setValue,
     control,
   } = useFormContext();
-  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
+  const { requester, setRequester, loadFromDocument, setDocDate, setDocDueDate, setTaxDate, setRequiredDate, setComments, currency, setCurrency, fieldAccess, setSeriesError } = usePurchaseDocument();
   const hasFieldAccess = (f: string) => fieldAccess.includes(f);
   const { isFieldVisible: isUicVisible, hasFieldPosition, getFieldZone, getFieldCaption: getUicCaption, isFieldMandatory: isUicMandatory, getFieldAlignment } = useUicConfig();
   const { enabled: uicEditing, fields: uicEditFields } = useUicEditContext();
@@ -270,14 +270,6 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       });
     }
   }, [isPurchaseRequest]);
-
-  // Only default Requester/RequesterName to the current viewer when this is genuinely a
-  // brand-new, nothing-to-load request. "The field reads empty" alone isn't a safe signal -
-  // it's also true for the first render or two of an EXISTING document while fetchDocument's
-  // async load is still in flight (docEntry/docNav params not applied to the form yet), so
-  // without this guard, whoever happens to be viewing someone else's request/draft at that
-  // moment briefly - and in the approval flow, sometimes persistently - overwrites the real
-  // requester's identity with their own.
   const isGenuinelyNewRequest =
     !isLoadedDocument && !docNav.docEntry && !docNav.draftEntry && docNav.draft !== "1";
 
@@ -305,11 +297,14 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
       setIsLoadingList(true);
       try {
+        const currentCardCode = watch("CardCode");
         const data = await getDocumentsList(
           resourceName,
           currentSkip,
           PAGE_SIZE,
           searchText,
+          undefined,
+          currentCardCode || undefined,
         );
 
         if (requestId !== searchRequestIdRef.current) return;
@@ -318,10 +313,6 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           ...d,
           DocumentStatus:
             d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
-          // SAP Service Layer misspells the header-level field "RequriedDate"
-          // (not "RequiredDate") on marketing documents - normalize it here so
-          // the column always finds a value regardless of which spelling SAP
-          // actually sent.
           RequiredDate: d.RequriedDate ?? d.RequiredDate,
         }));
         const newDocs = await resolveUserNames(mapped);
@@ -347,7 +338,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         }
       }
     },
-    [config.type, skip, PAGE_SIZE, pathname],
+    [config.type, skip, PAGE_SIZE, pathname, watch],
   );
 
   const debouncedFetchDocumentsList = useDebouncedCallback((val: string) => {
@@ -536,6 +527,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         } else {
           setValue("CardCode", (resolvedDocument.CardCode as string) || "");
           setValue("CardName", (resolvedDocument.CardName as string) || "");
+          setValue("NumAtCard", (resolvedDocument as any).NumAtCard || "");
 
           const cardCodeForWTax = String(resolvedDocument.CardCode || "");
           if (cardCodeForWTax) {
@@ -779,6 +771,24 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           </div>
           )}
 
+          {!isPurchaseRequest && hasFieldAccess("NumAtCard") && (
+          <div className="flex items-center w-full gap-3">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("NumAtCard", "Vendor Ref. No.")}
+            </AppLabel>
+            <Input type="text" {...register("NumAtCard")} className="h-8 w-48" disabled={isHeaderDisabled} />
+          </div>
+          )}
+
+          {!isPurchaseRequest && hasFieldAccess("DocCurrency") && (
+          <div className="flex items-center w-full gap-3">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("DocCurrency", "Currency")}
+            </AppLabel>
+            <Input type="text" value={currency || ""} className="h-8 w-48" disabled readOnly />
+          </div>
+          )}
+
           {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && isUicVisible("BPL_IDAssignedToInvoice") && (
           <div className="flex items-center w-full gap-3">
             <AppLabel className="w-28 shrink-0">
@@ -968,10 +978,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             </UicFieldSlot>
           )}
 
-          {/* Render UDF fields - a UDF only renders once explicitly placed on the layout
-              via "Add to Header" (unlike standard catalog fields, which always render).
-              The zone check keeps a field placed via "Add to Footer" (PurchaseFooter.tsx)
-              from also rendering here. */}
+          
           {(useUDFStore((state) => state.definitions[config.type]) || []).map((udf: any) => {
             const fieldKey = `U_${udf.Name}`;
             const isPlaced = uicEditing

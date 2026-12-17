@@ -34,6 +34,7 @@ export default function ReturnPage() {
     TaxTotal: 0,
     DocTotal: 0,
     TaxDate: "",
+    NumAtCard: "",
     DocumentLines: [],
   };
 

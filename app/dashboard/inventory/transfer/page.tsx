@@ -32,6 +32,7 @@ const inventoryLineSchema = z.object({
 const schema = z.object({
   CardCode: z.string().optional(),
   CardName: z.string().optional(),
+  NumAtCard: z.string().optional(),
   DocDate: z.string().optional(),
   DocDueDate: z.string().optional(),
   TaxDate: z.string().optional(),
@@ -57,6 +58,7 @@ export default function InvTransferPage() {
   const defaultValues: FormData = useMemo(() => ({
     CardCode: "",
     CardName: "",
+    NumAtCard: "",
     DocDate: new Date().toISOString().split("T")[0],
     DocDueDate: new Date().toISOString().split("T")[0],
     DiscountPercent: 0,

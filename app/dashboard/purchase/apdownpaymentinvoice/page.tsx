@@ -27,6 +27,7 @@ export default function APDownPaymentInvoicePage() {
   const [defaultValues] = useState<APDownPaymentInoviceFormData>({
     CardName: "",
     CardCode: "",
+    NumAtCard: "",
     ContactPersonCode: "",
     DocDate: today,
     DocDueDate: today,

@@ -103,6 +103,7 @@ export function buildSalesDocumentPayload({
     DocDate: data.DocDate,
     DocDueDate: data.DocDueDate,
     TaxDate: data.TaxDate,
+    NumAtCard: data.NumAtCard || "",
     Comments: data.Comments,
     ...(downPaymentType
       ? { DownPaymentType: downPaymentType, DownPaymentPercentage: discountPercent || 0 }
@@ -179,9 +180,7 @@ const baseFields: Record<string, unknown> =
         baseFields.DocumentLineAdditionalExpenses = lineExpenses;
       }
 
-      if (line.AdvanceTax != null && Number(line.AdvanceTax) !== 0) {
-        baseFields.AdvanceTax = Number(line.AdvanceTax);
-      }
+      // "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see mapLineExpenses above.
 
       const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);
       if (serialNumbers) baseFields.SerialNumbers = serialNumbers;
@@ -244,6 +243,7 @@ export function buildSalesDocumentPatchPayload({
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
     ...(data.TaxDate && { TaxDate: data.TaxDate }),
+    ...(data.NumAtCard !== undefined && { NumAtCard: data.NumAtCard || "" }),
      ...(downPaymentType
       ? { DownPaymentType: downPaymentType, DownPaymentPercentage: discountPercent || 0 }
       : includeLines
@@ -297,9 +297,7 @@ const baseFields: Record<string, unknown> =
           baseFields.DocumentLineAdditionalExpenses = lineExpenses;
         }
 
-        if (line.AdvanceTax != null && Number(line.AdvanceTax) !== 0) {
-          baseFields.AdvanceTax = Number(line.AdvanceTax);
-        }
+        // "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see mapLineExpenses above.
 
         const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);
         if (serialNumbers) baseFields.SerialNumbers = serialNumbers;

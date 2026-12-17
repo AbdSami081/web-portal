@@ -41,6 +41,7 @@ export default function InvoicePage() {
     TaxTotal: 0,
     DocTotal: 0,
     TaxDate: "",
+    NumAtCard: "",
     DocumentLines: [],
   };
   const handleSubmit = async (data: QuotationFormData) => {

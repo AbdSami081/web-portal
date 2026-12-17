@@ -1006,6 +1006,56 @@ if (isService) {
       )}
 
       {isFieldVisible(
+        "Freight2TaxGroup"
+      ) && (
+        <td className="py-2 px-2">
+          <Select
+            value={
+              draftLine.Freight2TaxGroup ||
+              ""
+            }
+            disabled={
+              !isCellEditable(
+                "Freight2TaxGroup"
+              )
+            }
+            onValueChange={(val) =>
+              setDraftLine(
+                (prev) => ({
+                  ...prev,
+                  Freight2TaxGroup:
+                    val,
+                })
+              )
+            }
+          >
+            <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+              <SelectValue placeholder="Select Tax" />
+            </SelectTrigger>
+            <SelectContent>
+              {freightsWithCharges?.map(
+                (grp: any) => {
+                  const code =
+                    grp.Code || grp.code;
+                  const name =
+                    grp.Name || grp.name;
+                  return (
+                    <SelectItem
+                      key={code}
+                      value={code}
+                      className="text-xs"
+                    >
+                      {code} - {name || code}
+                    </SelectItem>
+                  );
+                }
+              )}
+            </SelectContent>
+          </Select>
+        </td>
+      )}
+
+      {isFieldVisible(
         "Freight3Type"
       ) && (
         <td className="py-2 px-2">
@@ -1118,44 +1168,55 @@ if (isService) {
       )}
 
       {isFieldVisible(
-        "AdvanceTax"
+        "Freight3TaxGroup"
       ) && (
         <td className="py-2 px-2">
-          <Input
-            className="h-6 w-full text-right"
-            type="number"
-            step="any"
+          <Select
+            value={
+              draftLine.Freight3TaxGroup ||
+              ""
+            }
             disabled={
               !isCellEditable(
-                "AdvanceTax"
+                "Freight3TaxGroup"
               )
             }
-            value={
-              draftLine.AdvanceTax ||
-              0
-            }
-            onChange={(e) => {
-              const value =
-                Number(
-                  e.target.value
-                );
-
+            onValueChange={(val) =>
               setDraftLine(
                 (prev) => ({
                   ...prev,
-                  AdvanceTax:
-                    value,
+                  Freight3TaxGroup:
+                    val,
                 })
-              );
-            }}
-            onBlur={() =>
-              calculateAndUpdate(
-                draftLine
               )
             }
-          />
+          >
+            <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+              <SelectValue placeholder="Select Tax" />
+            </SelectTrigger>
+            <SelectContent>
+              {freightsWithCharges?.map(
+                (grp: any) => {
+                  const code =
+                    grp.Code || grp.code;
+                  const name =
+                    grp.Name || grp.name;
+                  return (
+                    <SelectItem
+                      key={code}
+                      value={code}
+                      className="text-xs"
+                    >
+                      {code} - {name || code}
+                    </SelectItem>
+                  );
+                }
+              )}
+            </SelectContent>
+          </Select>
         </td>
       )}
+      {/* "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see Freight3Type/Freight3LCAmount/Freight3TaxGroup above. */}
 
       {activeDimensions.flatMap((n) => {
         const costingField = costingCodeField(n);
@@ -2109,6 +2170,56 @@ if (isService) {
       )}
 
       {isFieldVisible(
+        "Freight2TaxGroup"
+      ) && (
+        <td className="py-2 px-2">
+          <Select
+            value={
+              draftLine.Freight2TaxGroup ||
+              ""
+            }
+            disabled={
+              !isCellEditable(
+                "Freight2TaxGroup"
+              )
+            }
+            onValueChange={(val) =>
+              setDraftLine(
+                (prev) => ({
+                  ...prev,
+                  Freight2TaxGroup:
+                    val,
+                })
+              )
+            }
+          >
+            <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+              <SelectValue placeholder="Select Tax" />
+            </SelectTrigger>
+            <SelectContent>
+              {freightsWithCharges?.map(
+                (grp: any) => {
+                  const code =
+                    grp.Code || grp.code;
+                  const name =
+                    grp.Name || grp.name;
+                  return (
+                    <SelectItem
+                      key={code}
+                      value={code}
+                      className="text-xs"
+                    >
+                      {code} - {name || code}
+                    </SelectItem>
+                  );
+                }
+              )}
+            </SelectContent>
+          </Select>
+        </td>
+      )}
+
+      {isFieldVisible(
         "Freight3Type"
       ) && (
         <td className="py-2 px-2">
@@ -2221,44 +2332,55 @@ if (isService) {
       )}
 
       {isFieldVisible(
-        "AdvanceTax"
+        "Freight3TaxGroup"
       ) && (
         <td className="py-2 px-2">
-          <Input
-            className="h-6 w-full text-right"
-            type="number"
-            step="any"
+          <Select
+            value={
+              draftLine.Freight3TaxGroup ||
+              ""
+            }
             disabled={
               !isCellEditable(
-                "AdvanceTax"
+                "Freight3TaxGroup"
               )
             }
-            value={
-              draftLine.AdvanceTax ||
-              0
-            }
-            onChange={(e) => {
-              const value =
-                Number(
-                  e.target.value
-                );
-
+            onValueChange={(val) =>
               setDraftLine(
                 (prev) => ({
                   ...prev,
-                  AdvanceTax:
-                    value,
+                  Freight3TaxGroup:
+                    val,
                 })
-              );
-            }}
-            onBlur={() =>
-              calculateAndUpdate(
-                draftLine
               )
             }
-          />
+          >
+            <SelectTrigger className="h-6 w-full border rounded px-2 text-xs">
+              <SelectValue placeholder="Select Tax" />
+            </SelectTrigger>
+            <SelectContent>
+              {freightsWithCharges?.map(
+                (grp: any) => {
+                  const code =
+                    grp.Code || grp.code;
+                  const name =
+                    grp.Name || grp.name;
+                  return (
+                    <SelectItem
+                      key={code}
+                      value={code}
+                      className="text-xs"
+                    >
+                      {code} - {name || code}
+                    </SelectItem>
+                  );
+                }
+              )}
+            </SelectContent>
+          </Select>
         </td>
       )}
+      {/* "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see Freight3Type/Freight3LCAmount/Freight3TaxGroup above. */}
 
       {activeDimensions.flatMap((n) => {
         const costingField = costingCodeField(n);

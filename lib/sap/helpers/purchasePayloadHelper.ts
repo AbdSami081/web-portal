@@ -97,16 +97,15 @@ export function buildPurchaseDocumentPayload({
     ...(!isPurchaseRequest && {
       CardCode: data.CardCode,
       CardName: data.CardName,
+      NumAtCard: data.NumAtCard || "",
     }),
     ...(isPurchaseRequest && {
       Requester: data.Requester,
       RequesterName: data.RequesterName,
       ...(data.RequesterEmail && { RequesterEmail: data.RequesterEmail }),
       ...(data.SendNotification && { SendNotification: data.SendNotification }),
-      // SAP Service Layer typo: header Required Date is "RequriedDate" (Purchase Request only).
       ...(data.RequiredDate && { RequriedDate: data.RequiredDate }),
     }),
-    // Purchase Quotation also uses the misspelled Service Layer property when RequiredDate is set.
     ...(!isPurchaseRequest && data.RequiredDate && { RequriedDate: data.RequiredDate }),
     DocDate: data.DocDate,
     DocDueDate: data.DocDueDate,
@@ -152,9 +151,6 @@ export function buildPurchaseDocumentPayload({
             };
       baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
 
-      // AP Invoice item lines can carry a G/L Account override (service lines
-      // always send it above) - only sent when actually set, so other purchase
-      // doc types' item lines (which don't expose this field) are unaffected.
       if (documentMode !== "service" && line.AccountCode) {
         baseFields.AccountCode = line.AccountCode;
         baseFields.AccountName = line.AccountName || "";
@@ -236,6 +232,7 @@ export function buildPurchaseDocumentPatchPayload({
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
     ...(data.TaxDate && { TaxDate: data.TaxDate }),
+    ...(!isPurchaseRequest && data.NumAtCard !== undefined && { NumAtCard: data.NumAtCard || "" }),
     ...((isPurchaseRequest || data.RequiredDate) && data.RequiredDate && { RequriedDate: data.RequiredDate }),
     ...(data.RequesterEmail && { RequesterEmail: data.RequesterEmail }),
     ...(data.SendNotification && { SendNotification: data.SendNotification }),
@@ -269,9 +266,6 @@ export function buildPurchaseDocumentPatchPayload({
               };
         baseFields.ItemType = documentMode === "service" ? "dit_Service" : "dit_Item";
 
-        // AP Invoice item lines can carry a G/L Account override (service lines
-        // always send it above) - only sent when actually set, so other purchase
-        // doc types' item lines (which don't expose this field) are unaffected.
         if (documentMode !== "service" && line.AccountCode) {
           baseFields.AccountCode = line.AccountCode;
           baseFields.AccountName = line.AccountName || "";

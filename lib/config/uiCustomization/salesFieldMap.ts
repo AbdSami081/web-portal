@@ -11,6 +11,8 @@ export const UIC_SALES_HEADER_HOME: Record<string, { order: number; alignment: "
 export const UIC_SALES_HEADER_DEFAULT_ORDER: Record<string, number> = {
   CardCode: 0,
   CardName: 10,
+  NumAtCard: 12,
+  DocCurrency: 14,
   BPLid: 20,
   Series: 25,
   DocStatus: 30,

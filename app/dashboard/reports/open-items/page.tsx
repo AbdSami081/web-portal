@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { ArrowRight, Loader2, Search, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -20,12 +20,31 @@ import { getDocumentsList } from "@/api+/sap/common/documentService";
 import { getDocumentSeriesList } from "@/api+/sap/master/seriesService";
 import { listCustomizableDocuments, type UicDocumentOption } from "@/lib/config/uiCustomization/documentCatalog";
 import { useAuth } from "@/context/authContext";
+import { useDocumentFieldAccess } from "@/hooks/useDocumentFieldAccess";
+
+// This page's own menu entry (lib/menu-data.ts, "Open Items List") carries
+// objectCode 900001 - a made-up code (no real SAP document behind this report)
+// used only as the docType key for the Administration > Fields Access page,
+// so admins can restrict which of the columns below a user sees.
+const OPEN_ITEMS_FIELD_ACCESS_DOCTYPE = "900001";
 
 /* ----------------------------- Helpers ----------------------------- */
 
 const PAGE_SIZE = 20;
 const SKELETON_ROWS = 10;
-const COLUMN_COUNT = 10; // S# + Actions + 8 data columns
+
+// Data columns in the order they render - keyed the same as OPEN_ITEMS_REPORT_FIELDS
+// (lib/config/documentFieldsConfig.ts) so isColumnVisible(key) can hide any of them.
+const DATA_COLUMNS: { key: string; title: string }[] = [
+  { key: "DocNum", title: "Doc No." },
+  { key: "Series", title: "Series" },
+  { key: "CardCode", title: "BP Code" },
+  { key: "CardName", title: "BP Name" },
+  { key: "DocDate", title: "Posting Date" },
+  { key: "DocDueDate", title: "Due Date" },
+  { key: "DocTotal", title: "Total" },
+  { key: "BalanceDue", title: "Balance Due" },
+];
 
 const money = (n: number, currency = "AUD") =>
   `${currency} ${Number(n || 0).toLocaleString("en-US", {
@@ -111,7 +130,19 @@ const normalizeRow = (d: any): OpenItemRow => ({
 
 export default function OpenItemsReportPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, isPermissionsLoading } = useAuth();
+
+  // Per-user column visibility, same mechanism document pages use (Administration
+  // > Fields Access). Not yet configured for a user (list empty) means "show
+  // everything" - it only starts hiding columns once an admin explicitly picks
+  // a subset for that user, so this never blanks the report by default.
+  const [fieldAccess, setFieldAccess] = React.useState<string[]>([]);
+  useDocumentFieldAccess(user?.empId, pathname, OPEN_ITEMS_FIELD_ACCESS_DOCTYPE, setFieldAccess);
+  const isColumnVisible = React.useCallback(
+    (key: string) => fieldAccess.length === 0 || fieldAccess.includes(key),
+    [fieldAccess]
+  );
 
   // Dropdown only offers document types the logged-in user's module
   // permissions allow - the exact same catalog + filtering the UI
@@ -307,30 +338,46 @@ export default function OpenItemsReportPage() {
                 <TableHead className="w-16 bg-neutral-900 text-center text-xs font-semibold text-white">
                   Actions
                 </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
-                  Doc No.
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
-                  Series
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
-                  BP Code
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[190px]">
-                  BP Name
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
-                  Posting Date
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
-                  Due Date
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
-                  Total
-                </TableHead>
-                <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
-                  Balance Due
-                </TableHead>
+                {isColumnVisible("DocNum") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                    Doc No.
+                  </TableHead>
+                )}
+                {isColumnVisible("Series") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                    Series
+                  </TableHead>
+                )}
+                {isColumnVisible("CardCode") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                    BP Code
+                  </TableHead>
+                )}
+                {isColumnVisible("CardName") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[190px]">
+                    BP Name
+                  </TableHead>
+                )}
+                {isColumnVisible("DocDate") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
+                    Posting Date
+                  </TableHead>
+                )}
+                {isColumnVisible("DocDueDate") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
+                    Due Date
+                  </TableHead>
+                )}
+                {isColumnVisible("DocTotal") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
+                    Total
+                  </TableHead>
+                )}
+                {isColumnVisible("BalanceDue") && (
+                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
+                    Balance Due
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
 
@@ -344,8 +391,8 @@ export default function OpenItemsReportPage() {
                     <TableCell className="py-2 text-center">
                       <Skeleton className="mx-auto h-6 w-6 rounded-full" />
                     </TableCell>
-                    {Array.from({ length: 8 }).map((__, j) => (
-                      <TableCell key={j} className="py-2">
+                    {DATA_COLUMNS.filter((c) => isColumnVisible(c.key)).map((c) => (
+                      <TableCell key={c.key} className="py-2">
                         <Skeleton className="h-4 w-full max-w-[140px]" />
                       </TableCell>
                     ))}
@@ -354,7 +401,10 @@ export default function OpenItemsReportPage() {
 
               {!loading && (error || filtered.length === 0) && (
                 <TableRow>
-                  <TableCell colSpan={COLUMN_COUNT} className="h-32 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={2 + DATA_COLUMNS.filter((c) => isColumnVisible(c.key)).length}
+                    className="h-32 text-center text-muted-foreground"
+                  >
                     {error || `No open ${(docType?.title ?? "").toLowerCase()} documents found.`}
                   </TableCell>
                 </TableRow>
@@ -381,14 +431,26 @@ export default function OpenItemsReportPage() {
                         <ArrowRight className="h-4 w-4" />
                       </button>
                     </TableCell>
-                    <TableCell className="py-1.5 font-medium">{r.docNum}</TableCell>
-                    <TableCell className="py-1.5">{seriesMap[r.series] ?? (r.series ? String(r.series) : "")}</TableCell>
-                    <TableCell className="py-1.5">{r.cardCode}</TableCell>
-                    <TableCell className="py-1.5">{r.cardName}</TableCell>
-                    <TableCell className="py-1.5">{formatDate(r.docDate)}</TableCell>
-                    <TableCell className="py-1.5">{formatDate(r.docDueDate)}</TableCell>
-                    <TableCell className="py-1.5 text-right tabular-nums">{money(r.docTotal, r.currency)}</TableCell>
-                    <TableCell className="py-1.5 text-right tabular-nums">{money(r.balanceDue, r.currency)}</TableCell>
+                    {isColumnVisible("DocNum") && (
+                      <TableCell className="py-1.5 font-medium">{r.docNum}</TableCell>
+                    )}
+                    {isColumnVisible("Series") && (
+                      <TableCell className="py-1.5">{seriesMap[r.series] ?? (r.series ? String(r.series) : "")}</TableCell>
+                    )}
+                    {isColumnVisible("CardCode") && <TableCell className="py-1.5">{r.cardCode}</TableCell>}
+                    {isColumnVisible("CardName") && <TableCell className="py-1.5">{r.cardName}</TableCell>}
+                    {isColumnVisible("DocDate") && (
+                      <TableCell className="py-1.5">{formatDate(r.docDate)}</TableCell>
+                    )}
+                    {isColumnVisible("DocDueDate") && (
+                      <TableCell className="py-1.5">{formatDate(r.docDueDate)}</TableCell>
+                    )}
+                    {isColumnVisible("DocTotal") && (
+                      <TableCell className="py-1.5 text-right tabular-nums">{money(r.docTotal, r.currency)}</TableCell>
+                    )}
+                    {isColumnVisible("BalanceDue") && (
+                      <TableCell className="py-1.5 text-right tabular-nums">{money(r.balanceDue, r.currency)}</TableCell>
+                    )}
                   </TableRow>
                 ))}
             </TableBody>

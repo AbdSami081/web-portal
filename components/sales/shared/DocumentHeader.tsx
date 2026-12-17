@@ -68,7 +68,7 @@ export function DocumentHeader() {
   const [modalOpen, setModalOpen] = useState(false);
   const [businessPartners, setBusinessPartners] = useState<BusinessPartner[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, setCurrency, setComments, setSeriesError } = useSalesDocument();
+  const { customer, setCustomer, loadFromDocument, clearLines, reset, setDocDate, setDocDueDate, setTaxDate, currency, setCurrency, setComments, setSeriesError } = useSalesDocument();
   const watchedStatus = watch("DocStatus") || "bost_Open";
   const docEntry = watch("DocEntry");
   const config = useSalesDocConfig();
@@ -255,16 +255,14 @@ const hasFieldAccess = (fieldName: string) =>
 
     setIsLoadingList(true);
     try {
-      const data = await getDocumentsList(resourceName, currentSkip, PAGE_SIZE, searchText);
+      const currentCardCode = watch("CardCode");
+      const data = await getDocumentsList(resourceName, currentSkip, PAGE_SIZE, searchText, undefined, currentCardCode || undefined);
 
       if (requestId !== searchRequestIdRef.current) return;
 
       const mapped = (data || []).map((d: any) => ({
         ...d,
         DocumentStatus: d.DocumentStatus?.replace("bost_", "") || d.DocumentStatus,
-        // SAP Service Layer misspells the header-level field "RequriedDate" (not
-        // "RequiredDate") on marketing documents - normalize it, falling back to
-        // Due Date since sales docs rarely have this field filled in at all.
         RequiredDate: d.RequriedDate ?? d.RequiredDate ?? d.DocDueDate,
       }));
       const newDocs = await resolveUserNames(mapped);
@@ -289,7 +287,7 @@ const hasFieldAccess = (fieldName: string) =>
         setIsLoadingList(false);
       }
     }
-  }, [config.type, skip, PAGE_SIZE]);
+  }, [config.type, skip, PAGE_SIZE, watch]);
 
   const debouncedFetchDocumentsList = useDebouncedCallback((val: string) => {
     fetchDocumentsList(false, val);
@@ -484,6 +482,7 @@ const hasFieldAccess = (fieldName: string) =>
       setValue("DocEntry", resolvedDocument.DocEntry);
       setValue("DocNum", resolvedDocument.DocNum);
       setValue("Series", (resolvedDocument as any).Series);
+      setValue("NumAtCard", (resolvedDocument as any).NumAtCard || "");
       setValue("Comments", resolvedDocument.Comments);
       setComments(String(resolvedDocument.Comments || ""));
       setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
@@ -726,6 +725,31 @@ const hasFieldAccess = (fieldName: string) =>
                 placeholder="Card Name"
                 disabled
               />
+            </div>
+            </UicFieldSlot>
+          )}
+
+          {hasFieldAccess("NumAtCard") && isUicVisible("NumAtCard") &&
+  getFieldSettings(config.type, "headerFieds", "NumAtCard").visible !== false && (
+            <UicFieldSlot fieldKey="NumAtCard" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.NumAtCard}>
+            <div className="flex items-center w-full gap-3">
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("NumAtCard", "Customer Ref. No.")}
+                {isUicMandatory("NumAtCard") && <span className="text-rose-500 ml-0.5">*</span>}
+              </AppLabel>
+              <Input type="text" {...register("NumAtCard")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "NumAtCard").enable} />
+            </div>
+            </UicFieldSlot>
+          )}
+
+          {hasFieldAccess("DocCurrency") && isUicVisible("DocCurrency") &&
+  getFieldSettings(config.type, "headerFieds", "DocCurrency").visible !== false && (
+            <UicFieldSlot fieldKey="DocCurrency" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocCurrency}>
+            <div className="flex items-center w-full gap-3">
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("DocCurrency", "Currency")}
+              </AppLabel>
+              <Input type="text" value={currency || ""} className="h-8 w-48" disabled readOnly />
             </div>
             </UicFieldSlot>
           )}

@@ -15,6 +15,8 @@ export const PURCHASE_HEADER_FIELDS: FieldDef[] = [
   { key: "Requester", title: "Requester", enabled: true },
   { key: "CardCode", title: "Vendor Code", enabled: true },
   { key: "CardName", title: "Vendor Name", enabled: true },
+  { key: "NumAtCard", title: "Vendor Ref. No.", enabled: true },
+  { key: "DocCurrency", title: "Currency", enabled: true },
   { key: "RequesterName", title: "Requester Name", enabled: true },
   { key: "BPL_IDAssignedToInvoice", title: "Branch", enabled: true },
   { key: "SendNotification", title: "Send Notification", enabled: true },
@@ -111,6 +113,8 @@ export const SALES_HEADER_FIELDS: FieldDef[] = [
   { key: "DocDate", title: "Posting Date", enabled: true },
   { key: "DocDueDate", title: "Due Date", enabled: true },
   { key: "TaxDate", title: "Tax Date", enabled: true },
+  { key: "NumAtCard", title: "Customer Ref. No.", enabled: true },
+  { key: "DocCurrency", title: "Currency", enabled: true },
   { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
   { key: "Series", title: "Series", enabled: true },
 ];
@@ -169,9 +173,10 @@ export const SALES_LINE_FIELDS: FieldDef[] = [
   { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: false },
   { key: "Freight2Type", title: "Freight 2 Type", enabled: false },
   { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: false },
-  { key: "Freight3Type", title: "Freight 3 Type", enabled: false },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: false },
-  { key: "AdvanceTax", title: "Advance Tax", enabled: false },
+  { key: "Freight2TaxGroup", title: "Freight 2 Tax Group", enabled: false },
+  { key: "Freight3Type", title: "Advance Tax Type", enabled: false },
+  { key: "Freight3LCAmount", title: "Advance Tax (LC)", enabled: false },
+  { key: "Freight3TaxGroup", title: "Advance Tax Group", enabled: false },
   ...DISTRIBUTION_LINE_FIELDS.map((f) => ({ ...f, enabled: true })),
 ];
 
@@ -188,9 +193,22 @@ export const SALES_SERVICE_LINE_FIELDS: FieldDef[] = [
   { key: "Freight1LCAmount", title: "Freight 1 (LC)", enabled: false },
   { key: "Freight2Type", title: "Freight 2 Type", enabled: false },
   { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: false },
-  { key: "Freight3Type", title: "Freight 3 Type", enabled: false },
-  { key: "Freight3LCAmount", title: "Freight 3 (LC)", enabled: false },
-  { key: "AdvanceTax", title: "Advance Tax", enabled: false },
+  { key: "Freight2TaxGroup", title: "Freight 2 Tax Group", enabled: false },
+  // Freight 3 is shown as "Advance Tax" per the client's own SAP B1 setup - see note above.
+  { key: "Freight3Type", title: "Advance Tax Type", enabled: false },
+  { key: "Freight3LCAmount", title: "Advance Tax (LC)", enabled: false },
+  { key: "Freight3TaxGroup", title: "Advance Tax Group", enabled: false },
+];
+
+export const OPEN_ITEMS_REPORT_FIELDS: FieldDef[] = [
+  { key: "DocNum", title: "Doc No.", enabled: true },
+  { key: "Series", title: "Series", enabled: true },
+  { key: "CardCode", title: "BP Code", enabled: true },
+  { key: "CardName", title: "BP Name", enabled: true },
+  { key: "DocDate", title: "Posting Date", enabled: true },
+  { key: "DocDueDate", title: "Due Date", enabled: true },
+  { key: "DocTotal", title: "Total", enabled: true },
+  { key: "BalanceDue", title: "Balance Due", enabled: true },
 ];
 
 export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
@@ -203,6 +221,7 @@ export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
 export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
   { key: "CardCode", title: "Customer/Vendor Code", enabled: true },
   { key: "CardName", title: "Customer/Vendor Name", enabled: true },
+  { key: "NumAtCard", title: "Reference No.", enabled: true },
   { key: "BPL_IDAssignedToInvoice", title: "From Branch", enabled: true },
   { key: "FromWarehouse", title: "From Warehouse", enabled: true },
   { key: "ToWarehouse", title: "To Warehouse", enabled: true },
