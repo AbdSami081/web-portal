@@ -33,6 +33,7 @@ export interface WithholdingTaxRow {
   Currency?: string;
   invalidForPostingDate?: boolean;
   taxableAmountManuallyEdited?: boolean;
+  wtAmountManuallyEdited?: boolean;
 }
 
 export interface WithholdingTaxDataLine {

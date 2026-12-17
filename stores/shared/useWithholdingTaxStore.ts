@@ -34,6 +34,7 @@ interface WithholdingTaxStore {
     documentCurrency?: string
   ) => string | null; // returns an error message, or null on success
   updateTaxableAmount: (index: number, value: number) => void;
+  updateWTAmount: (index: number, value: number) => void;
   updateAccount: (index: number, account: string, accountName?: string) => void;
   removeRow: (index: number) => void;
   clearRows: () => void;
@@ -116,6 +117,19 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       TaxableAmount: value,
       WTAmount: wtAmount,
       taxableAmountManuallyEdited: true,
+      wtAmountManuallyEdited: false,
+    };
+    set({ rows });
+  },
+
+  updateWTAmount: (index, value) => {
+    const rows = [...get().rows];
+    const row = rows[index];
+    if (!row) return;
+    rows[index] = {
+      ...row,
+      WTAmount: value,
+      wtAmountManuallyEdited: true,
     };
     set({ rows });
   },
@@ -142,11 +156,9 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       if (!resolved) {
         return { ...row, invalidForPostingDate: true };
       }
-      const wtAmount = applyRounding(
-        (row.TaxableAmount * resolved.rate) / 100,
-        row.Rounding,
-        row.Currency
-      );
+      const wtAmount = row.wtAmountManuallyEdited
+        ? row.WTAmount
+        : applyRounding((row.TaxableAmount * resolved.rate) / 100, row.Rounding, row.Currency);
       return {
         ...row,
         Rate: resolved.rate,
@@ -161,11 +173,16 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
   recalculateForBaseAmount: (lines) => {
     const rows = get().rows.map((row) => {
       const baseAmount = computeBaseAmount(lines, row.BaseType);
-      if (row.taxableAmountManuallyEdited) {
+      if (row.taxableAmountManuallyEdited && row.wtAmountManuallyEdited) {
         return { ...row, BaseAmount: baseAmount };
       }
       const { TaxableAmount, WTAmount } = calculateRowAmounts(row, baseAmount);
-      return { ...row, BaseAmount: baseAmount, TaxableAmount, WTAmount };
+      return {
+        ...row,
+        BaseAmount: baseAmount,
+        TaxableAmount: row.taxableAmountManuallyEdited ? row.TaxableAmount : TaxableAmount,
+        WTAmount: row.wtAmountManuallyEdited ? row.WTAmount : WTAmount,
+      };
     });
     set({ rows });
   },

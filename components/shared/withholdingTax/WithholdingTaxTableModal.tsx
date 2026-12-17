@@ -51,6 +51,7 @@ export function WithholdingTaxTableModal({
   const bpAllowedWTCodes = useWithholdingTaxStore((s) => s.bpAllowedWTCodes);
   const addRow = useWithholdingTaxStore((s) => s.addRow);
   const updateTaxableAmount = useWithholdingTaxStore((s) => s.updateTaxableAmount);
+  const updateWTAmount = useWithholdingTaxStore((s) => s.updateWTAmount);
   const updateAccount = useWithholdingTaxStore((s) => s.updateAccount);
   const removeRow = useWithholdingTaxStore((s) => s.removeRow);
 
@@ -193,7 +194,17 @@ export function WithholdingTaxTableModal({
                           onBlur={(e) => updateTaxableAmount(index, Number(e.target.value) || 0)}
                         />
                       </td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap">{row.WTAmount.toFixed(2)}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <Input
+                          type="number"
+                          step="any"
+                          className="h-7 text-right w-28"
+                          defaultValue={row.WTAmount}
+                          key={`${row.WTCode}-${row.WTAmount}`}
+                          disabled={readOnly}
+                          onBlur={(e) => updateWTAmount(index, Number(e.target.value) || 0)}
+                        />
+                      </td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxCategory(row.Category)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxBaseType(row.BaseType)}</td>
                       <td className="px-3 py-2 whitespace-nowrap">{formatWTaxCriteria(row.Criteria)}</td>
