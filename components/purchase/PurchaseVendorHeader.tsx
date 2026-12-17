@@ -549,7 +549,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
                   savedWTax,
                   defsByCode,
                   String(resolvedDocument.DocDate || "").split("T")[0],
-                  usePurchaseDocument.getState().lines
+                  usePurchaseDocument.getState().lines,
+                  (resolvedDocument as any).DocCurrency
                 );
               }
             });

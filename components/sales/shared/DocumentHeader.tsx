@@ -516,7 +516,8 @@ const hasFieldAccess = (fieldName: string) =>
               savedWTax,
               defsByCode,
               String(resolvedDocument.DocDate || "").split("T")[0],
-              useSalesDocument.getState().lines
+              useSalesDocument.getState().lines,
+              (resolvedDocument as any).DocCurrency
             );
           }
         });

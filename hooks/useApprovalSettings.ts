@@ -15,6 +15,10 @@ export interface ApprovalSettings {
   WithholdingTaxPHandle: string | null;
   PDefaultWTCode: string | null;
   systemCurrency: string | null;
+  defaultSalesItemTaxCode: string | null;
+  defaultSalesServiceTaxCode: string | null;
+  defaultPurchaseItemTaxCode: string | null;
+  defaultPurchaseServiceTaxCode: string | null;
   loaded: boolean;
 }
 
@@ -29,6 +33,10 @@ const PERMISSIVE: ApprovalSettings = {
   WithholdingTaxPHandle: null,
   PDefaultWTCode: null,
   systemCurrency: null,
+  defaultSalesItemTaxCode: null,
+  defaultSalesServiceTaxCode: null,
+  defaultPurchaseItemTaxCode: null,
+  defaultPurchaseServiceTaxCode: null,
   loaded: false,
 };
 
@@ -50,6 +58,10 @@ export function useApprovalSettings(): ApprovalSettings {
         WithholdingTaxPHandle: data.WithholdingTaxPHandle ?? null,
         PDefaultWTCode: data.PDefaultWTCode ?? null,
         systemCurrency: data.SystemCurrency ?? null,
+        defaultSalesItemTaxCode: data.TaxDefinitionforVatitem ?? null,
+        defaultSalesServiceTaxCode: data.TaxDefinitionforVatservice ?? null,
+        defaultPurchaseItemTaxCode: data.TaxGroupforPurchaseItem ?? null,
+        defaultPurchaseServiceTaxCode: data.TaxGroupforServicePurchase ?? null,
         loaded: true,
       });
     });

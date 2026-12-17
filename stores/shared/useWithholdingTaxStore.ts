@@ -30,7 +30,8 @@ interface WithholdingTaxStore {
   addRow: (
     code: WithholdingTaxCodeDefinition,
     postingDate: string,
-    lines: WTaxLiableLine[]
+    lines: WTaxLiableLine[],
+    documentCurrency?: string
   ) => string | null; // returns an error message, or null on success
   updateTaxableAmount: (index: number, value: number) => void;
   updateAccount: (index: number, account: string, accountName?: string) => void;
@@ -42,7 +43,8 @@ interface WithholdingTaxStore {
     saved: WithholdingTaxDataLine[],
     codeDefinitionsByCode: Record<string, WithholdingTaxCodeDefinition>,
     postingDate: string,
-    lines: WTaxLiableLine[]
+    lines: WTaxLiableLine[],
+    documentCurrency?: string
   ) => void;
   reset: () => void;
 }
@@ -65,7 +67,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       bpAccrualCriteria: accrualCriteria,
     }),
 
-  addRow: (code, postingDate, lines) => {
+  addRow: (code, postingDate, lines, documentCurrency) => {
     const { rows } = get();
     if (rows.some((r) => r.WTCode === code.WTCode)) {
       return `Withholding Tax code "${code.WTCode}" is already applied to this document.`;
@@ -91,7 +93,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       Criteria: get().bpAccrualCriteria,
       Rounding: code.RoundingType,
       Account: code.Account,
-      Currency: code.Currency,
+      Currency: code.Currency || documentCurrency,
       invalidForPostingDate: false,
       taxableAmountManuallyEdited: false,
     };
@@ -108,7 +110,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
     const rows = [...get().rows];
     const row = rows[index];
     if (!row) return;
-    const wtAmount = applyRounding((value * row.Rate) / 100, row.Rounding);
+    const wtAmount = applyRounding((value * row.Rate) / 100, row.Rounding, row.Currency);
     rows[index] = {
       ...row,
       TaxableAmount: value,
@@ -142,7 +144,8 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
       }
       const wtAmount = applyRounding(
         (row.TaxableAmount * resolved.rate) / 100,
-        row.Rounding
+        row.Rounding,
+        row.Currency
       );
       return {
         ...row,
@@ -167,7 +170,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
     set({ rows });
   },
 
-  hydrateFromSaved: (saved, codeDefinitionsByCode, postingDate, lines) => {
+  hydrateFromSaved: (saved, codeDefinitionsByCode, postingDate, lines, documentCurrency) => {
     const rows: WithholdingTaxRow[] = saved.map((line) => {
       const codeDef = codeDefinitionsByCode[line.WTCode];
       const resolved = resolveEffectiveRate(codeDef, postingDate);
@@ -188,7 +191,7 @@ export const useWithholdingTaxStore = create<WithholdingTaxStore>((set, get) => 
         Criteria: get().bpAccrualCriteria,
         Rounding: codeDef?.RoundingType || "",
         Account: codeDef?.Account || "",
-        Currency: codeDef?.Currency,
+        Currency: codeDef?.Currency || documentCurrency,
         invalidForPostingDate: !resolved,
         taxableAmountManuallyEdited: true,
       };

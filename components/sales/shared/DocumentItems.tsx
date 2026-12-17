@@ -171,6 +171,7 @@ const setDocumentMode = useSalesDocument(
         service.VatGroupSa ||
         service.VatGourpSa ||
         service.TaxCode ||
+        defaultSalesServiceTaxCode ||
         "";
 
       const selectedTax = freightsWithCharges.find(
@@ -229,6 +230,7 @@ const setDocumentMode = useSalesDocument(
     const targetTaxCode =
       item.VatGourpSa ||
       item.VatGroupSa ||
+      defaultSalesItemTaxCode ||
       "";
 
     const selectedTax = freightsWithCharges.find(
@@ -429,7 +431,7 @@ console.log("UOM DEBUG", {
     });
   };
 
-  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const { multiBranchEnabled, SHandleWT, loaded: approvalSettingsLoaded, defaultSalesItemTaxCode, defaultSalesServiceTaxCode } = useApprovalSettings();
   const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
   const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
   // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
@@ -977,7 +979,7 @@ console.log("UOM DEBUG", {
       Quantity: 1,
       UnitPrice: 0,
       DiscountPercent: 0,
-      TaxCode: "",
+      TaxCode: defaultSalesServiceTaxCode || "",
       TaxRate: 0,
       TaxTotal: 0,
       TaxAmount: 0,

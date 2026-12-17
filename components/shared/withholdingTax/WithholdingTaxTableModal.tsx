@@ -35,6 +35,7 @@ interface WithholdingTaxTableModalProps {
   onClose: () => void;
   postingDate: string;
   lines: WTaxLiableLine[];
+  currency?: string;
   readOnly?: boolean;
 }
 
@@ -43,6 +44,7 @@ export function WithholdingTaxTableModal({
   onClose,
   postingDate,
   lines,
+  currency,
   readOnly = false,
 }: WithholdingTaxTableModalProps) {
   const rows = useWithholdingTaxStore((s) => s.rows);
@@ -85,9 +87,6 @@ export function WithholdingTaxTableModal({
     }
   }, [accountModalOpen, loadChartOfAccounts]);
 
-  // Spec §7: a code with no WithholdingTaxCodes_Lines row effective on or before the
-  // posting date has no rate for that date - it must not be selectable in the picker,
-  // so it's excluded from the list entirely rather than shown disabled.
   const codePickerRows = codeDefs
     .filter((def) => !rows.some((r) => r.WTCode === def.WTCode))
     .map((def) => ({ def, resolved: resolveEffectiveRate(def, postingDate) }))
@@ -102,7 +101,7 @@ export function WithholdingTaxTableModal({
     }));
 
   const handleChooseCode = (item: (typeof codePickerRows)[number]) => {
-    const err = addRow(item._def, postingDate, lines);
+    const err = addRow(item._def, postingDate, lines, currency);
     if (err) {
       toast.error(err);
       return;

@@ -204,7 +204,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   });
 
   const { handleSubmit, reset, watch, setValue, formState: { isSubmitting, isDirty, errors } } = methods;
-  const { reset: lineReset, lines, requester, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, loadedDraftData, fieldAccess, documentMode } = usePurchaseDocument(
+  const { reset: lineReset, lines, requester, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, loadedDraftData, fieldAccess, documentMode, currency } = usePurchaseDocument(
     useShallow(state => ({
       reset: state.reset,
       lines: state.lines,
@@ -217,6 +217,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
       loadedDraftData: state.loadedDraftData,
       fieldAccess: state.fieldAccess,
       documentMode: state.documentMode,
+      currency: state.currency,
     }))
   );
 
@@ -1000,6 +1001,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
             onClose={() => setWtaxTableOpen(false)}
             postingDate={(methods.watch as (name: string) => any)("DocDate")}
             lines={wtaxLines}
+            currency={currency}
             readOnly={isWTaxReadOnly}
           />
 

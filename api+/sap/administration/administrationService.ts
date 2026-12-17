@@ -15,6 +15,10 @@ export interface AdminSettings {
   WithholdingTaxPHandle: string | null;
   PDefaultWTCode: string | null;
   SystemCurrency: string | null;
+  TaxDefinitionforVatitem: string | null;
+  TaxDefinitionforVatservice: string | null;
+  TaxGroupforPurchaseItem: string | null;
+  TaxGroupforServicePurchase: string | null;
 }
 export interface Field {
   FieldId: number;

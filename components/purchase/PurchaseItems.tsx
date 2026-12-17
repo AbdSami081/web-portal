@@ -70,7 +70,7 @@ export function PurchaseItems() {
   const uoms = useUoMStore((state) => state.uoms);
   const config = usePurchaseDocConfig();
   const isTableDisabled = config.isDisabledTable(docStatus);
-  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded } = useApprovalSettings();
+  const { multiBranchEnabled, WithholdingTaxPHandle, loaded: approvalSettingsLoaded, defaultPurchaseItemTaxCode, defaultPurchaseServiceTaxCode } = useApprovalSettings();
   const bpSubjectToWithholdingTax = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
   const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
   const isApplicableWTaxDocType =
@@ -120,7 +120,7 @@ export function PurchaseItems() {
         const accountName = service.Name || service.AccountName || service.ItemName || "";
         const description = service.Description || service.ItemDescription || service.Name || service.ItemName || "";
 
-        const targetTaxCode = service.VatGroupPu || service.VatGourpPu || service.TaxCode || "";
+        const targetTaxCode = service.VatGroupPu || service.VatGourpPu || service.TaxCode || defaultPurchaseServiceTaxCode || "";
         const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
         const taxRate = Number(service.TaxRate || selectedTax?.Rate || 0);
 
@@ -163,7 +163,7 @@ export function PurchaseItems() {
     items.forEach((item) => {
       const price = getCustomerPrice(item.Prices || [], requester?.PriceListNum);
 
-      const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
+      const targetTaxCode = item.VatGroupPu || item.VatGourpPu || defaultPurchaseItemTaxCode || "";
       const selectedTax = freightsWithCharges.find(
         (t) => t.Code === targetTaxCode,
       );
@@ -263,7 +263,7 @@ export function PurchaseItems() {
       }
 
       const price = row.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
-      const targetTaxCode = item.VatGroupPu || item.VatGourpPu || "";
+      const targetTaxCode = item.VatGroupPu || item.VatGourpPu || defaultPurchaseItemTaxCode || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
       const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
@@ -526,7 +526,7 @@ export function PurchaseItems() {
                               Quantity: 1,
                               UnitPrice: 0,
                               DiscountPercent: 0,
-                              TaxCode: "",
+                              TaxCode: defaultPurchaseServiceTaxCode || "",
                               TaxRate: 0,
                               TaxTotal: 0,
                               TaxAmount: 0,

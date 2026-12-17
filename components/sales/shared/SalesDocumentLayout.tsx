@@ -164,28 +164,19 @@ function SalesDocumentLayoutInner<T extends FieldValues>({
   });
 
   const { handleSubmit, reset, watch, setValue, formState: { isSubmitting, isDirty, errors } } = methods;
-  const { reset: lineReset, customer, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, lines, loadedDraftData } = useSalesDocument();
+  const { reset: lineReset, customer, DocEntry, loadFromDocument, isCopying, setIsCopying, udfs: storeUdfs, lines, loadedDraftData, currency } = useSalesDocument();
 
   const authStatus = watch("AuthorizationStatus" as any);
   const wpApprStatus = watch("U_WP_ApprStatus" as any);
 
-  // Withholding Tax right-click menu, wrapped around the whole document (header +
-  // items + footer) rather than just the header fields, so it fires anywhere on the
-  // document per spec §2 ("document header area" meant broadly - confirmed with the
-  // user that a narrower header-only wrap left most of the page unresponsive).
   const { SHandleWT, loaded: wtaxApprovalSettingsLoaded } = useApprovalSettings();
   const wtaxBpSubject = useWithholdingTaxStore((s) => s.bpSubjectToWithholdingTax);
   const wtaxRowCount = useWithholdingTaxStore((s) => s.rows.length);
   const [wtaxTableOpen, setWtaxTableOpen] = useState(false);
-  // Once a document's own WithholdingTaxDataCollection has been hydrated into rows,
-  // keep the UI showing them regardless of the BP-liability fetch's timing - a document
-  // that already carries saved WTax data should never have it silently hidden.
   const isWTaxUiEnabled =
     (wtaxApprovalSettingsLoaded && SHandleWT !== "tNO" && wtaxBpSubject === "boYES") ||
     wtaxRowCount > 0;
   const wtaxDocEntry = watch("DocEntry" as any);
-  // AR Invoice/Credit Memo lock everything but Comments/Attachments once posted
-  // (PostedDocumentUpdateDto) - the WTax table is view-only there on reopen.
   const isWTaxReadOnly =
     !!wtaxDocEntry &&
     Number(wtaxDocEntry) > 0 &&
@@ -958,6 +949,7 @@ const documentMode = useSalesDocument(
             onClose={() => setWtaxTableOpen(false)}
             postingDate={watch("DocDate" as any)}
             lines={lines}
+            currency={currency}
             readOnly={isWTaxReadOnly}
           />
 

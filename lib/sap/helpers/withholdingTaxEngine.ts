@@ -8,14 +8,10 @@ export interface ResolvedRate {
   effectDate: string;
 }
 
-// WithholdingTaxCodes.Category/BaseType/RoundingType are raw SAP Service Layer enum
-// strings (confirmed live: Category "wtcc_Payment", BaseType "wtcbt_Net", RoundingType
-// "rt_CommercialValues") - not the plain "Invoice"/"Net"/"Normal" words the UI shows.
-// Base Type and Category only ever have two possible values each, so rather than
-// hardcode the exact spelling of the second (unconfirmed) variant, treat "not the
-// confirmed value" as the other one.
 const WTAX_CATEGORY_PAYMENT = "wtcc_Payment";
 const WTAX_BASE_TYPE_NET = "wtcbt_Net";
+const WTAX_ROUNDING_TRUNCATED_AU = "rt_TruncatedAU";
+const WTAX_ROUNDING_NONE = "rt_NoRounding";
 
 export function isPaymentCategory(category: string | undefined): boolean {
   return category === WTAX_CATEGORY_PAYMENT;
@@ -38,10 +34,9 @@ export function formatWTaxCriteria(accrualCriteria: string | undefined): string 
 }
 
 export function formatWTaxRounding(roundingType: string | undefined): string {
-  const rt = (roundingType || "").toLowerCase();
-  if (rt.includes("up") || rt.includes("ceil")) return "Ceiling";
-  if (rt.includes("down") || rt.includes("floor")) return "Floor";
-  return "Normal";
+  if (roundingType === WTAX_ROUNDING_TRUNCATED_AU) return "Truncated AU";
+  if (roundingType === WTAX_ROUNDING_NONE) return "No Rounding";
+  return "Commercial Values";
 }
 
 export function resolveEffectiveRate(
@@ -87,10 +82,6 @@ export function computeBaseAmount(
 ): number {
   const liableLines = lines.filter((l) => l.WTLiable !== false);
 
-  // LineTotal in this app already includes tax (see calculateTotals in the sales/
-  // purchase document stores), so it IS the gross amount as-is - Net base type
-  // subtracts the tax back out, Gross base type uses it unchanged. Lines without
-  // a LineTotal yet (e.g. a line still being entered) fall back to Qty*Price+Tax.
   return liableLines.reduce((sum, l) => {
     const gross =
       l.LineTotal !== undefined && l.LineTotal !== null
@@ -102,26 +93,25 @@ export function computeBaseAmount(
   }, 0);
 }
 
-export function applyRounding(value: number, roundingType: string | undefined): number {
-  const rt = (roundingType || "").toLowerCase();
-  if (rt.includes("up") || rt.includes("ceil")) {
-    return Math.ceil(value * 100) / 100;
-  }
-  if (rt.includes("down") || rt.includes("floor")) {
-    return Math.floor(value * 100) / 100;
-  }
+const WTAX_WHOLE_UNIT_CURRENCIES = new Set(["PKR"]);
+
+export function applyRounding(value: number, roundingType: string | undefined, currency?: string): number {
+  if (roundingType === WTAX_ROUNDING_NONE) return value;
+  if (roundingType === WTAX_ROUNDING_TRUNCATED_AU) return Math.trunc(value * 100) / 100;
+  if (currency && WTAX_WHOLE_UNIT_CURRENCIES.has(currency.toUpperCase())) return Math.round(value);
   return Math.round(value * 100) / 100;
 }
 
 export function calculateRowAmounts(
-  row: Pick<WithholdingTaxRow, "TaxablePercent" | "Rate" | "Rounding">,
+  row: Pick<WithholdingTaxRow, "TaxablePercent" | "Rate" | "Rounding" | "Currency">,
   baseAmount: number
 ): { TaxableAmount: number; WTAmount: number } {
   const rawTaxableAmount = (baseAmount * (Number(row.TaxablePercent) || 0)) / 100;
   const taxableAmount = Math.round(rawTaxableAmount * 100) / 100;
   const wtAmount = applyRounding(
     (taxableAmount * (Number(row.Rate) || 0)) / 100,
-    row.Rounding
+    row.Rounding,
+    row.Currency
   );
   return { TaxableAmount: taxableAmount, WTAmount: wtAmount };
 }
