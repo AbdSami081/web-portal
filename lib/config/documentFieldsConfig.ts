@@ -220,7 +220,6 @@ export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
 export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
   { key: "CardCode", title: "Customer/Vendor Code", enabled: true },
   { key: "CardName", title: "Customer/Vendor Name", enabled: true },
-  { key: "NumAtCard", title: "Reference No.", enabled: true },
   { key: "BPL_IDAssignedToInvoice", title: "From Branch", enabled: true },
   { key: "FromWarehouse", title: "From Warehouse", enabled: true },
   { key: "ToWarehouse", title: "To Warehouse", enabled: true },
