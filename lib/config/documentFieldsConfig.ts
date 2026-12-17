@@ -194,7 +194,6 @@ export const SALES_SERVICE_LINE_FIELDS: FieldDef[] = [
   { key: "Freight2Type", title: "Freight 2 Type", enabled: false },
   { key: "Freight2LCAmount", title: "Freight 2 (LC)", enabled: false },
   { key: "Freight2TaxGroup", title: "Freight 2 Tax Group", enabled: false },
-  // Freight 3 is shown as "Advance Tax" per the client's own SAP B1 setup - see note above.
   { key: "Freight3Type", title: "Advance Tax Type", enabled: false },
   { key: "Freight3LCAmount", title: "Advance Tax (LC)", enabled: false },
   { key: "Freight3TaxGroup", title: "Advance Tax Group", enabled: false },
