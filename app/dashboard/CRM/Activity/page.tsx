@@ -233,12 +233,11 @@ export default function ActivityPage() {
         }
         return [...base, newRecord];
       });
-      if (alreadyExists) {
-        setIsExistingDocument(true);
-        reset(newRecord);
-      } else {
-        startNewActivity();
-      }
+      // Keep the saved activity loaded so the next action is an update to this
+      // record, rather than silently switching back to a blank Add form.
+      setIsExistingDocument(true);
+      reset(newRecord);
+      setSearchValue(savedNumber);
       toast.success(`Activity ${savedNumber} ${alreadyExists ? "updated" : "added"} successfully!`);
     } catch (error) {
       toast.error(getSapErrorMessage(error) || `Activity ${nextNumber} could not be saved.`);
