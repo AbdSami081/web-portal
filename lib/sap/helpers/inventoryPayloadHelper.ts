@@ -196,6 +196,7 @@ function buildGoodIssueLines(
     }
 
     if (line.Project) baseFields.ProjectCode = line.Project;
+    if (line.AccountCode) baseFields.AccountCode = line.AccountCode;
 
     if (isPatch) {
       if (line.LineNum !== undefined && line.LineNum !== null && Number(line.LineNum) >= 0) {

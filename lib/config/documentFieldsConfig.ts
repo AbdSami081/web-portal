@@ -258,6 +258,8 @@ export const INVENTORY_GOOD_ISSUE_LINE_FIELDS: FieldDef[] = [
   { key: "UoMCode", title: "UoM Code", enabled: true },
   { key: "UoMName", title: "UoM Name", enabled: true },
   { key: "Project", title: "Project", enabled: true },
+  { key: "AccountCode", title: "Account Code", enabled: true },
+  { key: "AccountName", title: "Account Name", enabled: true },
 ];
 
 export const INVENTORY_TRANSFER_LINE_FIELDS: FieldDef[] = [

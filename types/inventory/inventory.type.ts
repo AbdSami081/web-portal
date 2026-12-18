@@ -14,6 +14,8 @@ export interface InventoryDocumentLine {
     ItemCode: string;
     Dscription?: string;
     Project?: string;
+    AccountCode?: string;
+    AccountName?: string;
     FromWhsCode?: string;
     FromBinLoc?: string;
     WhsCode?: string;

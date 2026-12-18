@@ -26,6 +26,12 @@ import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService";
 import { GenericModal } from "@/modals/GenericModal";
 import { CopyDownField } from "@/components/shared/CopyDownField";
+import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
+
+const glAccountColumns = [
+  { key: "Code", label: "G/L Account" },
+  { key: "Name", label: "Name" },
+];
 
 interface Props {
   index: number;
@@ -52,6 +58,12 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const chartOfAccounts = useChartOfAccountsStore((s) => s.chartOfAccounts);
+  const chartOfAccountsHasMore = useChartOfAccountsStore((s) => s.hasMore);
+  const chartOfAccountsLoading = useChartOfAccountsStore((s) => s.isLoading);
+  const loadChartOfAccounts = useChartOfAccountsStore((s) => s.loadChartOfAccounts);
+  const loadMoreChartOfAccounts = useChartOfAccountsStore((s) => s.loadMoreChartOfAccounts);
 
   const loadProjects = async () => {
     try {
@@ -363,7 +375,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
       )}
 
         {/* UoM Name*/}
-      {isFieldVisible("MeasureUnit") && (
+      {isFieldVisible("UoMName") && (
       <td className="py-2 px-4">
         <Input
           className="h-6 w-full bg-slate-50 cursor-not-allowed"
@@ -398,6 +410,46 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
               />
             </div>
           </CopyDownField>
+        </td>
+      )}
+
+      {isGoodIssue && isFieldVisible("AccountCode") && (
+        <td className="py-2 px-4">
+          <CopyDownField
+            disabled={isRowLocked}
+            onCopyDown={() => copyFieldToLinesBelow(index, "AccountCode", draftLine.AccountCode)}
+          >
+            <div className="flex items-center gap-1 w-full">
+              <Input
+                className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+                value={draftLine.AccountCode || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(draftLine.AccountCode)}
+                onSearch={() => {
+                  if (chartOfAccounts.length === 0 && !chartOfAccountsLoading) {
+                    loadChartOfAccounts();
+                  }
+                  setAccountModalOpen(true);
+                }}
+                onClear={() => patchLine({ AccountCode: "", AccountName: "" })}
+                disabled={isRowLocked}
+              />
+            </div>
+          </CopyDownField>
+        </td>
+      )}
+
+      {isGoodIssue && isFieldVisible("AccountName") && (
+        <td className="py-2 px-4">
+          <Input
+            className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+            value={draftLine.AccountName || ""}
+            disabled
+            readOnly
+          />
         </td>
       )}
 
@@ -453,6 +505,24 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         ]}
         title="Select Project"
         getSelectValue={(item: any) => item.Code || item.code}
+      />
+
+      <GenericModal
+        open={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
+        data={chartOfAccounts}
+        onSelect={(value) => {
+          const selectedAccount = chartOfAccounts.find((a: any) => a.Code === value);
+          if (!selectedAccount) return;
+          patchLine({ AccountCode: selectedAccount.Code, AccountName: selectedAccount.Name });
+          setAccountModalOpen(false);
+        }}
+        columns={glAccountColumns}
+        title="Select G/L Account"
+        onLoadMore={loadMoreChartOfAccounts}
+        hasMore={chartOfAccountsHasMore}
+        isLoading={chartOfAccountsLoading}
+        onRetry={loadChartOfAccounts}
       />
     </>
   );

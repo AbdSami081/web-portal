@@ -104,6 +104,8 @@ export function InvDocumentItems() {
         { key: "UoMCode",   title: "UoM Code",    width: 140 },
         { key: "UoMName",   title: "UoM Name",    width: 140 },
         { key: "Project",   title: "Project",     width: 140 },
+        { key: "AccountCode", title: "Account Code", width: 160 },
+        { key: "AccountName", title: "Account Name", width: 200 },
       ]
     : [
         { key: "serial",    title: "S#",           width: 48  },
