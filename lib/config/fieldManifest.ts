@@ -26,6 +26,8 @@ import {
   INVENTORY_GOOD_RECEIPT_HEADER_FIELDS,
   INVENTORY_GOOD_RECEIPT_LINE_FIELDS,
   OPEN_ITEMS_REPORT_FIELDS,
+  FINANCIAL_JOURNAL_HEADER_FIELDS,
+  FINANCIAL_JOURNAL_LINE_FIELDS,
 } from "./documentFieldsConfig";
 
 export interface DocFieldCatalog {
@@ -100,6 +102,11 @@ const OPEN_ITEMS_REPORT_CATALOG: DocFieldCatalog = {
   line: [],
 };
 
+const FINANCIAL_JOURNAL_CATALOG: DocFieldCatalog = {
+  header: dedupe(resolveFields(FINANCIAL_JOURNAL_HEADER_FIELDS)),
+  line: resolveFields(FINANCIAL_JOURNAL_LINE_FIELDS),
+};
+
 export function getFieldCatalog(
   url: string,
   objectCode: number | string | undefined
@@ -120,6 +127,7 @@ export function getFieldCatalog(
     return SALES_CATALOG;
   }
   if (url.startsWith("/dashboard/production")) return PRODUCTION_CATALOG;
+  if (url.startsWith("/dashboard/Financials")) return FINANCIAL_JOURNAL_CATALOG;
   if (url.startsWith("/dashboard/inventory")) {
     if (code === DocumentType.GoodIssue) return INVENTORY_GOOD_ISSUE_CATALOG;
     if (code === DocumentType.InvTransferReq) return INVENTORY_TRANSFER_REQUEST_CATALOG;

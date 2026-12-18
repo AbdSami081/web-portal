@@ -337,6 +337,35 @@ export const PRODUCTION_FOOTER_FIELDS: FieldDef[] = [
   { key: "PickRmrk", title: "Pick Remark", enabled: true },
 ];
 
+export const FINANCIAL_JOURNAL_HEADER_FIELDS: FieldDef[] = [
+  { key: "Series", title: "Series", enabled: true },
+  { key: "PostingDate", title: "Posting Date", enabled: true },
+  { key: "DueDate", title: "Due Date", enabled: true },
+  { key: "TaxDate", title: "Document Date", enabled: true },
+  { key: "Memo", title: "Remarks", enabled: true },
+  { key: "Origin", title: "Origin", enabled: true },
+  { key: "OriginNo", title: "Origin No.", enabled: true },
+  { key: "TransNo", title: "Trans. No.", enabled: true },
+  { key: "TransactionCode", title: "Trans. Code", enabled: true },
+  { key: "ProjectCode", title: "Project", enabled: true },
+  { key: "Indicator", title: "Indicator", enabled: true },
+  { key: "Reference", title: "Reference 1", enabled: true },
+  { key: "Reference2", title: "Reference 2", enabled: true },
+  { key: "Reference3", title: "Reference 3", enabled: true },
+  { key: "BlanketAgreementNumber", title: "Blanket Agreement", enabled: true },
+];
+
+export const FINANCIAL_JOURNAL_LINE_FIELDS: FieldDef[] = [
+  { key: "AccountCode", title: "G/L Acct/BP Code", enabled: true },
+  { key: "AccountName", title: "G/L Acct/BP Name", enabled: true },
+  { key: "ControlAccount", title: "Control Acct", enabled: true },
+  { key: "Debit", title: "Debit", enabled: true },
+  { key: "Credit", title: "Credit", enabled: true },
+  { key: "LineMemo", title: "Remarks Template", enabled: true },
+  { key: "TaxGroup", title: "Tax Group", enabled: true },
+  { key: "BPLid", title: "Branch", enabled: true },
+];
+
 function copyField(key: "CopyFrom" | "CopyTo", enabled: boolean): FieldDef {
   return { key, title: key === "CopyFrom" ? "Copy From" : "Copy To", enabled };
 }
@@ -350,8 +379,6 @@ const HEADER_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
   [DocumentType.APCreditMemo]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
   [DocumentType.GoodsReturn]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
   [DocumentType.GoodsReturnRequest]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
-  // APDownPaymentInvoice (204) is Purchase-only — a prior version incorrectly
-  // merged in the Sales arrays as well, leaking Sales-only fields into this doc's catalog.
   [DocumentType.APDownPaymentInvoice]: [...PURCHASE_HEADER_FIELDS, ...PURCHASE_DOWNPAYMENT_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
 
   [DocumentType.Quotation]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", false), copyField("CopyTo", true)],
@@ -361,17 +388,17 @@ const HEADER_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
   [DocumentType.SalesReturn]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
   [DocumentType.SalesReturnRequest]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", false), copyField("CopyTo", true)],
   [DocumentType.ARCreditMemo]: [...SALES_HEADER_FIELDS, ...SALES_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", false)],
-  // AR Down Payment Invoice (203, unambiguous) — DPM footer.
   [DocumentType.ARDownPaymentInvoice]: [...SALES_HEADER_FIELDS, ...SALES_DOWNPAYMENT_INVOICE_FOOTER_FIELDS, copyField("CopyFrom", true), copyField("CopyTo", true)],
 
-  // GoodIssue and IssueForProduction share object code 60 — merged (Issue for
-  // Production never offers Copy From, Inventory Good Issue has no copy concept).
   [DocumentType.GoodIssue]: [...INVENTORY_GOOD_ISSUE_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS, ...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", false)],
   [DocumentType.InvTransfer]: [...INVENTORY_TRANSFER_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS],
   [DocumentType.InvTransferReq]: [...INVENTORY_TRANSFER_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS],
   
   [DocumentType.ProductionOrder]: [...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", true)],
   [DocumentType.ReceiptFromProduction]: [...PRODUCTION_HEADER_FIELDS, ...PRODUCTION_FOOTER_FIELDS, copyField("CopyFrom", false)],
+
+  [DocumentType.JournalEntry]: FINANCIAL_JOURNAL_HEADER_FIELDS,
+  [DocumentType.JournalVoucher]: FINANCIAL_JOURNAL_HEADER_FIELDS,
 };
 
 const LINE_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
@@ -400,6 +427,9 @@ const LINE_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
 
   [DocumentType.ProductionOrder]: PRODUCTION_LINE_FIELDS,
   [DocumentType.ReceiptFromProduction]: PRODUCTION_LINE_FIELDS,
+
+  [DocumentType.JournalEntry]: FINANCIAL_JOURNAL_LINE_FIELDS,
+  [DocumentType.JournalVoucher]: FINANCIAL_JOURNAL_LINE_FIELDS,
 };
 
 export function getFieldDef(

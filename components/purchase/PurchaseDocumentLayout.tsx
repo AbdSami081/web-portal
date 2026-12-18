@@ -740,7 +740,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
     if (docType === DocumentType.APInvoice) {
       return isReserveInvoicePage
         ? [DocumentType.PurchaseOrder, DocumentType.PurchaseQuotation]
-        : [DocumentType.GoodsReceiptPO, DocumentType.PurchaseOrder, DocumentType.PurchaseQuotation, DocumentType.PurchaseRequests];
+        : [DocumentType.GoodsReceiptPO, DocumentType.PurchaseOrder, DocumentType.PurchaseQuotation];
     }
     if (docType === DocumentType.APCreditMemo) return [DocumentType.APInvoice, DocumentType.GoodsReceiptPO];
     if (docType === DocumentType.GoodsReturn) return [DocumentType.GoodsReturnRequest, DocumentType.GoodsReceiptPO];

@@ -1,6 +1,6 @@
 // import { MenuItem, SERVER_MENUS } from "@/lib/menu-data";
 
-// const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production"] as const;
+// const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production", "Financials"] as const;
 
 // const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204"]);
 
@@ -126,7 +126,7 @@
 
 import { MenuItem, SERVER_MENUS } from "@/lib/menu-data";
 
-const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production"] as const;
+const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production", "Financials"] as const;
 
 const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204"]);
 

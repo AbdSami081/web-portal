@@ -129,6 +129,24 @@ export function GenericModal<T>({
     }
   };
 
+  // Takes the row explicitly so a double-click commits the row it happened on. Reading
+  // `selected` here instead made double-click depend on the click's state update having
+  // already been flushed, which is why it silently did nothing.
+  const chooseSingle = (item: T) => {
+    if (onRowClick) {
+      onRowClick(item);
+      onClose();
+      setSelected(null);
+      return;
+    }
+    const value = getSelectValue ? getSelectValue(item) : (item as any)[columns[0].key];
+    onSelect(value);
+    onClose();
+    setSelected(null);
+    setLocalSearch("");
+    if (isServerSearch) onSearch!("");
+  };
+
   const handleChoose = () => {
     if (multiple) {
       if (selectedItems.length > 0) {
@@ -141,21 +159,8 @@ export function GenericModal<T>({
         setLocalSearch("");
         if (isServerSearch) onSearch!("");
       }
-    } else {
-      if (selected) {
-        if (onRowClick) {
-          onRowClick(selected);
-          onClose();
-          setSelected(null);
-          return;
-        }
-        const value = getSelectValue ? getSelectValue(selected) : (selected as any)[columns[0].key];
-        onSelect(value);
-        onClose();
-        setSelected(null);
-        setLocalSearch("");
-        if (isServerSearch) onSearch!("");
-      }
+    } else if (selected) {
+      chooseSingle(selected);
     }
   };
 
@@ -301,7 +306,7 @@ export function GenericModal<T>({
                           setSelected(item);
                         }
                       }}
-                      onDoubleClick={!multiple ? handleChoose : undefined}
+                      onDoubleClick={!multiple ? () => chooseSingle(item) : undefined}
                     >
                       {multiple && (
                         <TableCell onClick={(e) => e.stopPropagation()}>

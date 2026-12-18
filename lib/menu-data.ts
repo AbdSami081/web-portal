@@ -385,6 +385,31 @@ export const SERVER_MENUS: MenuItem[] = [
     },
 
     {
+        id: "abc1b04f-8c6e-45f1-a0bf-8eec8b4aea8c",
+        title: "Financials",
+        url: "#",
+        isMain: true,
+        iconName: "Landmark",
+        items: [
+            {
+                id: "410c0ebf-e0f5-4e8b-b532-9e600083689c",
+                title: "Journal Entry",
+                url: "/dashboard/Financials/JournalEntry",
+                objectCode: 30,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+            {
+                id: "1c7a04ef-dfad-4855-91ea-882ef994fd9c",
+                title: "Journal Voucher",
+                url: "/dashboard/Financials/JournalVoucherEntry",
+                objectCode: 28,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+        ],
+    },
+    {
         id: "b8c9d0e1-f2a3-4b5c-9d0e-1f2a3b4c5d6e",
         title: "WP Approval Process",
         url: "#",
