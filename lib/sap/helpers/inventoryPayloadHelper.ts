@@ -6,6 +6,7 @@ import { pickLineUdfs } from "./lineUdfHelper";
 import { sanitizeItemCode } from "./sanitizeItemCode";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { applyDistributionFields } from "./distributionHelper";
 
 interface BuildInventoryPayloadOptions {
   data: any;
@@ -197,6 +198,7 @@ function buildGoodIssueLines(
 
     if (line.Project) baseFields.ProjectCode = line.Project;
     if (line.AccountCode) baseFields.AccountCode = line.AccountCode;
+    applyDistributionFields(line, baseFields);
 
     if (isPatch) {
       if (line.LineNum !== undefined && line.LineNum !== null && Number(line.LineNum) >= 0) {

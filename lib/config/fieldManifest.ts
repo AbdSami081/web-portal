@@ -122,7 +122,7 @@ export function getFieldCatalog(
     return PURCHASE_CATALOG;
   }
   if (url.startsWith("/dashboard/sales")) {
-    if (url === "/dashboard/sales/invoice") return SALES_INVOICE_CATALOG;
+    if (url === "/dashboard/sales/invoice" || url === "/dashboard/sales/reserve-invoice/new") return SALES_INVOICE_CATALOG;
     if (url === "/dashboard/sales/dp_invoice") return SALES_DOWNPAYMENT_INVOICE_CATALOG;
     return SALES_CATALOG;
   }

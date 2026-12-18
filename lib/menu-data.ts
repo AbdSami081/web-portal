@@ -77,6 +77,14 @@ export const SERVER_MENUS: MenuItem[] = [
                   allowFieldsAuth :true
             },
             {
+                id: "2e1c13a6-e359-4eb0-873a-24945aee78c1",
+                title: "A/R Reserve Invoice",
+                url: "/dashboard/sales/reserve-invoice/new",
+                objectCode: 13,
+                isReporting: true,
+                  allowFieldsAuth :true
+            },
+            {
                 id: "c8e1a2f4-7b39-4d82-9e51-2a6d4b8f01c3",
                 title: "Sales Return Request",
                 url: "/dashboard/sales/return_request",

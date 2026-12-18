@@ -127,12 +127,12 @@ function SalesDocumentLayoutInner<T extends FieldValues>({
   skipAutoReset = false,
 }: SalesDocumentLayoutProps<T>) {
 
-  const config = React.useMemo(() => getDocumentConfig(docType), [docType]);
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const config = React.useMemo(() => getDocumentConfig(docType, pathname ?? ""), [docType, pathname]);
   const { mandatoryKeys } = useUicConfig();
   const { allowedActions, menuId } = useDocumentRights(docType);
   const { allowedActions: globalAllowedActions } = useGlobalRights();
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
   const docNav = resolveDocNavParams(searchParams, pathname);
   const headerBadges = useMemo(() => resolveApprovalHeaderBadges(docNav), [docNav]);
 
@@ -323,10 +323,18 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
     },
   });
 
+  const isReserveInvoicePage = pathname?.toLowerCase().includes("reserve-invoice") ?? false;
+
   const copyFromOptions = (() => {
     if (docType === DocumentType.Order) return [DocumentType.Quotation];
     if (docType === DocumentType.Delivery) return [DocumentType.Order, DocumentType.Quotation];
-    if (docType === DocumentType.ARInvoice) return [DocumentType.Delivery, DocumentType.Order, DocumentType.Quotation];
+    if (docType === DocumentType.ARInvoice) {
+      // A/R Reserve Invoice draws from existing stock directly, with no Delivery behind
+      // it - matching Purchase's APReserveInvoice, which excludes GRPO for the same reason.
+      return isReserveInvoicePage
+        ? [DocumentType.Order, DocumentType.Quotation]
+        : [DocumentType.Delivery, DocumentType.Order, DocumentType.Quotation];
+    }
     if (docType === DocumentType.DownPaymentRequest || docType === DocumentType.DownPaymentInvoice) {
       return [DocumentType.Order, DocumentType.Quotation];
     }

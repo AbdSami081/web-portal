@@ -152,6 +152,34 @@ export const invoiceConfig: DocumentConfig = {
   }
 };
 
+// ARReserveInvoice shares ARInvoice's numeric SAP object code (13), so getDocumentConfig
+// can't tell them apart by type alone - it disambiguates by route path instead, same
+// workaround Purchase uses for APInvoice/APReserveInvoice.
+export const ARReserveInvoiceConfig: DocumentConfig = {
+  type: DocumentType.ARReserveInvoice,
+  title: "A/R Reserve Invoice",
+  enableDraft: true,
+  headerFields: {
+    showValidUntil: false
+  },
+  itemColumns: {
+    showWarehouse: true,
+    showDiscount: true,
+    showBackorder: true,
+  },
+  isRowDisabled: (line, headerStatus) => {
+    if (headerStatus === "bost_Close" || headerStatus === "bost_Cancel") return true;
+    if (line.OrderedQty && line.OrderedQty > 0) return true;
+    return false;
+  },
+  isDisabledTable: (headerStatus) => {
+    return headerStatus === "bost_Close" || headerStatus === "bost_Cancel";
+  },
+  hideSubmitButton: (headerStatus) => {
+        return headerStatus === "bost_Close" || headerStatus === "bost_Cancel";
+  }
+};
+
 export const returnRequestConfig: DocumentConfig = {
   type: DocumentType.ReturnRequest,
   title: "Sales Return Request",
@@ -250,14 +278,15 @@ export const downPaymentInvoiceConfig: DocumentConfig = {
   }
 };
 
-export const getDocumentConfig = (type: DocumentType): DocumentConfig => {
+export const getDocumentConfig = (type: DocumentType, pathname = ""): DocumentConfig => {
   switch (type) {
     case DocumentType.Quotation: return quotationConfig;
     case DocumentType.Order: return orderConfig;
     case DocumentType.Delivery: return deliveryConfig;
     case DocumentType.SalesReturn:
     case DocumentType.Return: return returnConfig;
-    case DocumentType.ARInvoice: return invoiceConfig;
+    case DocumentType.ARInvoice:
+      return pathname.toLowerCase().includes("reserve-invoice") ? ARReserveInvoiceConfig : invoiceConfig;
     case DocumentType.ReturnRequest:
     case DocumentType.SalesReturnRequest: return returnRequestConfig;
     case DocumentType.CreditMemo:

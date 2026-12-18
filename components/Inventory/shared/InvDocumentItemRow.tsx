@@ -27,6 +27,9 @@ import { getBusinessPartnerProjects } from "@/api+/sap/BusinessPartner/BPService
 import { GenericModal } from "@/modals/GenericModal";
 import { CopyDownField } from "@/components/shared/CopyDownField";
 import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
+import { costingCodeField, cogsCostingCodeField } from "@/lib/sap/helpers/distributionHelper";
+import { getDistributionRulesCached, type DistributionRule } from "@/api+/sap/master-data/distribution/distributionService";
+import { useActiveDimensions } from "@/hooks/useActiveDimensions";
 
 const glAccountColumns = [
   { key: "Code", label: "G/L Account" },
@@ -64,6 +67,24 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const chartOfAccountsLoading = useChartOfAccountsStore((s) => s.isLoading);
   const loadChartOfAccounts = useChartOfAccountsStore((s) => s.loadChartOfAccounts);
   const loadMoreChartOfAccounts = useChartOfAccountsStore((s) => s.loadMoreChartOfAccounts);
+
+  // Good Issue only, always visible - deliberately not gated by Field Access.
+  const activeDimensions = useActiveDimensions();
+  const [distModalOpen, setDistModalOpen] = useState(false);
+  const [activeDistField, setActiveDistField] = useState("");
+  const [distRuleOptions, setDistRuleOptions] = useState<DistributionRule[]>([]);
+  const [distRulesLoading, setDistRulesLoading] = useState(false);
+
+  const openDistModal = async (field: string, dimension: number) => {
+    setActiveDistField(field);
+    setDistModalOpen(true);
+    setDistRulesLoading(true);
+    try {
+      setDistRuleOptions(await getDistributionRulesCached(dimension));
+    } finally {
+      setDistRulesLoading(false);
+    }
+  };
 
   const loadProjects = async () => {
     try {
@@ -453,6 +474,57 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         </td>
       )}
 
+      {isGoodIssue && activeDimensions.flatMap((n) => {
+        const costingField = costingCodeField(n);
+        const cogsField = cogsCostingCodeField(n);
+        return [
+          <td className="py-2 px-2 w-[160px]" key={costingField}>
+            <CopyDownField
+              disabled={isRowLocked}
+              onCopyDown={() => copyFieldToLinesBelow(index, costingField as any, (draftLine as any)[costingField])}
+            >
+              <div className="flex items-center gap-1">
+                <Input
+                  className="h-6 w-full bg-gray-100 text-left text-xs"
+                  value={(draftLine as any)[costingField] || ""}
+                  disabled
+                  readOnly
+                />
+                <FieldLookupButton
+                  hasValue={Boolean((draftLine as any)[costingField])}
+                  className="h-6 w-6"
+                  onSearch={() => openDistModal(costingField, n)}
+                  onClear={() => patchLine({ [costingField]: "" })}
+                  disabled={isRowLocked}
+                />
+              </div>
+            </CopyDownField>
+          </td>,
+          <td className="py-2 px-2 w-[160px]" key={cogsField}>
+            <CopyDownField
+              disabled={isRowLocked}
+              onCopyDown={() => copyFieldToLinesBelow(index, cogsField as any, (draftLine as any)[cogsField])}
+            >
+              <div className="flex items-center gap-1">
+                <Input
+                  className="h-6 w-full bg-gray-100 text-left text-xs"
+                  value={(draftLine as any)[cogsField] || ""}
+                  disabled
+                  readOnly
+                />
+                <FieldLookupButton
+                  hasValue={Boolean((draftLine as any)[cogsField])}
+                  className="h-6 w-6"
+                  onSearch={() => openDistModal(cogsField, n)}
+                  onClear={() => patchLine({ [cogsField]: "" })}
+                  disabled={isRowLocked}
+                />
+              </div>
+            </CopyDownField>
+          </td>,
+        ];
+      })}
+
       <LineUDFCells
         docType={invConfig.type}
         line={draftLine}
@@ -523,6 +595,23 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         hasMore={chartOfAccountsHasMore}
         isLoading={chartOfAccountsLoading}
         onRetry={loadChartOfAccounts}
+      />
+
+      <GenericModal
+        open={distModalOpen}
+        onClose={() => setDistModalOpen(false)}
+        onSelect={(val) => {
+          patchLine({ [activeDistField]: val });
+          setDistModalOpen(false);
+        }}
+        data={distRuleOptions}
+        isLoading={distRulesLoading}
+        columns={[
+          { key: "Code", label: "Code" },
+          { key: "Name", label: "Name" },
+        ]}
+        title="Select Distribution Rule"
+        getSelectValue={(item: any) => item.Code}
       />
     </>
   );

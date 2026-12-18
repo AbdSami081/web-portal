@@ -3,6 +3,7 @@ export enum DocumentType {
   Order = 17,
   Delivery = 15,
   ARInvoice = 13,
+  ARReserveInvoice = 13,
   Return = 16,
   SalesReturn = 16,
   ReturnRequest = 234000031,

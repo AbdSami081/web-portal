@@ -52,4 +52,14 @@ export interface InventoryDocumentLine {
     BatchNumbers?: any[];
     ManSerNum?: string;
     ManBtchNum?: string;
+    CostingCode?: string;
+    CostingCode2?: string;
+    CostingCode3?: string;
+    CostingCode4?: string;
+    CostingCode5?: string;
+    COGSCostingCode?: string;
+    COGSCostingCode2?: string;
+    COGSCostingCode3?: string;
+    COGSCostingCode4?: string;
+    COGSCostingCode5?: string;
 }

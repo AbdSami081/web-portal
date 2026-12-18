@@ -10,7 +10,7 @@ import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { useSalesDocConfig, useHeaderFetchRef } from "./SalesDocumentLayout";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { toast } from "sonner";
-import { getDocumentsList, getQuotationDocument, getSalesDeliveryDocument, getSalesOrderDocument, getARInvoiceDocument, getSalesReturnDocument, getDraftDocument, closeQuotation, closeSalesOrder, closeDeliveryNote, closeARInvoice, closeSalesReturn, getSalesReturnRequestDocument, getSalesCreditMemoDocument, getARDownPaymentRequestDocument, getARDownPaymentInvoiceDocument } from "@/api+/sap/sales/salesService";
+import { getDocumentsList, getQuotationDocument, getSalesDeliveryDocument, getSalesOrderDocument, getARInvoiceDocument, getSalesReturnDocument, getDraftDocument, closeQuotation, closeSalesOrder, closeDeliveryNote, closeARInvoice, closeARReserveInvoice, closeSalesReturn, getSalesReturnRequestDocument, getSalesCreditMemoDocument, getARDownPaymentRequestDocument, getARDownPaymentInvoiceDocument } from "@/api+/sap/sales/salesService";
 import { resolveUserNames } from "@/lib/sap/helpers/userNameCache";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorDialog";
@@ -139,7 +139,13 @@ export function DocumentHeader() {
       case DocumentType.Quotation: return closeQuotation(entry);
       case DocumentType.Order: return closeSalesOrder(entry);
       case DocumentType.Delivery: return closeDeliveryNote(entry);
-      case DocumentType.ARInvoice: return closeARInvoice(entry);
+      case DocumentType.ARInvoice:
+        // ARReserveInvoice shares ARInvoice's numeric value (13) and so can never be
+        // reached as its own case label - branch on the route instead, so closing a
+        // Reserve Invoice checks its own CloseDocument right, not A/R Invoice's.
+        return pathname?.toLowerCase().includes("reserve-invoice")
+          ? closeARReserveInvoice(entry)
+          : closeARInvoice(entry);
       case DocumentType.SalesReturn: return closeSalesReturn(entry);
       default: return Promise.reject(new Error("Close is not supported for this document type"));
     }

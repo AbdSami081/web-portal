@@ -28,6 +28,8 @@ import { linesNeedBatchAllocation } from "@/lib/sap/helpers/serialBatchHelper";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
+import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
+import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 export function InvDocumentItems() {
@@ -91,6 +93,15 @@ export function InvDocumentItems() {
   const docEntry = watch("DocEntry");
   const isEditMode = isLineLockedDocType && Boolean(docEntry && Number(docEntry) > 0);
 
+  // Good Issue only, deliberately not routed through Field Access (always visible,
+  // no admin toggle) - matches how WTLiable/BPLid bypass the fieldAccess gate below.
+  const activeDimensions = useActiveDimensions();
+  const dimensionLabels = useDimensionLabels();
+  const distributionFieldKeys = useMemo(
+    () => activeDimensions.flatMap((n) => [costingCodeField(n), cogsCostingCodeField(n)]),
+    [activeDimensions]
+  );
+
   const columns = (isGoodIssue
     ? [
         { key: "serial",    title: "S#",          width: 48  },
@@ -106,6 +117,10 @@ export function InvDocumentItems() {
         { key: "Project",   title: "Project",     width: 140 },
         { key: "AccountCode", title: "Account Code", width: 160 },
         { key: "AccountName", title: "Account Name", width: 200 },
+        ...activeDimensions.flatMap((n) => [
+          { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
+          { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
+        ]),
       ]
     : [
         { key: "serial",    title: "S#",           width: 48  },
@@ -122,12 +137,12 @@ export function InvDocumentItems() {
         { key: "UoMName",   title: "UoM Name",     width: 140 },
         { key: "Project",   title: "Project",      width: 140 },
       ]
-  ).filter((col) => (multiBranchEnabled || col.key !== "BPLid") && (col.key === "serial" || col.key === "actions" || (fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false)));
+  ).filter((col) => (multiBranchEnabled || col.key !== "BPLid") && (col.key === "serial" || col.key === "actions" || distributionFieldKeys.includes(col.key) || (fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false)));
 
   const lineUdfs = useLineUDFs(config.type);
   const columnsWithUdf = useMemo(
     () => [...columns, ...lineUdfColumns(lineUdfs, fieldAccess)],
-    [isGoodIssue, isTransferRequest, lineUdfs, multiBranchEnabled, fieldAccess]
+    [isGoodIssue, isTransferRequest, lineUdfs, multiBranchEnabled, fieldAccess, activeDimensions]
   );
 
   const handleOnSelectItems = (items: Item[]) => {

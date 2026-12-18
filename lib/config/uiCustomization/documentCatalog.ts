@@ -2,7 +2,7 @@
 
 // const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production", "Financials"] as const;
 
-// const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204"]);
+// const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204", "13"]);
 
 // const DISTINCT_KEYS: Record<string, string> = {
 //   "/dashboard/purchase/invoice/new": "18",
@@ -128,11 +128,12 @@ import { MenuItem, SERVER_MENUS } from "@/lib/menu-data";
 
 const DOCUMENT_MODULES = ["Sales", "Purchase", "Inventory", "Production", "Financials"] as const;
 
-const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204"]);
+const SHARED_OBJECT_CODES = new Set(["18", "59", "60", "204", "13"]);
 
 const DISTINCT_KEYS: Record<string, string> = {
   "/dashboard/purchase/invoice/new": "18",
   "/dashboard/purchase/reserve-invoice/new": "18R",
+  "/dashboard/sales/reserve-invoice/new": "13R",
   "/dashboard/sales/dp_request": "204",
   "/dashboard/purchase/apdownpaymentinvoice": "204P",
   "/dashboard/inventory/Good_Issue": "60",

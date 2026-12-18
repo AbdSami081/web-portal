@@ -201,6 +201,31 @@ export const patchARInvoice = async (docEntry: number, payload: any): Promise<an
   return res.data;
 };
 
+export const postARReserveInvoice = async (payload: any, asDraft = false): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/ReserveInvoices?asDraft=${asDraft}`, withDefaultBPLId(payload));
+  if (!res.data) return null;
+
+  const doc: BaseSalesDocument = {
+    ...res.data,
+    comments: res.data.Comments ?? "",
+    DocumentLines: (res.data.DocumentLines || []).map((line: any) => ({
+      ...line,
+    })),
+  };
+
+  return doc;
+};
+
+export const patchARReserveInvoice = async (docEntry: number, payload: any): Promise<any | null> => {
+  const res = await apiClient.patch(`api/Sales/ReserveInvoices/${docEntry}`, withDocumentReferences(payload));
+  return res.data;
+};
+
+export const closeARReserveInvoice = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Sales/ReserveInvoices/${docEntry}/Close`);
+  return res.data;
+};
+
 export const patchSalesReturn = async (docEntry: number, payload: any): Promise<any | null> => {
   const res = await apiClient.patch(`api/Sales/Returns/${docEntry}`, withDocumentReferences(payload));
   return res.data;
