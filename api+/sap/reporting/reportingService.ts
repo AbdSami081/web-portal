@@ -14,18 +14,12 @@ export interface ReportParameter {
   U_ComponentType: string;
   U_ParamType: string;
   U_ParamValues?: ReportParameterValue[];
-  // True when U_ParamValues is only a capped first page from CrystalReportService's
-  // SQL-literal resolver (a parameter named e.g. "@Select * From OITM") rather than a
-  // small, fixed, authored list — ReportParameterModal uses this to decide whether to
-  // offer search + "Next" (via searchParameterValues) instead of a plain closed list.
   Searchable?: boolean;
+  U_PromptText?: string;
+  U_IsMultiColumn?: boolean;
+  U_IsOptional?: string;
 }
 
-// Shape of a parameter as returned LIVE by CrystalReportingAPI's
-// GetReportParametersWithValues endpoint (lowercase keys — see
-// Models/ReportParameterInfo.cs in that project). Distinct from ReportParameter
-// above: this is what you get straight from Crystal, before it's been imported/
-// persisted into the UDT.
 export interface LiveReportParameterValue {
   value: string;
   description?: string;
@@ -37,10 +31,22 @@ export interface LiveReportParameter {
   componentType: string;
   values?: LiveReportParameterValue[];
   searchable?: boolean;
+  promptText?: string;
+  isMultiColumn?: boolean;
+  isOptional?: boolean;
 }
 
-// One page of a searchable dropdown parameter's values (CrystalReportingAPI's
-// SearchParameterValues) — hasMore tells the modal whether to keep showing "Next".
+export interface ReportParameterRow {
+  [column: string]: string | null;
+}
+
+export interface ReportParameterRowResult {
+  columns: string[];
+  keyColumn: string;
+  rows: ReportParameterRow[];
+  hasMore: boolean;
+}
+
 export interface ReportParameterSearchResult {
   values: ReportParameterValue[];
   hasMore: boolean;
@@ -99,7 +105,6 @@ export interface ReportAccessPayload {
 export const isEmbeddedQueryParam = (paramName: string): boolean =>
   /^@?\s*select\s+/i.test(paramName || "");
 
-/** Main-report keys filled automatically from company DB / document context. */
 export const SYSTEM_REPORT_PARAM_NAMES = new Set([
   "schema@",
   "schema",
@@ -112,10 +117,6 @@ export const SYSTEM_REPORT_PARAM_NAMES = new Set([
 export const isSystemReportParameter = (paramName: string): boolean =>
   SYSTEM_REPORT_PARAM_NAMES.has((paramName || "").trim().toLowerCase());
 
-/**
- * SAP B1 Crystal layouts expose many subreport/formula parameters (Pm-@TotalBeforeTax,
- * Pm-OQUT.DocEntry, …). They are not user prompts — Crystal fills them from main keys.
- */
 export const isSapInternalReportParameter = (paramName: string): boolean =>
   /^pm-/i.test((paramName || "").trim());
 
@@ -140,10 +141,6 @@ export const getReportParameters = async (
   return response.data;
 };
 
-// Pages/searches a single Searchable dropdown parameter (CrystalReportingAPI's
-// SearchParameterValues) — paramName must be passed back exactly as returned by
-// getReportParameters/the persisted catalog so it still matches the "@Select Col
-// From Table" pattern server-side.
 export const searchParameterValues = async (
   filePath: string,
   paramName: string,
@@ -163,6 +160,29 @@ export const searchParameterValues = async (
 
   const response = await reportingApiClient.get(
     `api/reports/SearchParameterValues?${params.toString()}`
+  );
+  return response.data;
+};
+
+export const searchParameterRows = async (
+  filePath: string,
+  paramName: string,
+  database: string | undefined,
+  search: string,
+  offset: number,
+  limit = 20
+): Promise<ReportParameterRowResult> => {
+  const params = new URLSearchParams({
+    filePath,
+    paramName,
+    offset: String(offset),
+    limit: String(limit),
+  });
+  if (database) params.append("database", database);
+  if (search) params.append("search", search);
+
+  const response = await reportingApiClient.get(
+    `api/reports/SearchParameterRows?${params.toString()}`
   );
   return response.data;
 };

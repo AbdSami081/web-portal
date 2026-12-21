@@ -115,6 +115,9 @@ export default function ReportGeneratePage() {
               U_ComponentType: "Dropdown",
               U_ParamValues: fresh.values.map(v => ({ Value: v.value, Description: v.description })),
               Searchable: fresh.searchable,
+              U_PromptText: fresh.promptText || p.U_PromptText,
+              U_IsMultiColumn: fresh.isMultiColumn,
+              U_IsOptional: fresh.isOptional ? "Y" : p.U_IsOptional,
             };
           });
         } catch (error) {
@@ -171,17 +174,21 @@ export default function ReportGeneratePage() {
     if (!selectedReport) return;
 
     const parametersObject: Record<string, string> = {};
+    const missingMandatory: string[] = [];
 
     (selectedReport.Parameters || []).forEach((p) => {
-      parametersObject[p.U_ParamName] = paramValues[p.U_ParamName] || "";
+      const value = paramValues[p.U_ParamName] || "";
+      if (!value.trim()) {
+        if (p.U_IsOptional !== "Y") {
+          missingMandatory.push(p.U_PromptText || p.U_ParamName);
+        }
+        return;
+      }
+      parametersObject[p.U_ParamName] = value;
     });
 
-    const hasEmpty = Object.values(parametersObject).some(
-      (value) => !String(value).trim()
-    );
-
-    if (hasEmpty) {
-      toast.error("Please fill all parameter values");
+    if (missingMandatory.length > 0) {
+      toast.error(`Please fill required parameter${missingMandatory.length > 1 ? "s" : ""}: ${missingMandatory.join(", ")}`);
       return;
     }
 

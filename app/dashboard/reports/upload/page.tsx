@@ -198,6 +198,8 @@ export default function ReportsManagePage() {
             type: p.type,
             componentType: hasValues ? "Dropdown" : /date/i.test(p.type || "") ? "Date" : "Input",
             values: hasValues ? p.values : undefined,
+            promptText: p.promptText,
+            isOptional: p.isOptional,
           };
         });
         
@@ -271,6 +273,8 @@ export default function ReportsManagePage() {
           name: p.name,
           type: p.type,
           componentType: paramConfigs[`${payload.fileName}_${p.name}`]?.componentType || "Input",
+          promptText: p.promptText,
+          isOptional: p.isOptional,
         })),
       }));
 
@@ -536,10 +540,22 @@ export default function ReportsManagePage() {
                     return (
                       <div key={pIndex} className="p-4 rounded-lg border border-slate-300 bg-white shadow-sm space-y-4">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
-                          <span className="text-sm font-bold text-slate-800 truncate max-w-[150px]" title={param.name}>
-                            {param.name}
-                          </span>
-                          <Badge variant="secondary" className="text-[10px] uppercase font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                          <div className="min-w-0">
+                            <span className="text-sm font-bold text-slate-800 truncate flex items-center gap-1" title={param.name}>
+                              {param.name}
+                              {param.isOptional ? (
+                                <span className="text-[9px] font-normal text-slate-400 normal-case">(optional)</span>
+                              ) : (
+                                <span className="text-red-500">*</span>
+                              )}
+                            </span>
+                            {param.promptText && (
+                              <span className="text-[10px] text-slate-400 truncate block" title={param.promptText}>
+                                {param.promptText}
+                              </span>
+                            )}
+                          </div>
+                          <Badge variant="secondary" className="text-[10px] uppercase font-bold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
                             {friendlyParamType(param.type)}
                           </Badge>
                         </div>
