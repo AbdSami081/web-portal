@@ -161,7 +161,16 @@ export const searchParameterValues = async (
   const response = await reportingApiClient.get(
     `api/reports/SearchParameterValues?${params.toString()}`
   );
-  return response.data;
+  // CrystalReportingAPI serializes this as lowercase ("value"/"description" -
+  // ReportParameterValueInfo's own JsonProperty names), not the PascalCase
+  // Value/Description every other consumer of ReportParameterValue expects (the
+  // persisted/live-refresh path already converts this correctly in generate/page.tsx) -
+  // map it here too so a live search/"Next" page doesn't render blank rows.
+  const raw = response.data as { values?: { value: string; description?: string }[]; hasMore: boolean };
+  return {
+    values: (raw.values || []).map((v) => ({ Value: v.value, Description: v.description })),
+    hasMore: raw.hasMore,
+  };
 };
 
 export const searchParameterRows = async (

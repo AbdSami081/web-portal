@@ -18,15 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { ChevronsUpDown, Loader2, Printer, Search, Settings2, X } from "lucide-react";
+import { Loader2, Printer, Search, Settings2, X } from "lucide-react";
 import { searchParameterValues, searchParameterRows, ReportParameterRow } from "@/api+/sap/reporting/reportingService";
 import {
   Table,
@@ -117,71 +109,80 @@ function SearchableParamDropdown({
     }
   };
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) {
+      setQuery("");
+      runSearch("");
+    }
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          className="w-full justify-between h-10 text-sm font-normal border-slate-300 text-slate-700"
-        >
-          <span className="truncate">
-            {selected ? selected.Description || selected.Value : value || "Select a value"}
-          </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[420px] max-w-[90vw] p-0" align="start">
-        <Command shouldFilter={false}>
-          <CommandInput
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full justify-between h-10 text-sm font-normal border-slate-300 text-slate-700"
+        onClick={() => handleOpenChange(true)}
+      >
+        <span className="truncate">
+          {selected ? selected.Description || selected.Value : value || "Select a value"}
+        </span>
+        <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+      </Button>
+
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="sm:max-w-xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-base">Select a value</DialogTitle>
+          </DialogHeader>
+
+          <Input
             placeholder="Search..."
             value={query}
-            onValueChange={handleQueryChange}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            className="shrink-0"
           />
-          <CommandList>
+
+          <div className="flex-1 min-h-0 overflow-auto border rounded-md">
             {!loading && items.length === 0 && (
-              <CommandEmpty>No results found.</CommandEmpty>
+              <div className="text-center text-sm text-zinc-400 h-20 flex items-center justify-center">
+                No results found.
+              </div>
             )}
             {items.map((v, idx) => (
-              <CommandItem
+              <div
                 key={`${v.Value}-${idx}`}
-                value={v.Value}
-                onSelect={() => {
+                className="px-4 py-2.5 text-sm cursor-pointer hover:bg-zinc-50 border-b last:border-b-0"
+                onClick={() => {
                   onChange(v.Value);
                   setOpen(false);
                 }}
               >
                 {v.Description || v.Value}
-              </CommandItem>
-            ))}
-            {hasMore && (
-              <div className="p-1 border-t">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full text-xs text-blue-600 hover:bg-blue-50"
-                  disabled={loading}
-                  onClick={loadMore}
-                >
-                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />}
-                  Next
-                </Button>
               </div>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+            ))}
+          </div>
+
+          {hasMore && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full text-xs text-blue-600 hover:bg-blue-50 shrink-0"
+              disabled={loading}
+              onClick={loadMore}
+            >
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />}
+              Next
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
-// Magnifier-triggered full-row picker for an IsMultiColumn parameter (CrystalReportService's
-// "@Select * From Table" resolver — no named column, so collapsing to one column would
-// often be a bare numeric key with no human-readable label attached). Opens a modal
-// showing every column of the source table, search + "Next" paginated the same way
-// SearchableParamDropdown does, and selects the row's keyColumn value on click.
 function SearchableParamTableModal({
   paramName,
   filePath,
