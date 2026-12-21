@@ -31,7 +31,11 @@ import { CRMFooter } from "@/components/CRM/CRMFooter";
 import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { getCampaign, getCampaigns, patchCampaign, postCampaign } from "@/api+/sap/crm/crmService";
+import { getCampaignResponseTypes } from "@/api+/sap/crm/crmService";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { useAuth } from "@/context/authContext";
+import { getBusinessPartnerByCode, getBpChannelContactOptions, getBusinessPartnerGroups } from "@/api+/sap/BusinessPartner/BPService";
+import { BusinessPartnerLookupDialog } from "@/components/CRM/BusinessPartnerLookupDialog";
 
 
 type TargetBP = {
@@ -107,6 +111,35 @@ type CampaignRecord = {
   Items: ItemRow[];
   Partners: PartnerRow[];
 };
+
+type StoredCampaignRecord = CampaignRecord & { id: string };
+
+const LOCAL_CAMPAIGN_STORAGE_KEY = "crm.campaign.local-records.v1";
+
+function readLocalCampaigns(): StoredCampaignRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(LOCAL_CAMPAIGN_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is StoredCampaignRecord =>
+          item && typeof item === "object" && typeof item.CampaignNo === "string" && !!item.CampaignNo,
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeLocalCampaign(record: StoredCampaignRecord) {
+  if (typeof window === "undefined") return;
+  try {
+    const byNumber = new Map(readLocalCampaigns().map((item) => [item.CampaignNo, item]));
+    byNumber.set(record.CampaignNo, record);
+    window.localStorage.setItem(LOCAL_CAMPAIGN_STORAGE_KEY, JSON.stringify(Array.from(byNumber.values())));
+  } catch {
+    // Keep the API operation successful if browser storage is unavailable.
+  }
+}
 
 const CAMPAIGN_DOCUMENT_GROUPS = [
   ["Sales Quotation", "Sales Order", "Deliveries", "Return Request", "Returns", "A/R Invoices", "A/R Credit Memos", "A/R Down Payment"],
@@ -236,18 +269,31 @@ type RawCampaign = {
 
 const CAMPAIGN_TYPE_MAP: Record<string, string> = {
   ctEmail: "E-Mail",
+  ctMail: "Mail",
+  ctFax: "Fax",
   ctPhoneCall: "Phone Call",
-  ctDirectMail: "Direct Mail",
-  ctAdvertisement: "Advertisement",
-  ctEvent: "Event",
+  ctMeeting: "Meeting",
+  ctSMS: "SMS",
+  ctWeb: "Web",
+  ctOthers: "Others",
+  // Legacy values are normalized to the valid SAP campaign types.
+  ctDirectMail: "Mail",
+  ctAdvertisement: "Others",
+  ctEvent: "Others",
 };
 
 const CAMPAIGN_TYPE_REVERSE_MAP: Record<string, string> = {
   "E-Mail": "ctEmail",
+  Mail: "ctMail",
+  Fax: "ctFax",
   "Phone Call": "ctPhoneCall",
-  "Direct Mail": "ctDirectMail",
-  "Advertisement": "ctAdvertisement",
-  "Event": "ctEvent",
+  Meeting: "ctMeeting",
+  SMS: "ctSMS",
+  Web: "ctWeb",
+  Others: "ctOthers",
+  "Direct Mail": "ctMail",
+  Advertisement: "ctOthers",
+  Event: "ctOthers",
 };
 
 const STATUS_MAP: Record<string, string> = {
@@ -1294,6 +1340,7 @@ const COL = [
 
 
 export default function CampaignPage() {
+  const { user } = useAuth();
   const {
     control,
     register,
@@ -1336,9 +1383,128 @@ export default function CampaignPage() {
   const [isPayloadModalOpen, setIsPayloadModalOpen] = useState(false);
   const [payloadPreview, setPayloadPreview] = useState<string>("");
   const [isExistingDocument, setIsExistingDocument] = useState(false);
+  const [isBusinessPartnerPickerOpen, setIsBusinessPartnerPickerOpen] = useState(false);
+  const [businessPartnerPickerIndex, setBusinessPartnerPickerIndex] = useState<number | null>(null);
+  const [campaignContactOptions, setCampaignContactOptions] = useState<{ value: string; label: string; cardCode: string }[]>([]);
+  const [businessPartnerGroupOptions, setBusinessPartnerGroupOptions] = useState<{ value: string; label: string; type: string }[]>([]);
+  const [campaignResponseOptions, setCampaignResponseOptions] = useState<{ value: string; label: string }[]>([]);
+  const currentUserName = user?.fullName || user?.userName || "";
+
+  const displayCampaignOwner = (owner: string) => {
+    if (!owner) return currentUserName;
+    return user?.empId && String(owner) === String(user.empId) ? currentUserName : owner;
+  };
+  const isCurrentCampaignUser = (value: string) =>
+    [user?.sapUserId, user?.empId, user?.userCode]
+      .filter((identity) => identity != null && identity !== "")
+      .some((identity) => String(identity) === value);
+  const displayCampaignRecord = async (record: CampaignRecord & { id: string }) => {
+    const targetBPs = await Promise.all(record.TargetBPs.map(async (bp) => {
+      let resolvedBP = bp;
+      if (bp.BPCode && !bp.BPName) {
+        try {
+          const partner = await getBusinessPartnerByCode(bp.BPCode);
+          if (partner) resolvedBP = { ...bp, BPName: partner.CardName };
+        } catch (error) {
+          console.error("Campaign Business Partner lookup failed:", error);
+        }
+      }
+      return {
+        ...resolvedBP,
+        Name: isCurrentCampaignUser(resolvedBP.Name) ? currentUserName : resolvedBP.Name,
+      };
+    }));
+    return { ...record, Owner: displayCampaignOwner(record.Owner), TargetBPs: targetBPs };
+  };
+
+  const resolveCampaignBPName = async (index: number, code: string) => {
+    const normalizedCode = code.trim();
+    const codePath = `TargetBPs.${index}.BPCode` as const;
+    const namePath = `TargetBPs.${index}.BPName` as const;
+    if (!normalizedCode) {
+      setValue(namePath, "");
+      return;
+    }
+    try {
+      const partner = await getBusinessPartnerByCode(normalizedCode);
+      setValue(namePath, partner?.CardName ?? "");
+      if (partner) {
+        setValue(codePath, partner.CardCode);
+        const contactPath = `TargetBPs.${index}.Contact` as const;
+        const selectedContact = getValues(contactPath);
+        if (selectedContact && !campaignContactOptions.some((contact) => contact.value === selectedContact && contact.cardCode === partner.CardCode)) {
+          setValue(contactPath, "");
+        }
+      } else {
+        setValue(`TargetBPs.${index}.Contact`, "");
+      }
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Business Partner details could not be loaded.");
+    }
+  };
+
+  const handleChooseCampaignBP = (
+    partner: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerLookup,
+    contact: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerContactLookup | null,
+  ) => {
+    if (businessPartnerPickerIndex == null) return;
+    const index = businessPartnerPickerIndex;
+    setValue(`TargetBPs.${index}.BPCode`, partner.CardCode);
+    setValue(`TargetBPs.${index}.BPName`, partner.CardName);
+    setValue(`TargetBPs.${index}.Contact`, contact ? String(contact.InternalCode) : "");
+    setValue(`TargetBPs.${index}.FirstName`, contact?.FirstName ?? "");
+    setValue(`TargetBPs.${index}.MiddleName`, contact?.MiddleName ?? "");
+    setValue(`TargetBPs.${index}.LastName`, contact?.LastName ?? contact?.Name ?? "");
+    setBusinessPartnerPickerIndex(null);
+  };
+
+  useEffect(() => {
+    if (currentUserName && !isExistingDocument) setValue("Owner", currentUserName);
+  }, [currentUserName, isExistingDocument, setValue]);
+
+  useEffect(() => {
+    let active = true;
+    getBpChannelContactOptions().then((contacts) => {
+      if (!active) return;
+      setCampaignContactOptions(contacts.flatMap((contact) => {
+        const value = String(contact.InternalCode ?? contact.ContactPersonCode ?? "");
+        const label = [contact.FirstName, contact.MiddleName, contact.LastName].filter(Boolean).join(" ") || String(contact.Name ?? value);
+        const cardCode = String(contact.CardCode ?? "").trim();
+        return value && cardCode ? [{ value, label, cardCode }] : [];
+      }));
+    }).catch((error) => console.error("Load Campaign contacts Error:", error));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getCampaignResponseTypes().then((responses) => {
+      if (!active) return;
+      setCampaignResponseOptions(responses
+        .filter((response) => response.IsActive == null || response.IsActive === "tYES")
+        .map((response) => ({ value: response.ResponseType, label: response.ResponseTypeDescription }))
+        .filter((response) => response.value && response.label));
+    }).catch((error) => console.error("Load Campaign response types Error:", error));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getBusinessPartnerGroups().then((groups) => {
+      if (!active) return;
+      setBusinessPartnerGroupOptions(groups.map((group) => ({
+        value: String(group.Name ?? ""),
+        label: String(group.Name ?? ""),
+        type: String(group.Type ?? ""),
+      })).filter((group) => group.value));
+    }).catch((error) => console.error("Load Business Partner groups Error:", error));
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    const localCampaigns = readLocalCampaigns();
+    if (localCampaigns.length) setCampaigns(localCampaigns);
     const loadCampaigns = async () => {
       try {
         const apiCampaigns = await getCampaigns();
@@ -1347,7 +1513,9 @@ export default function CampaignPage() {
         const mapped = source.map((campaign: any) =>
           "CampaignNumber" in campaign ? mapRawCampaignToRecord(campaign) : campaign
         );
-        setCampaigns(mapped);
+        const byNumber = new Map(mapped.map((campaign) => [campaign.CampaignNo, campaign]));
+        localCampaigns.forEach((campaign) => byNumber.set(campaign.CampaignNo, campaign));
+        setCampaigns(Array.from(byNumber.values()));
 
         const rawByNo: Record<string, any> = {};
         source.forEach((campaign: any) => {
@@ -1358,7 +1526,7 @@ export default function CampaignPage() {
         setRawCampaignsByNo(rawByNo);
       } catch (error) {
         if (cancelled) return;
-        setCampaigns([]);
+        setCampaigns(localCampaigns);
         toast.error(getSapErrorMessage(error) || "Campaigns could not be loaded from the API.");
       } finally {
         if (!cancelled) reset(makeEmptyForm());
@@ -1395,15 +1563,10 @@ export default function CampaignPage() {
       id: exists ? campaigns.find((c) => c.CampaignNo === number)!.id : `c-${Date.now()}`,
     };
     const payload = buildPayload(record);
-    const patchPayload = {
-      ...payload,
-      StartDate: data.StartDate || null,
-      FinishDate: data.EndDate || null,
-    };
 
     try {
       const response = exists
-        ? await patchCampaign(number, patchPayload)
+        ? await patchCampaign(number, { ...payload, CampaignNumber: Number(number) })
         : await postCampaign(payload);
       const responseRecord =
         response && typeof response === "object" && !Array.isArray(response)
@@ -1446,21 +1609,22 @@ export default function CampaignPage() {
         toast.error("Campaign was saved, but the API did not return its Campaign No. Refresh the list before editing it.");
         return;
       }
-
-      const savedRecord =
-        refreshedRecords?.find((campaign) => campaign.CampaignNo === savedNumber) ??
-        { ...record, CampaignNo: savedNumber };
+      const savedRecord: StoredCampaignRecord = {
+        ...(refreshedRecords?.find((campaign) => campaign.CampaignNo === savedNumber) ?? {} as StoredCampaignRecord),
+        ...record,
+        CampaignNo: savedNumber,
+        id: record.id,
+      };
+      storeLocalCampaign(savedRecord);
       setCampaigns((current) => {
-        const base = refreshedRecords ?? current;
-        const alreadyListed = base.some((campaign) => campaign.CampaignNo === savedNumber);
-        if (alreadyListed) {
-          return base.map((campaign) =>
-            campaign.CampaignNo === savedNumber ? savedRecord : campaign,
-          );
-        }
-        return [...base, savedRecord];
+        const byNumber = new Map((refreshedRecords ?? current).map((campaign) => [campaign.CampaignNo, campaign]));
+        current.forEach((campaign) => {
+          if (!byNumber.has(campaign.CampaignNo)) byNumber.set(campaign.CampaignNo, campaign);
+        });
+        byNumber.set(savedNumber, savedRecord);
+        return Array.from(byNumber.values());
       });
-      reset(savedRecord);
+      reset(await displayCampaignRecord(savedRecord));
       setIsExistingDocument(true);
       toast.success(`Campaign ${savedNumber} ${exists ? "updated" : "added"} successfully!`);
     } catch (error) {
@@ -1474,6 +1638,7 @@ export default function CampaignPage() {
 
   const handleCancel = () => {
     reset(makeEmptyForm());
+    if (currentUserName) setValue("Owner", currentUserName);
     setSelectedBPIndex(null);
     setIsExistingDocument(false);
   };
@@ -1521,7 +1686,7 @@ export default function CampaignPage() {
       }
     }
     if (found) {
-      reset(found);
+      reset(await displayCampaignRecord(found));
       setIsExistingDocument(true);
       toast.success("Campaign loaded successfully.");
     } else {
@@ -1545,13 +1710,13 @@ export default function CampaignPage() {
     );
   });
 
-  const handleChooseSelected = () => {
+  const handleChooseSelected = async () => {
     const found = campaigns.find((c) => c.CampaignNo === selectedListNumber);
     if (!found) {
       toast.error("Select a row first.");
       return;
     }
-    reset(found);
+    reset(await displayCampaignRecord(found));
     setIsExistingDocument(true);
     setSearchValue(found.CampaignNo);
     setIsListModalOpen(false);
@@ -1645,7 +1810,9 @@ export default function CampaignPage() {
       CampaignName: data.CampaignName,
       CampaignType: data.CampaignType ? CAMPAIGN_TYPE_REVERSE_MAP[data.CampaignType] ?? null : null,
       TargetGroup: data.TargetGroup || null,
-      Owner: data.Owner || null,
+      Owner: data.Owner
+        ? Number(data.Owner) || (data.Owner === currentUserName ? Number(user?.empId) || null : null)
+        : null,
       Status: data.Status ? STATUS_REVERSE_MAP[data.Status] ?? null : null,
       StartDate: data.StartDate ? `${data.StartDate}T00:00:00Z` : null,
       FinishDate: data.EndDate ? `${data.EndDate}T00:00:00Z` : null,
@@ -1695,7 +1862,11 @@ export default function CampaignPage() {
           StreetNo: bp.StreetNo || null,
           CreateActivity: bp.CreateActivity ? "tYES" : "tNO",
           AssignTo: bp.AssignTo ? ASSIGN_TO_REVERSE_MAP[bp.AssignTo] ?? "catUser" : "catUser",
-          AssignName: bp.Name ? bp.Name : null,
+          AssignName: bp.Name
+            ? bp.Name === currentUserName
+              ? (user?.sapUserId ?? Number(user?.userCode)) || null
+              : bp.Name
+            : null,
           ResponseType: bp.ResponseType || null,
         })),
 
@@ -1745,7 +1916,12 @@ export default function CampaignPage() {
       }
     >
 
-      
+      <BusinessPartnerLookupDialog
+        open={isBusinessPartnerPickerOpen}
+        onOpenChange={setIsBusinessPartnerPickerOpen}
+        onSelect={handleChooseCampaignBP}
+      />
+
       <Dialog open={isListModalOpen} onOpenChange={setIsListModalOpen}>
         <DialogContent className="max-w-xl p-0">
           <DialogHeader className="border-b px-6 py-4">
@@ -1773,9 +1949,9 @@ export default function CampaignPage() {
           <div className="max-h-[50vh] overflow-auto px-6 py-3">
             <table className="w-full min-w-[520px] border-collapse text-sm">
               <thead>
-                <tr className="bg-[#1f1f1f] text-left text-white text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr className="bg-[#1f1f1f] text-left text-white text-xs font-semibold uppercase tracking-wide text-muted-foreground ">
                   <th className="border-b px-3 py-2">Campaign No.</th>
-                  <th className="border-b px-3 py-2">Campaign Name</th>
+                  <th className="border-b px-3 py-2 ">Campaign Name</th>
                   <th className="border-b px-3 py-2">Type</th>
                   <th className="border-b px-3 py-2">Status</th>
                   <th className="border-b px-3 py-2">Start Date</th>
@@ -1851,7 +2027,7 @@ export default function CampaignPage() {
         </DialogContent>
       </Dialog>
 
-      
+              
       <form onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}>
         <div className="bg-white px-6 py-6">
           <div className="mb-3">
@@ -1883,7 +2059,7 @@ export default function CampaignPage() {
           <div className="grid grid-cols-2 gap-x-10">
             <div className="space-y-3">
               <FieldRow label="Campaign No.">
-                <Input {...register("CampaignNo")} className="h-7 w-56 bg-muted" readOnly />
+                <Input {...register("CampaignNo")} className="h-7 w-48 bg-muted" readOnly />
               </FieldRow>
 
               <FieldRow label="Campaign Type">
@@ -1892,15 +2068,18 @@ export default function CampaignPage() {
                   name="CampaignType"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-7 w-56">
+                      <SelectTrigger className="h-7 w-48">
                         <SelectValue placeholder="Select Type" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="E-Mail">E-Mail</SelectItem>
+                        <SelectItem value="Mail">Mail</SelectItem>
+                        <SelectItem value="Fax">Fax</SelectItem>
                         <SelectItem value="Phone Call">Phone Call</SelectItem>
-                        <SelectItem value="Direct Mail">Direct Mail</SelectItem>
-                        <SelectItem value="Advertisement">Advertisement</SelectItem>
-                        <SelectItem value="Event">Event</SelectItem>
+                        <SelectItem value="Meeting">Meeting</SelectItem>
+                        <SelectItem value="SMS">SMS</SelectItem>
+                        <SelectItem value="Web">Web</SelectItem>
+                        <SelectItem value="Others">Others</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -1908,14 +2087,14 @@ export default function CampaignPage() {
               </FieldRow>
 
               <FieldRow label="Owner">
-                <Input {...register("Owner")} className="h-7 w-56" />
+                <Input {...register("Owner")} className="h-7 w-48" />
               </FieldRow>
 
               <FieldRow label="Start Date">
                 <Controller
                   control={control}
                   name="StartDate"
-                  render={({ field }) => <DatePickerField value={field.value} onChange={field.onChange} className="w-56" />}
+                  render={({ field }) => <DatePickerField value={field.value} onChange={field.onChange} className="w-48" />}
                 />
               </FieldRow>
 
@@ -1946,11 +2125,11 @@ export default function CampaignPage() {
 
             <div className="space-y-3 justify-self-end">
               <FieldRow label="Campaign Name" labelWidth="110px">
-                <Input {...register("CampaignName", { required: true })} className="h-7 w-56" />
+                <Input {...register("CampaignName", { required: true })} className="h-7 w-48" />
               </FieldRow>
 
               <FieldRow label="Target Group" labelWidth="110px">
-                <Input {...register("TargetGroup")} className="h-7 w-56" />
+                <Input {...register("TargetGroup")} className="h-7 w-48" />
               </FieldRow>
 
               <FieldRow label="Status" labelWidth="110px">
@@ -1959,7 +2138,7 @@ export default function CampaignPage() {
                   name="Status"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger className="h-7 w-56">
+                      <SelectTrigger className="h-7 w-48">
                         <SelectValue placeholder="Select Status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1977,7 +2156,7 @@ export default function CampaignPage() {
                 <Controller
                   control={control}
                   name="EndDate"
-                  render={({ field }) => <DatePickerField value={field.value} onChange={field.onChange} className="w-56" />}
+                  render={({ field }) => <DatePickerField value={field.value} onChange={field.onChange} className="w-48" />}
                 />
               </FieldRow>
             </div>
@@ -2056,10 +2235,27 @@ export default function CampaignPage() {
                             </td>
 
                             <td className="border px-1 py-0.5" onClick={(e) => e.stopPropagation()}>
-                              <Input
-                                {...register(`TargetBPs.${idx}.BPCode` as const)}
-                                className="h-6 rounded-none border-0 bg-transparent px-1 focus-visible:ring-0"
-                              />
+                              <div className="flex items-center">
+                                <Input
+                                  {...register(`TargetBPs.${idx}.BPCode` as const, {
+                                    onBlur: (event) => { void resolveCampaignBPName(idx, event.target.value); },
+                                  })}
+                                  className="h-6 min-w-0 rounded-none border-0 bg-transparent px-1 focus-visible:ring-0"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 shrink-0"
+                                  aria-label="Select Business Partner"
+                                  onClick={() => {
+                                    setBusinessPartnerPickerIndex(idx);
+                                    setIsBusinessPartnerPickerOpen(true);
+                                  }}
+                                >
+                                  <Search className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
                             </td>
 
                             <td className="border px-1 py-0.5" onClick={(e) => e.stopPropagation()}>
@@ -2102,8 +2298,28 @@ export default function CampaignPage() {
                                 "Address", "AddressID",
                               ] as const
                             ).map((fieldName) => (
-                              <td key={fieldName} className="border bg-muted/40 px-2 py-1 text-muted-foreground">
-                                {watchedTargetBPs?.[idx]?.[fieldName]}
+                              <td key={fieldName} className={cn("border px-2 py-1", fieldName === "Contact" || fieldName === "BPGroup" ? "" : "bg-muted/40 text-muted-foreground")}>
+                                {fieldName === "BPGroup" ? (
+                                  <Controller control={control} name={`TargetBPs.${idx}.BPGroup`} render={({ field: f }) => {
+                                    const relevantType = watchedTargetGroupType === "Customer" ? "CustomerGroup" : "VendorGroup";
+                                    const options = businessPartnerGroupOptions.filter((group) => group.type.includes(relevantType));
+                                    return <Select value={f.value || "none"} onValueChange={(value) => f.onChange(value === "none" ? "" : value)}><SelectTrigger className="h-6 min-w-32 rounded-none border-0 bg-transparent px-1"><SelectValue placeholder="Select group" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{options.map((group) => <SelectItem key={group.value} value={group.value}>{group.label}</SelectItem>)}</SelectContent></Select>;
+                                  }} />
+                                ) : fieldName === "Contact" ? (
+                                  <Controller control={control} name={`TargetBPs.${idx}.Contact`} render={({ field: f }) => {
+                                    const options = campaignContactOptions.filter((contact) => contact.cardCode === String(watchedTargetBPs?.[idx]?.BPCode ?? "").trim());
+                                    return <Select value={f.value || "none"} onValueChange={(value) => {
+                                      const selected = options.find((contact) => contact.value === value);
+                                      f.onChange(value === "none" ? "" : value);
+                                      if (selected) {
+                                        const contact = campaignContactOptions.find((item) => item.value === selected.value && item.cardCode === selected.cardCode);
+                                        const parts = contact?.label.split(" ") ?? [];
+                                        setValue(`TargetBPs.${idx}.FirstName`, parts[0] ?? "");
+                                        setValue(`TargetBPs.${idx}.LastName`, parts.slice(1).join(" "));
+                                      }
+                                    }}><SelectTrigger className="h-6 min-w-32 rounded-none border-0 bg-transparent px-1"><SelectValue placeholder="Select contact" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{options.map((contact) => <SelectItem key={`${contact.cardCode}-${contact.value}`} value={contact.value}>{contact.label}</SelectItem>)}</SelectContent></Select>;
+                                  }} />
+                                ) : watchedTargetBPs?.[idx]?.[fieldName]}
                               </td>
                             ))}
 
@@ -2115,8 +2331,8 @@ export default function CampaignPage() {
                               />
                             </td>
 
-                            <td className="border bg-muted/40 px-2 py-1 text-muted-foreground">
-                              {watchedTargetBPs?.[idx]?.ResponseType}
+                            <td className="border px-1 py-0.5" onClick={(e) => e.stopPropagation()}>
+                              <Controller control={control} name={`TargetBPs.${idx}.ResponseType`} render={({ field: f }) => <Select value={f.value || "none"} onValueChange={(value) => f.onChange(value === "none" ? "" : value)}><SelectTrigger className="h-6 min-w-36 rounded-none border-0 bg-transparent px-1"><SelectValue placeholder="Select response" /></SelectTrigger><SelectContent><SelectItem value="none">None</SelectItem>{campaignResponseOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}{f.value && !campaignResponseOptions.some((option) => option.value === f.value) && <SelectItem value={f.value}>{f.value}</SelectItem>}</SelectContent></Select>} />
                             </td>
                             <td className="border bg-muted/40 px-2 py-1 text-muted-foreground">
   {watchedTargetBPs?.[idx]?.FederalTaxID}

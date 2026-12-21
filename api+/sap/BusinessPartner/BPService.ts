@@ -1,5 +1,97 @@
 import apiClient from "@/lib/apiClient";
 
+export type BusinessPartnerContactLookup = {
+  InternalCode: number | string;
+  Name: string;
+  FirstName?: string;
+  MiddleName?: string;
+  LastName?: string;
+  Active?: string;
+};
+
+export type BusinessPartnerLookup = {
+  CardCode: string;
+  CardName: string;
+  CardType?: string;
+  Valid?: string;
+  Frozen?: string;
+  ContactEmployees: BusinessPartnerContactLookup[];
+};
+
+const unwrapBusinessPartners = (input: unknown): BusinessPartnerLookup[] => {
+  let value: any = input;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  for (let depth = 0; depth < 5; depth++) {
+    if (Array.isArray(value)) {
+      return value.filter((item) => item && item.CardCode != null).map((item) => ({
+        CardCode: String(item.CardCode),
+        CardName: String(item.CardName ?? ""),
+        CardType: item.CardType == null ? undefined : String(item.CardType),
+        Valid: item.Valid == null ? undefined : String(item.Valid),
+        Frozen: item.Frozen == null ? undefined : String(item.Frozen),
+        ContactEmployees: Array.isArray(item.ContactEmployees)
+          ? item.ContactEmployees
+              .filter((contact: any) => contact?.InternalCode != null)
+              .map((contact: any) => ({
+                InternalCode: contact.InternalCode,
+                Name: String(contact.Name ?? [contact.FirstName, contact.MiddleName, contact.LastName].filter(Boolean).join(" ")),
+                FirstName: contact.FirstName == null ? undefined : String(contact.FirstName),
+                MiddleName: contact.MiddleName == null ? undefined : String(contact.MiddleName),
+                LastName: contact.LastName == null ? undefined : String(contact.LastName),
+                Active: contact.Active == null ? undefined : String(contact.Active),
+              }))
+          : [],
+      }));
+    }
+    if (!value || typeof value !== "object") return [];
+    if (value.CardCode != null) return unwrapBusinessPartners([value]);
+    const nested = value.value ?? value.Value ?? value.data ?? value.Data ??
+      value.businessPartners ?? value.BusinessPartners ?? value.items ?? value.Items;
+    if (nested === undefined) return [];
+    value = nested;
+    if (typeof value === "string") {
+      try {
+        value = JSON.parse(value);
+      } catch {
+        return [];
+      }
+    }
+  }
+  return [];
+};
+
+let businessPartnerCache: BusinessPartnerLookup[] | null = null;
+let businessPartnerCacheAt = 0;
+let businessPartnerRequest: Promise<BusinessPartnerLookup[]> | null = null;
+
+export const getBusinessPartners = async (): Promise<BusinessPartnerLookup[]> => {
+  if (businessPartnerCache && Date.now() - businessPartnerCacheAt < 30_000) {
+    return businessPartnerCache;
+  }
+  if (businessPartnerRequest) return businessPartnerRequest;
+  businessPartnerRequest = apiClient.get("api/BusinessPartner/BusinessPartners")
+    .then((response) => {
+      businessPartnerCache = unwrapBusinessPartners(response.data);
+      businessPartnerCacheAt = Date.now();
+      return businessPartnerCache;
+    })
+    .finally(() => { businessPartnerRequest = null; });
+  return businessPartnerRequest;
+};
+
+export const getBusinessPartnerByCode = async (cardCode: string) => {
+  const code = cardCode.trim();
+  if (!code) return null;
+  const partners = await getBusinessPartners();
+  return partners.find((partner) => partner.CardCode.trim().toLowerCase() === code.toLowerCase()) ?? null;
+};
+
 export const saveBusinessPartner = async (payload: any) => {
   try {
     const res = await apiClient.post(
@@ -42,6 +134,7 @@ export const getBusinessPartnerCategories = async (): Promise<BusinessPartnerCat
 export interface BusinessPartnerGroup {
   Code: number;
   Name: string;
+  Type?: string;
 }
 
 export const getBusinessPartnerGroups = async (): Promise<BusinessPartnerGroup[]> => {

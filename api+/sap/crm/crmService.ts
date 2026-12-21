@@ -79,6 +79,26 @@ export const getActivities = async (skip = 0, top = 100, search = "") => {
   return unwrapList(response.data);
 };
 
+export const getActivityLocations = async (): Promise<{ Code: number | string; Name: string }[]> => {
+  const response = await apiClient.get("api/CRM/ActivityLocations");
+  return unwrapList(response.data) as { Code: number | string; Name: string }[];
+};
+
+export const getActivityTypes = async (): Promise<{ Code: number | string; Name: string }[]> => {
+  const response = await apiClient.get("api/CRM/ActivityTypes");
+  return unwrapList(response.data) as { Code: number | string; Name: string }[];
+};
+
+export const getActivityStatuses = async (): Promise<{ StatusId: number | string; StatusName: string; StatusDescription?: string | null }[]> => {
+  const response = await apiClient.get("api/CRM/ActivityStatuses");
+  return unwrapList(response.data) as { StatusId: number | string; StatusName: string; StatusDescription?: string | null }[];
+};
+
+export const getCampaignResponseTypes = async (): Promise<{ ResponseType: string; ResponseTypeDescription: string; IsActive?: string }[]> => {
+  const response = await apiClient.get("api/CRM/CampaignResponseType");
+  return unwrapList(response.data) as { ResponseType: string; ResponseTypeDescription: string; IsActive?: string }[];
+};
+
 export const getActivity = async (activityCode: number | string) => {
   const response = await apiClient.get(`api/CRM/Activities/${encodeURIComponent(String(activityCode))}`);
   return unwrapResponse(response.data);

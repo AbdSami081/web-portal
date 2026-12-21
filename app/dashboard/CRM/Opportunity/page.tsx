@@ -28,8 +28,9 @@ import { CalendarIcon, List, Plus, Search, Trash2, FolderOpen, Eye, FolderClosed
 import { toast } from "sonner";
 import { CRMDocumentLayout } from "@/components/CRM/CRMDocumentLayout";
 import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
-import { getBpChannelContactOptions, getIndustries } from "@/api+/sap/BusinessPartner/BPService";
+import { getBpChannelContactOptions, getBpChannelNameOptions, getBusinessPartnerByCode, getIndustries } from "@/api+/sap/BusinessPartner/BPService";
 import { getAllDraftDocs, getDocumentsList } from "@/api+/sap/common/documentService";
+import { getSalesPersons } from "@/api+/sap/master-data/salesPersons";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import {
   getSalesOpportunity,
@@ -38,6 +39,8 @@ import {
   postSalesOpportunity,
 } from "@/api+/sap/crm/crmService";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { useAuth } from "@/context/authContext";
+import { BusinessPartnerLookupDialog } from "@/components/CRM/BusinessPartnerLookupDialog";
 
 
 
@@ -90,6 +93,32 @@ type Opportunity = {
 };
 
 type OpportunityEntry = Opportunity & { id: string; docEntry?: string };
+const LOCAL_OPPORTUNITY_STORAGE_KEY = "crm.opportunity.local-records.v1";
+
+function readLocalOpportunities(): OpportunityEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(LOCAL_OPPORTUNITY_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is OpportunityEntry =>
+          item && typeof item === "object" && typeof item.OpportunityNo === "string" && !!item.OpportunityNo,
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeLocalOpportunity(record: OpportunityEntry) {
+  if (typeof window === "undefined") return;
+  try {
+    const byNumber = new Map(readLocalOpportunities().map((item) => [item.OpportunityNo, item]));
+    byNumber.set(record.OpportunityNo, record);
+    window.localStorage.setItem(LOCAL_OPPORTUNITY_STORAGE_KEY, JSON.stringify(Array.from(byNumber.values())));
+  } catch {
+    // Keep the API operation successful if browser storage is unavailable.
+  }
+}
 
 type Column = {
   name: string;
@@ -708,15 +737,20 @@ function DatePicker({
 }
 
 function TextField({
-  label, name, labelWidth, width = "w-56", readOnly, right, options,
-}: { label: string; name: string; labelWidth?: string; width?: string; readOnly?: boolean; right?: boolean; options?: any }) {
+  label, name, labelWidth, width = "w-56", readOnly, right, options, onBlur,
+}: { label: string; name: string; labelWidth?: string; width?: string; readOnly?: boolean; right?: boolean; options?: any; onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void }) {
   const { register } = useFormContext();
   const settings = getFieldSettings(97, "headerFieds", name);
   if (settings.visible === false) return null;
+  const field = register(name as any, options);
   return (
     <FieldRow label={label} labelWidth={labelWidth}>
       <Input
-        {...register(name as any, options)}
+        {...field}
+        onBlur={(event) => {
+          void field.onBlur(event);
+          onBlur?.(event);
+        }}
         readOnly={readOnly}
         disabled={settings.enable === false}
         className={cn("h-7", width, readOnly && "bg-muted", right && "text-right")}
@@ -1042,9 +1076,12 @@ function AttachmentsTab() {
 }
 
 export default function OpportunityPage() {
-  
+  const { user } = useAuth();
   const methods = useForm<Opportunity>({ defaultValues: makeEmptyForm() });
   const { register, handleSubmit, reset, getValues, setValue, watch } = methods;
+  const currentUserName = user?.fullName || user?.userName || "";
+  const displayOpportunityOwner = (owner: string) =>
+    user?.sapUserId != null && String(owner) === String(user.sapUserId) ? currentUserName : owner;
   const selectedDocumentType = watch("LinkedDocumentType");
   const currentBPCode = watch("BPCode");
 
@@ -1057,6 +1094,11 @@ export default function OpportunityPage() {
   const [modalSearch, setModalSearch] = useState("");
   const [selectedNo, setSelectedNo] = useState<string | null>(null);
   const [isExistingDocument, setIsExistingDocument] = useState(false);
+  const [isBusinessPartnerPickerOpen, setIsBusinessPartnerPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (currentUserName && !isExistingDocument) setValue("Owner", currentUserName);
+  }, [currentUserName, isExistingDocument, setValue]);
 
   
   const [payloadOpen, setPayloadOpen] = useState(false);
@@ -1065,9 +1107,50 @@ export default function OpportunityPage() {
     { value: string; label: string; cardCode: string }[]
   >([]);
   const [industryOptions, setIndustryOptions] = useState<{ value: string; label: string }[]>([]);
+  const [bpChannelNameOptions, setBpChannelNameOptions] = useState<{ value: string; label: string; code: string }[]>([]);
+  const [salesPersonOptions, setSalesPersonOptions] = useState<{ value: string; label: string }[]>(SALES_EMPLOYEES);
   const contactPersonOptions = currentBPCode
     ? contactOptions.filter((option) => option.cardCode === currentBPCode.trim())
     : [];
+
+  const resolveBusinessPartnerName = async (code: string) => {
+    const normalizedCode = code.trim();
+    if (!normalizedCode) {
+      setValue("BPName", "");
+      return null;
+    }
+    try {
+      const partner = await getBusinessPartnerByCode(normalizedCode);
+      if (!partner) {
+        setValue("BPName", "");
+        return null;
+      }
+      setValue("BPCode", partner.CardCode);
+      setValue("BPName", partner.CardName);
+      return partner;
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Business Partners could not be loaded.");
+      return null;
+    }
+  };
+
+  const handleChooseBusinessPartner = (
+    partner: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerLookup,
+    contact: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerContactLookup | null,
+  ) => {
+    setValue("BPCode", partner.CardCode);
+    setValue("BPName", partner.CardName);
+    if (contact) {
+      const contactValue = String(contact.InternalCode);
+      setValue("ContactPerson", contactValue);
+      setContactOptions((current) => [
+        ...current.filter((option) => !(option.cardCode === partner.CardCode && option.value === contactValue)),
+        { value: contactValue, label: contact.Name, cardCode: partner.CardCode },
+      ]);
+    } else {
+      setValue("ContactPerson", "");
+    }
+  };
 
   const [linkDraft, setLinkDraft] = useState(false);
   const [showDocumentsRelatedToBP, setShowDocumentsRelatedToBP] = useState(true);
@@ -1080,8 +1163,8 @@ export default function OpportunityPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getBpChannelContactOptions(), getIndustries()])
-      .then(([contacts, industries]) => {
+    Promise.all([getBpChannelContactOptions(), getIndustries(), getBpChannelNameOptions(), getSalesPersons()])
+      .then(([contacts, industries, channels, salesPersons]) => {
         if (!active) return;
         setContactOptions(contacts.flatMap((contact) => {
           const internalCode = Number(contact.InternalCode);
@@ -1100,6 +1183,19 @@ export default function OpportunityPage() {
           value: String(industry.IndustryCode),
           label: industry.IndustryDescription || industry.IndustryName,
         })));
+        setBpChannelNameOptions(channels.flatMap((channel) => {
+          const rawName = channel.BPChannelName ?? channel.ChannelName ?? channel.Name ?? channel.ChannelBPName ?? channel.CardName ?? channel.ChannelBP;
+          if (rawName == null || !String(rawName).trim()) return [];
+          const label = String(rawName).trim();
+          const rawCode = channel.BPChannelCode ?? channel.ChannelCode ?? channel.Code ?? channel.ChannelBPCode ?? channel.CardCode ?? channel.AbsEntry ?? label;
+          return [{ value: label, label, code: String(rawCode) }];
+        }));
+        if (salesPersons.length) {
+          setSalesPersonOptions(salesPersons.map((person) => ({
+            value: String(person.SalesEmployeeCode),
+            label: person.SalesEmployeeName,
+          })));
+        }
       })
       .catch((error) => console.error("Load Opportunity master data Error:", error));
     return () => { active = false; };
@@ -1108,6 +1204,8 @@ export default function OpportunityPage() {
   
   useEffect(() => {
     let cancelled = false;
+    const localOpportunities = readLocalOpportunities();
+    if (localOpportunities.length) setOpportunities(localOpportunities);
     const loadOpportunities = async () => {
       try {
         const apiOpportunities = await getSalesOpportunities();
@@ -1115,10 +1213,12 @@ export default function OpportunityPage() {
         const mapped = apiOpportunities.map((opportunity: Record<string, unknown>, index: number) =>
           mapApiOpportunity(opportunity as Record<string, any>, index),
         );
-        setOpportunities(mapped);
+        const byNumber = new Map(mapped.map((opportunity) => [opportunity.OpportunityNo, opportunity]));
+        localOpportunities.forEach((opportunity) => byNumber.set(opportunity.OpportunityNo, opportunity));
+        setOpportunities(Array.from(byNumber.values()));
       } catch (error) {
         if (cancelled) return;
-        setOpportunities([]);
+        setOpportunities(localOpportunities);
         toast.error(getSapErrorMessage(error) || "Sales opportunities could not be loaded from the API.");
       }
     };
@@ -1230,6 +1330,18 @@ export default function OpportunityPage() {
   };
 
   const onValid = async (data: Opportunity) => {
+    const bpCode = data.BPCode.trim();
+    if (bpCode) {
+      const matchingBusinessPartner = await resolveBusinessPartnerName(bpCode);
+      if (!matchingBusinessPartner) {
+        toast.error(`Business Partner "${bpCode}" was not found or is no longer active. Select an existing Business Partner.`);
+        return;
+      }
+      data = { ...data, BPCode: matchingBusinessPartner.CardCode, BPName: matchingBusinessPartner.CardName };
+      setValue("BPCode", matchingBusinessPartner.CardCode);
+      setValue("BPName", matchingBusinessPartner.CardName);
+    }
+
     const existing = isExistingDocument
       ? opportunities.find((o) => o.OpportunityNo === data.OpportunityNo)
       : undefined;
@@ -1307,23 +1419,24 @@ export default function OpportunityPage() {
         toast.error("Opportunity was saved, but the API did not return its Opportunity No. Refresh the list before editing it.");
         return;
       }
-
-      const savedRecord = refreshed?.find((o) => o.OpportunityNo === savedNumber) ?? {
+      const savedRecord: OpportunityEntry = {
+        ...(refreshed?.find((opportunity) => opportunity.OpportunityNo === savedNumber) ?? record),
         ...record,
         OpportunityNo: savedNumber,
+        id: refreshed?.find((opportunity) => opportunity.OpportunityNo === savedNumber)?.id ?? record.id,
+        docEntry: refreshed?.find((opportunity) => opportunity.OpportunityNo === savedNumber)?.docEntry ?? record.docEntry,
       };
+      storeLocalOpportunity(savedRecord);
       setOpportunities((current) => {
-        const base = refreshed ?? current;
-        const alreadyListed = base.some((opportunity) => opportunity.OpportunityNo === savedNumber);
-        if (alreadyListed) {
-          return base.map((opportunity) =>
-            opportunity.OpportunityNo === savedNumber ? savedRecord : opportunity,
-          );
-        }
-        return [...base, savedRecord];
+        const byNumber = new Map((refreshed ?? current).map((opportunity) => [opportunity.OpportunityNo, opportunity]));
+        current.forEach((opportunity) => {
+          if (!byNumber.has(opportunity.OpportunityNo)) byNumber.set(opportunity.OpportunityNo, opportunity);
+        });
+        byNumber.set(savedNumber, savedRecord);
+        return Array.from(byNumber.values());
       });
       setIsExistingDocument(true);
-      reset(savedRecord);
+      reset({ ...savedRecord, Owner: displayOpportunityOwner(savedRecord.Owner) });
       setSearchValue(savedNumber);
       toast.success(`Opportunity ${savedNumber} ${existing ? "updated" : "added"} successfully!`);
     } catch (error) {
@@ -1334,9 +1447,14 @@ export default function OpportunityPage() {
   const onInvalid = () => toast.error("Please enter an Opportunity Name.");
 
   
-  const loadRecord = (record?: OpportunityEntry) => {
+  const loadRecord = async (record?: OpportunityEntry) => {
     if (!record) return false;
-    reset(record);
+    let loadedRecord = record;
+    if (record.BPCode && !record.BPName) {
+      const partner = await resolveBusinessPartnerName(record.BPCode);
+      if (partner) loadedRecord = { ...record, BPName: partner.CardName };
+    }
+    reset({ ...loadedRecord, Owner: displayOpportunityOwner(loadedRecord.Owner) });
     setSearchValue(record.OpportunityNo);
     setIsExistingDocument(true);
     return true;
@@ -1397,12 +1515,12 @@ export default function OpportunityPage() {
         return;
       }
     }
-    if (loadRecord(found)) toast.success("Opportunity loaded successfully.");
+    if (await loadRecord(found)) toast.success("Opportunity loaded successfully.");
     else toast.error(`Opportunity "${no}" not found.`);
   };
 
-  const handleChoose = () => {
-    if (!loadRecord(opportunities.find((o) => o.OpportunityNo === selectedNo))) return toast.error("Select a row first.");
+  const handleChoose = async () => {
+    if (!(await loadRecord(opportunities.find((o) => o.OpportunityNo === selectedNo)))) return toast.error("Select a row first.");
     setListOpen(false);
     toast.success("Opportunity loaded successfully.");
   };
@@ -1436,6 +1554,12 @@ export default function OpportunityPage() {
           />
         }
       >
+
+        <BusinessPartnerLookupDialog
+          open={isBusinessPartnerPickerOpen}
+          onOpenChange={setIsBusinessPartnerPickerOpen}
+          onSelect={handleChooseBusinessPartner}
+        />
 
         <Dialog open={listOpen} onOpenChange={setListOpen}>
           <DialogContent className="max-w-3xl p-0">
@@ -1610,13 +1734,24 @@ export default function OpportunityPage() {
                   ))}
                 </div>
               </FieldRow>
-              <TextField label="Business Partner Code" name="BPCode" />
-              <TextField label="Business Partner Name" name="BPName" />
-              <SelectField label="Contact Person" name="ContactPerson" options={contactPersonOptions} />
-              <TextField label="Total Amount Invoiced" name="TotalAmountInvoiced" readOnly />
-              <TextField label="Business Partner Territory" name="BPTerritory" />
-              <SelectField label="Sales Employee" name="SalesEmployee" options={SALES_EMPLOYEES} />
-              <TextField label="Owner" name="Owner" />
+              <FieldRow label="Business Partner Code">
+                <div className="flex items-center gap-1">
+                  <Input
+                    {...register("BPCode", { onBlur: (event) => { void resolveBusinessPartnerName(event.target.value); } })}
+                    disabled={getFieldSettings(97, "headerFieds", "BPCode").enable === false}
+                    className="h-7 w-48"
+                  />
+                  <Button type="button" variant="outline" size="icon" className="h-7 w-7" onClick={() => setIsBusinessPartnerPickerOpen(true)} aria-label="Select Business Partner">
+                    <Search className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </FieldRow>
+              <TextField label="Business Partner Name" name="BPName"   width="w-48"/>
+              <SelectField label="Contact Person" name="ContactPerson" options={contactPersonOptions}   width="w-48" />
+              <TextField label="Total Amount Invoiced" name="TotalAmountInvoiced" readOnly   width="w-48" />
+              <TextField label="Business Partner Territory" name="BPTerritory"   width="w-48" />
+              <SelectField label="Sales Employee" name="SalesEmployee" options={salesPersonOptions}   width="w-48"/>
+              <TextField label="Owner" name="Owner"   width="w-48" />
 
               <div className="grid items-center" style={{ gridTemplateColumns: "160px 1fr" }}>
                 <span />
@@ -1628,13 +1763,13 @@ export default function OpportunityPage() {
             </div>
 
             <div className="space-y-3 justify-self-end">
-              <TextField label="Opportunity Name" name="OpportunityName" labelWidth="120px" options={{ required: true }} />
-              <TextField label="Opportunity No." name="OpportunityNo" labelWidth="120px" readOnly />
-              <SelectField label="Status" name="Status" options={STATUSES} labelWidth="120px" />
-              <DateField label="Start Date" name="StartDate" labelWidth="120px" />
-              <DateField label="Closing Date" name="ClosingDate" labelWidth="120px" />
-              <TextField label="Open Activities" name="OpenActivities" labelWidth="120px" readOnly />
-              <TextField label="Closing %" name="ClosingPercent" labelWidth="120px" readOnly right />
+              <TextField label="Opportunity Name" name="OpportunityName" labelWidth="120px" options={{ required: true }}   width="w-48"/>
+              <TextField label="Opportunity No." name="OpportunityNo" labelWidth="120px" readOnly   width="w-48" />
+              <SelectField label="Status" name="Status" options={STATUSES} labelWidth="120px"   width="w-48" />
+              <DateField label="Start Date" name="StartDate" labelWidth="120px"   width="w-48"/>
+              <DateField label="Closing Date" name="ClosingDate" labelWidth="120px"   width="w-48"/>
+              <TextField label="Open Activities" name="OpenActivities" labelWidth="120px" readOnly   width="w-48"/>
+              <TextField label="Closing %" name="ClosingPercent" labelWidth="120px" readOnly right   width="w-48" />
             </div>
           </div>
 
@@ -1698,14 +1833,35 @@ export default function OpportunityPage() {
               <div className="pt-4">
                 <div className="grid grid-cols-2 gap-x-10">
                   <div className="space-y-2">
-                    <TextField label="BP Channel Code" name="BPChannelCode" labelWidth="180px" />
-                    <TextField label="BP Channel Name" name="BPChannelName" labelWidth="180px" />
-                    <SelectField label="BP Channel Contact" name="BPChannelContact" options={contactOptions} labelWidth="180px" />
+                    <TextField label="BP Channel Code" name="BPChannelCode" labelWidth="180px"   width="w-48" />
+                    <Controller
+                      control={methods.control}
+                      name="BPChannelName"
+                      render={({ field }) => (
+                        <FieldRow label="BP Channel Name" labelWidth="180px">
+                          <Select
+                            value={field.value || undefined}
+                            onValueChange={(value) => {
+                              const selected = bpChannelNameOptions.find((option) => option.value === value);
+                              field.onChange(value);
+                              if (selected) setValue("BPChannelCode", selected.code);
+                            }}
+                            disabled={getFieldSettings(97, "headerFieds", "BPChannelName").enable === false}
+                          >
+                            <SelectTrigger className="h-7 w-48"><SelectValue placeholder="Select BP channel" /></SelectTrigger>
+                            <SelectContent>
+                              {bpChannelNameOptions.map((option) => <SelectItem key={`${option.code}-${option.value}`} value={option.value}>{option.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </FieldRow>
+                      )}
+                    />
+                    <SelectField label="BP Channel Contact" name="BPChannelContact" options={contactOptions} labelWidth="180px"   width="w-48"/>
                   </div>
                   <div className="space-y-2 justify-self-end">
-                    <TextField label="Business Partner Project" name="BusinessPartnerProject" labelWidth="180px" />
-                    <SelectField label="Information Source" name="InformationSource" options={SOURCES} labelWidth="180px" />
-                    <SelectField label="Industry" name="Industry" options={industryOptions} labelWidth="180px" />
+                    <TextField label="Business Partner Project" name="BusinessPartnerProject" labelWidth="180px"   width="w-48" />
+                    <SelectField label="Information Source" name="InformationSource" options={SOURCES} labelWidth="180px"   width="w-48" />
+                    <SelectField label="Industry" name="Industry" options={industryOptions} labelWidth="180px"   width="w-48" />
                   </div>
                 </div>
 
@@ -1722,7 +1878,7 @@ export default function OpportunityPage() {
             {/* Stages */}
             <TabsContent value="stages">
               <div className="overflow-x-auto pt-2">
-                <FieldArrayTable name="StageRange" title="Stages" columns={STAGE_COLUMNS} emptyRow={EMPTY.stage} minWidth={1300} />
+                <FieldArrayTable name="StageRange" title="Stages" columns={STAGE_COLUMNS.map((column) => column.name === "SalesEmployee" ? { ...column, options: salesPersonOptions } : column)} emptyRow={EMPTY.stage} minWidth={1300} />
               </div>
             </TabsContent>
 
@@ -1828,6 +1984,7 @@ export default function OpportunityPage() {
                 className="h-9 min-w-[70px] px-5 font-medium"
                 onClick={() => {
                   reset(makeEmptyForm());
+                  if (currentUserName) setValue("Owner", currentUserName);
                   setSearchValue("");
                   setIsExistingDocument(false);
                 }}

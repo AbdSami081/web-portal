@@ -29,11 +29,44 @@ import { toast } from "sonner";
 import { CRMDocumentLayout } from "@/components/CRM/CRMDocumentLayout";
 import { CRMRecordActions } from "@/components/CRM/CRMRecordActions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
-import { getActivities, getActivity, patchActivity, postActivity } from "@/api+/sap/crm/crmService";
+import { useAuth } from "@/context/authContext";
+import { getBusinessPartnerByCode, getBpChannelContactOptions } from "@/api+/sap/BusinessPartner/BPService";
+import { BusinessPartnerLookupDialog } from "@/components/CRM/BusinessPartnerLookupDialog";
+import { getActivities, getActivity, getActivityLocations, getActivityStatuses, getActivityTypes, patchActivity, postActivity } from "@/api+/sap/crm/crmService";
 import { getSapErrorMessage } from "@/lib/errorHelper";
 import { cn } from "@/lib/utils";
 
+const LOCAL_ACTIVITY_STORAGE_KEY = "crm.activity.local-records.v1";
+
+function readLocalActivities(): ActivityRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = window.localStorage.getItem(LOCAL_ACTIVITY_STORAGE_KEY);
+    const records = stored ? JSON.parse(stored) : [];
+    return Array.isArray(records)
+      ? records.filter((record): record is ActivityRecord =>
+          record && typeof record === "object" && typeof record.Number === "string" && !!record.Number,
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeLocalActivity(record: ActivityRecord) {
+  if (typeof window === "undefined") return;
+  try {
+    const records = readLocalActivities();
+    const byNumber = new Map(records.map((item) => [item.Number, item]));
+    byNumber.set(record.Number, record);
+    window.localStorage.setItem(LOCAL_ACTIVITY_STORAGE_KEY, JSON.stringify(Array.from(byNumber.values())));
+  } catch {
+    // The API save remains successful even if browser storage is unavailable.
+  }
+}
+
 export default function ActivityPage() {
+  const { user } = useAuth();
   const methods = useForm<ActivityRecord>({ defaultValues: EMPTY_FORM });
   const { reset, setValue, watch } = methods;
 
@@ -42,6 +75,11 @@ export default function ActivityPage() {
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [searchValue, setSearchValue] = useState("");
   const [isListModalOpen, setIsListModalOpen] = useState(false);
+  const [isBusinessPartnerPickerOpen, setIsBusinessPartnerPickerOpen] = useState(false);
+  const [contactPersonDisplayName, setContactPersonDisplayName] = useState("");
+  const [contactPersonOptions, setContactPersonOptions] = useState<{ value: string; label: string; cardCode: string }[]>([]);
+  const currentBPCode = watch("BPCode");
+  const filteredContactPersonOptions = contactPersonOptions.filter((option) => option.cardCode === currentBPCode.trim());
   const [modalSearchValue, setModalSearchValue] = useState("");
   const [selectedListNumber, setSelectedListNumber] = useState<string | null>(null);
   const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
@@ -51,6 +89,12 @@ export default function ActivityPage() {
   const attachmentFileInputRef = React.useRef<HTMLInputElement>(null);
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<number | null>(null);
   const [isExistingDocument, setIsExistingDocument] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setValue("AssignedTo", user.sapUserId != null ? String(user.sapUserId) : "");
+    setValue("AssignedBy", user.fullName || user.userName || "");
+  }, [user, setValue]);
 
   const generateNextNumber = () => {
     const usedNumbers = new Set(
@@ -63,19 +107,23 @@ export default function ActivityPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const localActivities = readLocalActivities();
+    if (localActivities.length) setActivities(localActivities);
     const loadActivities = async () => {
       try {
         const apiActivities = await getActivities();
         if (cancelled) return;
         if (apiActivities.length) {
           const mapped = apiActivities.map((activity: any, index: number) => mapApiActivity(activity, index));
-          setActivities(mapped);
+          const byNumber = new Map(mapped.map((activity) => [activity.Number, activity]));
+          localActivities.forEach((activity) => byNumber.set(activity.Number, activity));
+          setActivities(Array.from(byNumber.values()));
           return;
         }
-        setActivities([]);
+        setActivities(localActivities);
       } catch (error) {
         if (cancelled) return;
-        setActivities([]);
+        setActivities(localActivities);
         toast.error(getSapErrorMessage(error) || "Activities could not be loaded from the API.");
       }
     };
@@ -86,6 +134,21 @@ export default function ActivityPage() {
   }, []);
 
   const onValidSubmit = async (data: ActivityRecord) => {
+    if (data.BPCode.trim()) {
+      try {
+        const partner = await getBusinessPartnerByCode(data.BPCode);
+        if (!partner) {
+          toast.error(`Business Partner "${data.BPCode}" was not found.`);
+          return;
+        }
+        data = { ...data, BPCode: partner.CardCode, BPName: partner.CardName };
+        setValue("BPCode", partner.CardCode);
+        setValue("BPName", partner.CardName);
+      } catch (error) {
+        toast.error(getSapErrorMessage(error) || "Business Partner could not be verified.");
+        return;
+      }
+    }
     const nextNumber = data.Number || generateNextNumber();
     const alreadyExists = isExistingDocument
       && !!data.Number
@@ -96,6 +159,7 @@ export default function ActivityPage() {
       Task: "cn_Task",
       Note: "cn_Note",
       Campaign: "cn_Campaign",
+      Conversation: "cn_Conversation",
     };
     const priorityMap: Record<string, string> = {
       Low: "pr_Low",
@@ -133,7 +197,10 @@ export default function ActivityPage() {
     const endDate = data.EndDate ? `${data.EndDate}T00:00:00Z` : null;
     const payload = {
       Activity: activityMap[data.Activity] ?? data.Activity,
-      ActivityType: data.ActivityType ? Number(data.ActivityType) || -1 : -1,
+      // These dropdowns contain string values. Keep their selected values intact
+      // in the API request so they can be returned when the activity is loaded.
+      Type: data.Type || null,
+      ActivityType: data.ActivityType || null,
       CardCode: data.BPCode || null,
       ContactPersonCode: data.ContactPerson ? Number(data.ContactPerson) || null : null,
       PersonalFlag: data.Personal ? "tYES" : "tNO",
@@ -219,10 +286,12 @@ export default function ActivityPage() {
         toast.error("Activity was saved, but the API did not return its Activity Code. Refresh the list before editing it.");
         return;
       }
-
-      const newRecord: ActivityRecord =
-        refreshedRecords?.find((activity) => activity.Number === savedNumber) ??
-        { ...data, Number: savedNumber };
+      const newRecord: ActivityRecord = {
+        ...(refreshedRecords?.find((activity) => activity.Number === savedNumber) ??
+          { ...data, Number: savedNumber }),
+        AssignedBy: user?.fullName || user?.userName || data.AssignedBy,
+      };
+      storeLocalActivity(newRecord);
       setActivities((current) => {
         const base = refreshedRecords ?? current;
         const alreadyListed = base.some((activity) => activity.Number === savedNumber);
@@ -253,17 +322,82 @@ export default function ActivityPage() {
     toast.info("Activity cancelled.");
   };
 
+  const handleChooseBusinessPartner = (
+    partner: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerLookup,
+    contact: import("@/api+/sap/BusinessPartner/BPService").BusinessPartnerContactLookup | null,
+  ) => {
+    setValue("BPCode", partner.CardCode);
+    setValue("BPName", partner.CardName);
+    setValue("ContactPerson", contact ? String(contact.InternalCode) : "");
+    setContactPersonDisplayName(contact?.Name ?? "");
+  };
+
+  useEffect(() => {
+    let active = true;
+    getBpChannelContactOptions().then((contacts) => {
+      if (!active) return;
+      setContactPersonOptions(contacts.flatMap((contact) => {
+        const value = String(contact.InternalCode ?? contact.ContactPersonCode ?? "");
+        const label = [contact.FirstName, contact.MiddleName, contact.LastName].filter(Boolean).join(" ") || String(contact.Name ?? value);
+        const cardCode = String(contact.CardCode ?? "").trim();
+        return value && cardCode ? [{ value, label, cardCode }] : [];
+      }));
+    }).catch((error) => console.error("Load Activity contacts Error:", error));
+    return () => { active = false; };
+  }, []);
+
   const handleFollowUp = () => {
     toast.info("Follow Up activity created.");
   };
 
-  const loadActivityIntoForm = (item: ActivityRecord) => {
-    reset(item);
+  const loadActivityIntoForm = async (item: ActivityRecord, refreshDetails = true) => {
+    let record = item;
+    if (refreshDetails) {
+      try {
+        const response = await getActivity(item.Number);
+        const responseRecord = response && typeof response === "object" && !Array.isArray(response)
+          ? response as Record<string, unknown>
+          : {};
+        const nested = responseRecord.Value ?? responseRecord.value ?? responseRecord.data ??
+          responseRecord.Data ?? responseRecord.result ?? responseRecord.Result ??
+          responseRecord.activity ?? responseRecord.Activity;
+        const detail = Array.isArray(nested)
+          ? nested[0]
+          : nested && typeof nested === "object"
+            ? nested
+            : response;
+        if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+          record = mapApiActivity({ ...item, ...(detail as Record<string, unknown>) });
+        }
+      } catch {
+        // The list record remains usable if the detail endpoint is unavailable.
+      }
+    }
+    if (record.BPCode && (!record.BPName || record.ContactPerson)) {
+      try {
+        const partner = await getBusinessPartnerByCode(record.BPCode);
+        if (partner) {
+          record = { ...record, BPName: record.BPName || partner.CardName };
+          const contact = partner.ContactEmployees.find((item) => String(item.InternalCode) === record.ContactPerson);
+          setContactPersonDisplayName(contact?.Name ?? "");
+        }
+      } catch (error) {
+        toast.error(getSapErrorMessage(error) || "Business Partner details could not be loaded.");
+      }
+    }
+    reset({
+      ...record,
+      AssignedBy: user?.fullName || user?.userName || record.AssignedBy,
+    });
     setIsExistingDocument(true);
   };
 
   const startNewActivity = () => {
-    reset(EMPTY_FORM);
+    reset({
+      ...EMPTY_FORM,
+      AssignedTo: user?.sapUserId != null ? String(user.sapUserId) : "",
+      AssignedBy: user?.fullName || user?.userName || "",
+    });
     setIsExistingDocument(false);
   };
 
@@ -274,40 +408,35 @@ export default function ActivityPage() {
       return;
     }
     let found = activities.find((item) => item.Number === search);
-    if (!found) {
-      try {
-        const activity = await getActivity(search);
-        const responseRecord =
-          activity && typeof activity === "object" && !Array.isArray(activity)
-            ? activity as Record<string, unknown>
-            : {};
-        const nested =
-          responseRecord.Value ??
-          responseRecord.value ??
-          responseRecord.Activity ??
-          responseRecord.activity;
-        const raw = Array.isArray(nested)
-          ? nested[0]
-          : nested && typeof nested === "object"
-            ? nested
-            : Array.isArray(activity)
-              ? activity[0]
-              : activity;
-        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-          found = mapApiActivity(raw);
-          setActivities((current) =>
-            current.some((item) => item.Number === found?.Number)
-              ? current
-              : [...current, found as ActivityRecord],
-          );
-        }
-      } catch (error) {
+    try {
+      const activity = await getActivity(search);
+      const responseRecord = activity && typeof activity === "object" && !Array.isArray(activity)
+        ? activity as Record<string, unknown>
+        : {};
+      const nested = responseRecord.Value ?? responseRecord.value ?? responseRecord.data ??
+        responseRecord.Data ?? responseRecord.result ?? responseRecord.Result ??
+        responseRecord.activity ?? responseRecord.Activity;
+      const raw = Array.isArray(nested)
+        ? nested[0]
+        : nested && typeof nested === "object"
+          ? nested
+          : Array.isArray(activity)
+            ? activity[0]
+            : activity;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        found = mapApiActivity({ ...(found ?? {}), ...(raw as Record<string, unknown>) });
+        setActivities((current) => current.some((item) => item.Number === found?.Number)
+          ? current.map((item) => item.Number === found?.Number ? found as ActivityRecord : item)
+          : [...current, found as ActivityRecord]);
+      }
+    } catch (error) {
+      if (!found) {
         toast.error(getSapErrorMessage(error) || `Activity "${search}" not found.`);
         return;
       }
     }
     if (found) {
-      loadActivityIntoForm(found);
+      await loadActivityIntoForm(found, false);
       toast.success(`Activity loaded successfully.`);
     } else {
       toast.error(`Activity "${searchValue}" not found.`);
@@ -340,6 +469,61 @@ export default function ActivityPage() {
     }
   };
 
+  const handleActivityModalSearch = async () => {
+    const query = modalSearchValue.trim();
+    if (!query) return;
+    const locallySaved = activities.find((activity) => activity.Number === query);
+    if (locallySaved) {
+      setSelectedListNumber(locallySaved.Number);
+      toast.success("Activity found.");
+      return;
+    }
+    try {
+      let mappedMatches: ActivityRecord[] = [];
+      if (/^\d+$/.test(query)) {
+        try {
+          const response = await getActivity(query);
+          const responseRecord = response && typeof response === "object" && !Array.isArray(response)
+            ? response as Record<string, unknown>
+            : {};
+          const nested = responseRecord.Value ?? responseRecord.value ?? responseRecord.data ??
+            responseRecord.Data ?? responseRecord.result ?? responseRecord.Result;
+          const raw = Array.isArray(nested)
+            ? nested[0]
+            : nested && typeof nested === "object"
+              ? nested
+              : Array.isArray(response)
+                ? response[0]
+                : response;
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            const candidate = mapApiActivity(raw);
+            if (candidate.Number === query) mappedMatches = [candidate];
+          }
+        } catch {
+          // Try the API list search below when the exact-code endpoint misses.
+        }
+      }
+      if (!mappedMatches.length) {
+        const apiMatches = await getActivities(0, 100, query);
+        mappedMatches = apiMatches.map((activity: any, index: number) => mapApiActivity(activity, index));
+      }
+      if (!mappedMatches.length) {
+        setSelectedListNumber(null);
+        toast.error(`No activities found for "${query}".`);
+        return;
+      }
+      setActivities((current) => {
+        const byNumber = new Map(current.map((activity) => [activity.Number, activity]));
+        mappedMatches.forEach((activity) => byNumber.set(activity.Number, activity));
+        return Array.from(byNumber.values());
+      });
+      if (mappedMatches.length === 1) setSelectedListNumber(mappedMatches[0].Number);
+      toast.success(mappedMatches.length === 1 ? "Activity found." : "Activities found.");
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Activities could not be searched.");
+    }
+  };
+
   const filteredListActivities = Array.from(
     new Map(activities.map((item) => [item.Number, item])).values()
   ).filter((item) => {
@@ -353,13 +537,13 @@ export default function ActivityPage() {
     );
   });
 
-  const handleChooseSelectedActivity = () => {
+  const handleChooseSelectedActivity = async () => {
     const activity = activities.find((item) => item.Number === selectedListNumber);
     if (!activity) {
       toast.error("Select a row first.");
       return;
     }
-    loadActivityIntoForm(activity);
+    await loadActivityIntoForm(activity);
     setSearchValue(activity.Number);
     setIsListModalOpen(false);
     toast.success(`Activity loaded successfully.`);
@@ -494,10 +678,16 @@ export default function ActivityPage() {
                   placeholder="Search Activity..."
                   value={modalSearchValue}
                   onChange={(e) => setModalSearchValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleActivityModalSearch();
+                    }
+                  }}
                   className="h-9 pl-9"
                 />
               </div>
-              <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0">
+              <Button type="button" variant="outline" size="icon" onClick={handleActivityModalSearch} className="h-9 w-9 shrink-0">
                 <Search className="h-4 w-4" />
               </Button>
             </div>
@@ -662,10 +852,18 @@ export default function ActivityPage() {
         </DialogContent>
       </Dialog>
 
-      
+      <BusinessPartnerLookupDialog
+        open={isBusinessPartnerPickerOpen}
+        onOpenChange={setIsBusinessPartnerPickerOpen}
+        onSelect={handleChooseBusinessPartner}
+      />
+
       <ActivityForm
         onValidSubmit={onValidSubmit}
         isExistingDocument={isExistingDocument}
+        openBusinessPartnerPicker={() => setIsBusinessPartnerPickerOpen(true)}
+        contactPersonDisplayName={contactPersonDisplayName}
+        contactPersonOptions={filteredContactPersonOptions}
         onInvalidSubmit={onInvalidSubmit}
         handleCancel={handleCancel}
         handleFollowUp={handleFollowUp}
@@ -848,69 +1046,100 @@ type Attachment = {
 };
 
 function mapApiActivity(activity: any, index = 0): ActivityRecord {
-  const durationLabel = activity.Duration === 900
+  // SAP responses can use both the Service Layer names and the OCLG field
+  // names (and some deployments serialize enum fields as their short codes).
+  const read = (...keys: string[]) => {
+    for (const key of keys) {
+      const match = Object.keys(activity ?? {}).find(
+        (candidate) => candidate.toLowerCase() === key.toLowerCase(),
+      );
+      if (match && activity[match] != null && activity[match] !== "") return activity[match];
+    }
+    return undefined;
+  };
+  const duration = Number(read("Duration", "DurationMinutes"));
+  const durationLabel = duration === 900
     ? "15 Minutes"
-    : activity.Duration === 1800
+    : duration === 1800
       ? "30 Minutes"
-      : activity.Duration === 3600
+      : duration === 3600
         ? "1 Hour"
-        : activity.Duration === 7200
+        : duration === 7200
           ? "2 Hours"
           : "";
-  const activityType = activity.Activity === "cn_PhoneCall" || activity.Activity === "cnPhoneCall"
+  const rawActivity = String(read("Activity", "Action") ?? "");
+  const activityCode = rawActivity.toLowerCase().replace(/[^a-z]/g, "");
+  const activityType = ["cnphonecall", "phonecall", "c"].includes(activityCode)
     ? "Phone Call"
-    : activity.Activity === "cn_Meeting" || activity.Activity === "cnMeeting"
+    : ["cnmeeting", "meeting", "m"].includes(activityCode)
       ? "Meeting"
-      : activity.Activity === "cn_Task" || activity.Activity === "cnTask"
+      : ["cntask", "task", "t"].includes(activityCode)
         ? "Task"
-        : activity.Activity === "cn_Note" || activity.Activity === "cnNote"
+        : ["cnnote", "note", "e"].includes(activityCode)
           ? "Note"
-          : activity.Activity === "cn_Campaign" || activity.Activity === "cnCampaign"
+          : ["cncampaign", "campaign", "p"].includes(activityCode)
             ? "Campaign"
-            : activity.Activity ?? activity.ActivityType ?? "";
-  const reminderValue = activity.ReminderPeriod === 5
+            : ["cnother", "other", "n"].includes(activityCode)
+              ? "Other"
+              : ["cnconversation", "conversation", "0"].includes(activityCode)
+                ? "Conversation"
+                : rawActivity;
+  const reminderPeriod = Number(read("ReminderPeriod", "Recontact"));
+  const reminderValue = reminderPeriod === 5
     ? "5 Minutes"
-    : activity.ReminderPeriod === 30
+    : reminderPeriod === 30
       ? "30 Minutes"
-      : activity.ReminderPeriod === 60
+      : reminderPeriod === 60
         ? "1 Hour"
-        : "15 Minutes";
+        : reminderPeriod === 15
+          ? "15 Minutes"
+          : "15 Minutes";
+  const startDate = read("StartDate", "ActivityDate");
+  const endDate = read("EndDueDate", "EndDuedate", "EndDate");
+  const priority = String(read("Priority") ?? "");
+  const recurrence = String(read("RecurrencePattern", "Recurrence") ?? "");
+  const subject = read("Subject");
+  const activityTypeValue = read("ActivityType", "CntctType");
   return {
     ...EMPTY_FORM,
-    Number: String(activity.ActivityCode ?? activity.Code ?? activity.DocEntry ?? activity.Number ?? index + 1),
+    Number: String(read("ActivityCode", "Code", "DocEntry", "Number", "DocNum") ?? index + 1),
     Activity: activityType,
-    Subject: activity.Subject != null && activity.Subject !== -1 ? String(activity.Subject) : "",
-    BPCode: activity.CardCode ?? "",
-    BPName: activity.CardName ?? "",
-    ContactPerson: activity.ContactPersonCode != null ? String(activity.ContactPersonCode) : "",
-    AssignedTo: activity.HandledBy != null ? String(activity.HandledBy) : "",
-    Personal: activity.PersonalFlag === "tYES" || activity.PersonalFlag === true,
-    Remarks: activity.Details ?? activity.Remarks ?? activity.Notes ?? "",
-    StartDate: (activity.StartDate ?? "").toString().split("T")[0],
-    StartTime: activity.StartTime ?? "",
-    EndDate: (activity.EndDueDate ?? activity.EndDate ?? "").toString().split("T")[0],
-    EndTime: activity.EndTime ?? "",
+    Type: String(read("Type") ?? ""),
+    ActivityType: activityTypeValue != null && activityTypeValue !== -1
+      ? String(activityTypeValue)
+      : "",
+    Subject: subject == null ? "" : Number(subject) === -1 ? "none" : String(subject),
+    BPCode: String(read("CardCode", "BPCode") ?? ""),
+    BPName: String(read("CardName", "BPName", "BusinessPartnerName") ?? ""),
+    ContactPerson: read("ContactPersonCode", "CntctCode") != null ? String(read("ContactPersonCode", "CntctCode")) : "",
+    AssignedTo: read("HandledBy", "UserCode") != null ? String(read("HandledBy", "UserCode")) : "",
+    Personal: ["tYES", true, "Y"].includes(read("PersonalFlag", "Personal") as never),
+    Remarks: String(read("Details", "Remarks", "Notes") ?? ""),
+    StartDate: (startDate ?? "").toString().split("T")[0],
+    StartTime: String(read("StartTime") ?? ""),
+    EndDate: (endDate ?? "").toString().split("T")[0],
+    EndTime: String(read("EndTime") ?? ""),
     Duration: durationLabel,
-    Priority: activity.Priority === "pr_Low" || activity.Priority === "prLow"
+    Priority: ["pr_Low", "prLow", "-1"].includes(priority)
       ? "Low"
-      : activity.Priority === "pr_High" || activity.Priority === "prHigh"
+      : ["pr_High", "prHigh", "2"].includes(priority)
         ? "High"
         : "Normal",
-    MeetingLocation: activity.Room ?? activity.MeetingLocation ?? "",
-    Recurrence: activity.RecurrencePattern === "rpDaily" || activity.Recurrence === "recDaily"
+    MeetingLocation: String(read("Room", "MeetingLocation") ?? ""),
+    Recurrence: ["rpDaily", "recDaily", "1"].includes(recurrence)
       ? "Daily"
-      : activity.RecurrencePattern === "rpWeekly" || activity.Recurrence === "recWeekly"
+      : ["rpWeekly", "recWeekly", "2"].includes(recurrence)
         ? "Weekly"
-        : activity.RecurrencePattern === "rpMonthly" || activity.Recurrence === "recMonthly"
+        : ["rpMonthly", "recMonthly", "3"].includes(recurrence)
           ? "Monthly"
-          : activity.RecurrencePattern === "rpYearly" || activity.Recurrence === "recYearly"
+          : ["rpYearly", "recYearly", "4"].includes(recurrence)
             ? "Yearly"
             : "None",
-    ReminderEnabled: activity.Reminder === "tYES" || activity.ReminderEnabled === true || activity.ReminderEnabled === "tYES",
+    ReminderEnabled: ["tYES", true, "Y"].includes(read("Reminder", "ReminderEnabled") as never),
     ReminderValue: reminderValue,
-    Closed: activity.Closed === "tYES" || activity.Closed === true,
-    Inactive: activity.InactiveFlag === "tYES" || activity.Inactive === "tYES" || activity.Inactive === true,
-    Tentative: activity.TentativeFlag === "tYES" || activity.Tentative === "tYES" || activity.Tentative === true,
+    Closed: ["tYES", true, "Y"].includes(read("Closed") as never),
+    Inactive: ["tYES", true, "Y"].includes(read("InactiveFlag", "Inactive") as never),
+    Tentative: ["tYES", true, "Y"].includes(read("TentativeFlag", "Tentative") as never),
   };
 }
 
@@ -1038,6 +1267,15 @@ function TimePickerField({
 type ActivityGeneralTabProps = { onFollowUp: () => void; StatusCheckbox: React.ComponentType<{ name: "Tentative" | "Inactive" | "Closed"; label: string }> };
 function ActivityGeneralTab({ onFollowUp, StatusCheckbox }: ActivityGeneralTabProps) {
   const { register, control } = useFormContext<ActivityRecord>();
+  const [activityLocations, setActivityLocations] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    let active = true;
+    getActivityLocations().then((locations) => {
+      if (!active) return;
+      setActivityLocations(locations.map((item) => ({ value: String(item.Code), label: item.Name })));
+    }).catch((error) => console.error("Load Activity locations Error:", error));
+    return () => { active = false; };
+  }, []);
   return (
             <div className="rounded-md border bg-white p-4">
               <div className="grid grid-cols-2 gap-x-10">
@@ -1134,9 +1372,8 @@ function ActivityGeneralTab({ onFollowUp, StatusCheckbox }: ActivityGeneralTabPr
                             <SelectValue placeholder="Select" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="office">Office</SelectItem>
-                            <SelectItem value="client-site">Client Site</SelectItem>
-                            <SelectItem value="online">Online</SelectItem>
+                            {activityLocations.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                            {field.value && !activityLocations.some((option) => option.value === field.value) && <SelectItem value={field.value}>{field.value}</SelectItem>}
                           </SelectContent>
                         </Select>
                       )}
@@ -1233,6 +1470,7 @@ function ActivityOtherDetailsTab() {
                             <SelectItem value="Phone Call">Phone Call</SelectItem>
                             <SelectItem value="Task">Task</SelectItem>
                             <SelectItem value="Other">Other</SelectItem>
+                            {field.value && !["Meeting", "Phone Call", "Task", "Other"].includes(field.value) && <SelectItem value={field.value}>{field.value}</SelectItem>}
                           </SelectContent>
                         </Select>
                       )}
@@ -1525,6 +1763,9 @@ function ActivityAttachmentsTab({ attachments, attachmentFileInputRef, selectedA
 type ActivityFormProps = {
   onValidSubmit: (data: ActivityRecord) => void; onInvalidSubmit: () => void;
   isExistingDocument: boolean;
+  openBusinessPartnerPicker: () => void;
+  contactPersonDisplayName: string;
+  contactPersonOptions: { value: string; label: string; cardCode: string }[];
   handleCancel: () => void; handleFollowUp: () => void; openDocumentSelection: () => void;
   setSelectedDocumentId: (id: string | null) => void; attachments: Attachment[];
   attachmentFileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -1538,12 +1779,40 @@ type ActivityFormProps = {
 
 function ActivityForm({
   onValidSubmit, onInvalidSubmit, isExistingDocument, handleCancel, handleFollowUp, openDocumentSelection,
+  openBusinessPartnerPicker, contactPersonDisplayName, contactPersonOptions,
   setSelectedDocumentId, attachments, attachmentFileInputRef, selectedAttachmentId,
   setSelectedAttachmentId, handleBrowseAttachment, handleDisplayAttachment,
   handleDeleteAttachment, handleAttachmentFieldChange, handleAttachmentCopyToTargetChange,
   handleRemoveAttachmentRow, handleAttachmentFileSelected,
 }: ActivityFormProps) {
   const { register, handleSubmit, control, setValue } = useFormContext<ActivityRecord>();
+  const { user } = useAuth();
+  const [activityTypes, setActivityTypes] = useState<{ value: string; label: string }[]>([]);
+  const [activityStatusOptions, setActivityStatusOptions] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    let active = true;
+    getActivityTypes().then((types) => {
+      if (active) setActivityTypes(types.map((item) => ({ value: String(item.Code), label: item.Name })));
+    }).catch((error) => console.error("Load Activity types Error:", error));
+    getActivityStatuses().then((statuses) => {
+      if (active) setActivityStatusOptions(statuses.map((item) => ({ value: String(item.StatusId), label: item.StatusName })));
+    }).catch((error) => console.error("Load Activity statuses Error:", error));
+    return () => { active = false; };
+  }, []);
+  const resolveBusinessPartnerName = async (code: string) => {
+    const normalizedCode = code.trim();
+    if (!normalizedCode) {
+      setValue("BPName", "");
+      return;
+    }
+    try {
+      const partner = await getBusinessPartnerByCode(normalizedCode);
+      setValue("BPName", partner?.CardName ?? "");
+      if (partner) setValue("BPCode", partner.CardCode);
+    } catch (error) {
+      toast.error(getSapErrorMessage(error) || "Business Partner details could not be loaded.");
+    }
+  };
   const StatusCheckbox = ({
     name,
     label,
@@ -1591,11 +1860,8 @@ function ActivityForm({
                         <SelectValue placeholder="Select Activity" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Phone Call">Phone Call</SelectItem>
-                        <SelectItem value="Meeting">Meeting</SelectItem>
-                        <SelectItem value="Task">Task</SelectItem>
-                        <SelectItem value="Note">Note</SelectItem>
-                        <SelectItem value="Campaign">Campaign</SelectItem>
+                        {activityStatusOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                        {field.value && !activityStatusOptions.some((option) => option.value === field.value) && <SelectItem value={field.value}>{field.value}</SelectItem>}
                       </SelectContent>
                     </Select>
                   )}
@@ -1613,9 +1879,8 @@ function ActivityForm({
                         <SelectValue placeholder="Select Type" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="General">General</SelectItem>
-                        <SelectItem value="Sales">Sales</SelectItem>
-                        <SelectItem value="Support">Support</SelectItem>
+                        {activityTypes.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                        {field.value && !activityTypes.some((option) => option.value === field.value) && <SelectItem value={field.value}>{field.value}</SelectItem>}
                       </SelectContent>
                     </Select>
                   )}
@@ -1634,6 +1899,9 @@ function ActivityForm({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">None</SelectItem>
+                        {field.value && field.value !== "none" && (
+                          <SelectItem value={field.value}>{field.value}</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   )}
@@ -1666,7 +1934,16 @@ function ActivityForm({
                         <SelectTrigger className="h-7 w-32">
                           <SelectValue placeholder="Select User" />
                         </SelectTrigger>
-                        <SelectContent></SelectContent>
+                        <SelectContent>
+                          {user?.sapUserId != null && (
+                            <SelectItem value={String(user.sapUserId)}>
+                              {user.fullName || user.userName}
+                            </SelectItem>
+                          )}
+                          {field.value && String(field.value) !== String(user?.sapUserId ?? "") && (
+                            <SelectItem value={field.value}>{field.value}</SelectItem>
+                          )}
+                        </SelectContent>
                       </Select>
                     )}
                   />
@@ -1697,10 +1974,33 @@ function ActivityForm({
                 <Input {...register("Number")} disabled={getFieldSettings(33, "headerFieds", "Number").enable === false} className="h-7 w-40 bg-muted" readOnly />
               </div>
 
-              <div className="grid grid-cols-[130px_1fr] items-center gap-2">
-                <label className="text-sm">BP Code</label>
-                <Input {...register("BPCode")} disabled={getFieldSettings(33, "headerFieds", "BPCode").enable === false} className="h-7 w-40" />
-              </div>
+<div className="grid grid-cols-[130px_1fr] items-center gap-2">
+  <label className="text-sm">BP Code</label>
+
+  <div className="flex items-center gap-2">
+    <Input
+      {...register("BPCode", {
+        onBlur: (event) => {
+          void resolveBusinessPartnerName(event.target.value);
+        },
+      })}
+      disabled={getFieldSettings(33, "headerFieds", "BPCode").enable === false}
+      className="h-7 w-40"
+    />
+
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className="h-7 w-7 shrink-0"
+      onClick={openBusinessPartnerPicker}
+      aria-label="Select Business Partner"
+    >
+      <Search className="h-3.5 w-3.5" />
+    </Button>
+  </div>
+</div>
+
 
               <div className="grid grid-cols-[130px_1fr] items-center gap-2">
                 <label className="text-sm">BP Name</label>
@@ -1719,6 +2019,8 @@ function ActivityForm({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">None</SelectItem>
+                        {contactPersonOptions.map((contact) => <SelectItem key={contact.value} value={contact.value}>{contact.label}</SelectItem>)}
+                        {field.value && field.value !== "none" && !contactPersonOptions.some((contact) => contact.value === field.value) && <SelectItem value={field.value}>{contactPersonDisplayName || field.value}</SelectItem>}
                       </SelectContent>
                     </Select>
                   )}
