@@ -61,6 +61,7 @@ export default function ReserveInvoicePage() {
         salesPersonCode,
         includeLines: false,
         targetDocType: DocumentType.ARReserveInvoice,
+        isReserveInvoice: true,
         documentMode,
       });
 
@@ -92,6 +93,7 @@ export default function ReserveInvoicePage() {
       docEntry: DocEntry,
       lastLoadedDocType,
       targetDocType: DocumentType.ARReserveInvoice,
+      isReserveInvoice: true,
       discountPercent,
       freight,
       additionalExpenses,
@@ -141,6 +143,7 @@ export default function ReserveInvoicePage() {
       docEntry: DocEntry,
       lastLoadedDocType,
       targetDocType: DocumentType.ARReserveInvoice,
+      isReserveInvoice: true,
       discountPercent,
       freight,
       additionalExpenses,

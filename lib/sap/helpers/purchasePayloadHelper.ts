@@ -29,6 +29,11 @@ interface BuildPurchasePayloadOptions {
   documentMode?: "items" | "service";
   series?: number | null;
   downPaymentsToDraw?: DownPaymentDrawRow[];
+  // APInvoice and APReserveInvoice share the same numeric DocumentType value (18 - same
+  // Service Layer object code), so targetDocType alone can't tell them apart. This flag is
+  // the only thing that sets SAP's real "ReserveInvoice" field (confirmed in Service Layer
+  // $metadata on the shared "Document" entity type, and on a live example doc).
+  isReserveInvoice?: boolean;
 }
 
 export interface BuildPurchasePatchPayloadOptions {
@@ -40,6 +45,7 @@ export interface BuildPurchasePatchPayloadOptions {
   additionalExpenses?: Array<{ ExpenseCode: number; LineTotal: number; VatGroup?: string; TaxCode?: string }>;
   includeLines?: boolean;
   documentMode?: "items" | "service";
+  isReserveInvoice?: boolean;
 }
 
 function withBaseLineNumber<T extends object>(entries: T[] | undefined, lineIndex: number): T[] | undefined {
@@ -88,6 +94,7 @@ export function buildPurchaseDocumentPayload({
   documentMode,
   series,
   downPaymentsToDraw = [],
+  isReserveInvoice = false,
 }: BuildPurchasePayloadOptions) {
   const isPurchaseRequest = !!data.Requester;
   const uoms = useUoMStore.getState().uoms;
@@ -119,6 +126,7 @@ export function buildPurchaseDocumentPayload({
     DiscountPercent: discountPercent || 0,
     Freight: freight || 0,
     Rounding: rounding || 0,
+    ...(isReserveInvoice && { ReserveInvoice: "tYES" }),
     ...(series != null && Number(series) > 0 && { Series: Number(series) }),
     ...(downPaymentsToDraw.length > 0 && {
       DownPaymentsToDraw: downPaymentsToDraw.map((row) => ({
@@ -221,6 +229,7 @@ export function buildPurchaseDocumentPatchPayload({
   additionalExpenses = [],
   includeLines = true,
   documentMode,
+  isReserveInvoice = false,
 }: BuildPurchasePatchPayloadOptions) {
   const isPurchaseRequest = !!data.Requester;
   const uoms = useUoMStore.getState().uoms;
@@ -228,6 +237,7 @@ export function buildPurchaseDocumentPatchPayload({
   return {
     ...pickLineUdfs(data),
     DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
+    ...(isReserveInvoice && { ReserveInvoice: "tYES" }),
     Comments: data.Comments,
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),

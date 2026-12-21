@@ -31,6 +31,11 @@ interface BuildSalesPayloadOptions {
   documentMode?: "items" | "service";
   series?: number | null;
   downPaymentsToDraw?: DownPaymentDrawRow[];
+  // ARInvoice and ARReserveInvoice share the same numeric DocumentType value (13 - same
+  // Service Layer object code), so targetDocType alone can't tell them apart. This flag is
+  // the only thing that sets SAP's real "ReserveInvoice" field (confirmed in Service Layer
+  // $metadata on the shared "Document" entity type used by both Invoices and PurchaseInvoices).
+  isReserveInvoice?: boolean;
 }
 
 function withBaseLineNumber<T extends object>(entries: T[] | undefined, lineIndex: number): T[] | undefined {
@@ -80,6 +85,7 @@ export function buildSalesDocumentPayload({
   documentMode,
   series,
   downPaymentsToDraw = [],
+  isReserveInvoice = false,
 }: BuildSalesPayloadOptions) {
   const uoms = useUoMStore.getState().uoms;
 
@@ -199,6 +205,7 @@ const baseFields: Record<string, unknown> =
       })),
     }),
     ...(freight > 0 && { Freight: freight }),
+    ...(isReserveInvoice && { ReserveInvoice: "tYES" }),
     ...(targetDocType === DocumentType.ARInvoice &&
       data.FatherType && {
         FatherType: data.FatherType,
@@ -222,10 +229,11 @@ export function buildSalesDocumentPatchPayload({
   targetDocType,
   salesPersonCode,
   documentMode = "items",
+  isReserveInvoice = false,
 }: Pick<
   BuildSalesPayloadOptions,
   "data" | "lines" | "discountPercent" | "freight" | "additionalExpenses" | "downPaymentType" | "salesPersonCode"
-> & { includeLines?: boolean; targetDocType?: DocumentType; documentMode?: "items" | "service" }) {
+> & { includeLines?: boolean; targetDocType?: DocumentType; documentMode?: "items" | "service"; isReserveInvoice?: boolean }) {
   const uoms = useUoMStore.getState().uoms;
 
   // Same ReturnRequest restriction as buildSalesDocumentPayload above - see note there.
@@ -235,6 +243,7 @@ export function buildSalesDocumentPatchPayload({
 
   return {
     ...pickLineUdfs(data),
+    ...(isReserveInvoice && { ReserveInvoice: "tYES" }),
       DocType:
     documentMode === "service"
       ? "dDocument_Service"

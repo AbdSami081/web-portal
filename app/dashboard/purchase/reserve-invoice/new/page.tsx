@@ -70,6 +70,7 @@ export default function NewReserveInvoicePage() {
         additionalExpenses,
         includeLines: false,
         documentMode,
+        isReserveInvoice: true,
       });
 
       if (processedAttachments.length > 0) {
@@ -100,6 +101,7 @@ export default function NewReserveInvoicePage() {
       docEntry: DocEntry,
       lastLoadedDocType,
       targetDocType: DocumentType.APReserveInvoice,
+      isReserveInvoice: true,
       discountPercent,
       freight,
       rounding,
@@ -147,6 +149,7 @@ export default function NewReserveInvoicePage() {
       docEntry: DocEntry,
       lastLoadedDocType,
       targetDocType: DocumentType.APReserveInvoice,
+      isReserveInvoice: true,
       discountPercent,
       freight,
       rounding,
