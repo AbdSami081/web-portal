@@ -35,14 +35,8 @@ export interface InventoryDocumentLine {
     OcrCode3?: string;
     OcrCode4?: string;
     PlPaWght?: number;
-    U_LastPrice?: number;
     PPTaxExRe?: string;
-    U_OQCR?: string;
-    U_OQDC?: string;
     U_LPP2?: number;
-    U_FBRQty?: number;
-    U_SaleType?: string;
-    U_FurtherTax?: number;
     LineNum?: number;
     BaseType?: number;
     BaseEntry?: number;
