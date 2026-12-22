@@ -45,6 +45,7 @@ export function InvDocumentItems() {
   const showReferenceField = showReferencedDocument && (editingLayout || fieldAccess.includes("ReferencedDocument"));
   const config = useInvDocConfig();
   const isGoodIssue = config.type === DocumentType.GoodIssue;
+  const isGoodReceipt = config.type === DocumentType.GoodsReceipt;
   const isTransferRequest = config.type === DocumentType.InvTransferReq;
   const { multiBranchEnabled } = useApprovalSettings();
   const uoms = useUoMStore((state) => state.uoms);
@@ -136,13 +137,19 @@ export function InvDocumentItems() {
         { key: "UoMCode",   title: "UoM Code",     width: 140 },
         { key: "UoMName",   title: "UoM Name",     width: 140 },
         { key: "Project",   title: "Project",      width: 140 },
+        ...(isGoodReceipt
+          ? [
+              { key: "AccountCode", title: "Account Code", width: 160 },
+              { key: "AccountName", title: "Account Name", width: 200 },
+            ]
+          : []),
       ]
   ).filter((col) => (multiBranchEnabled || col.key !== "BPLid") && (col.key === "serial" || col.key === "actions" || distributionFieldKeys.includes(col.key) || (fieldAccess.includes(col.key) && getFieldSettings(config.type, "linesFieds", col.key).visible !== false)));
 
   const lineUdfs = useLineUDFs(config.type);
   const columnsWithUdf = useMemo(
     () => [...columns, ...lineUdfColumns(lineUdfs, fieldAccess)],
-    [isGoodIssue, isTransferRequest, lineUdfs, multiBranchEnabled, fieldAccess, activeDimensions]
+    [isGoodIssue, isGoodReceipt, isTransferRequest, lineUdfs, multiBranchEnabled, fieldAccess, activeDimensions]
   );
 
   const handleOnSelectItems = (items: Item[]) => {

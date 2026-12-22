@@ -197,7 +197,10 @@ function buildGoodIssueLines(
     }
 
     if (line.Project) baseFields.ProjectCode = line.Project;
-    if (line.AccountCode) baseFields.AccountCode = line.AccountCode;
+    if (line.AccountCode) {
+      baseFields.AccountCode = line.AccountCode;
+      baseFields.AccountName = line.AccountName || "";
+    }
     applyDistributionFields(line, baseFields);
 
     if (isPatch) {

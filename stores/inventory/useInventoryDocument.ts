@@ -134,36 +134,11 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
     setPostingDate: (postingDate: string) => set({ postingDate }),
 
     addLine: (line) => {
-      const existing = get().lines.find((l) => l.ItemCode === line.ItemCode);
-      if (existing) {
-        get().updateLine(existing.ItemCode, { Quantity: existing.Quantity + line.Quantity });
-      } else {
-        set((s) => ({ lines: [...s.lines, line] }));
-      }
+      set((s) => ({ lines: [...s.lines, line] }));
     },
 
-    // Bulk variant of addLine — merges all new lines into state in a single
-    // set() call, so pasting thousands of rows doesn't re-copy the whole
-    // lines array once per row. Same ItemCode-merge semantics as addLine.
     addLines: (newLines) => {
-      set((s) => {
-        const lines = [...s.lines];
-        const indexByItemCode = new Map<string, number>();
-        lines.forEach((l, idx) => indexByItemCode.set(l.ItemCode, idx));
-
-        for (const line of newLines) {
-          const existingIdx = indexByItemCode.get(line.ItemCode);
-          if (existingIdx !== undefined) {
-            const existing = lines[existingIdx];
-            lines[existingIdx] = { ...existing, Quantity: existing.Quantity + line.Quantity };
-          } else {
-            lines.push(line);
-            indexByItemCode.set(line.ItemCode, lines.length - 1);
-          }
-        }
-
-        return { lines };
-      });
+      set((s) => ({ lines: [...s.lines, ...newLines] }));
     },
 
     removeLine: (index: number) =>

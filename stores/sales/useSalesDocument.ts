@@ -228,50 +228,12 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     setTaxTotal: (tt) => set({ TaxTotal: parseSafe(tt) }),
 
     addLine: (line) => {
-      const existingLine = line.ItemCode
-        ? get().lines.find((l) => l.ItemCode === line.ItemCode)
-        : undefined;
-      if (existingLine) {
-        get().updateLine(existingLine.ItemCode, {
-          ...existingLine,
-          Quantity: existingLine.Quantity + line.Quantity,
-          LineTotal: existingLine.Quantity * line.Price,
-          Price: line.Price,
-        });
-      } else {
-        set((s) => ({ lines: [...s.lines, line] }), false, "addLine");
-        get().calculateTotals();
-      }
+      set((s) => ({ lines: [...s.lines, line] }), false, "addLine");
+      get().calculateTotals();
     },
 
-    // Bulk variant of addLine — merges all new lines into state in a single
-    // set() + single calculateTotals() call, so pasting thousands of rows
-    // doesn't re-copy the whole lines array (and recompute totals) once per
-    // row. Same ItemCode-merge semantics as addLine, just batched.
     addLines: (newLines) => {
-      set((s) => {
-        const lines = [...s.lines];
-        const indexByItemCode = new Map<string, number>();
-        lines.forEach((l, idx) => indexByItemCode.set(l.ItemCode, idx));
-
-        for (const line of newLines) {
-          const existingIdx = line.ItemCode ? indexByItemCode.get(line.ItemCode) : undefined;
-          if (existingIdx !== undefined) {
-            const existing = lines[existingIdx];
-            lines[existingIdx] = {
-              ...existing,
-              Quantity: existing.Quantity + line.Quantity,
-              LineTotal: existing.Quantity * line.Price,
-              Price: line.Price,
-            };
-          } else {
-            lines.push(line);
-            indexByItemCode.set(line.ItemCode, lines.length - 1);
-          }
-        }
-
-        return { lines };
-      }, false, "addLines");
+      set((s) => ({ lines: [...s.lines, ...newLines] }), false, "addLines");
       get().calculateTotals();
     },
 

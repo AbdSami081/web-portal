@@ -6,6 +6,7 @@ import { ResizableTable } from "@/components/Custom/ResizableTable";
 import {
   getJournalVouchers,
   getJournalVoucherEntries,
+  postJournalVoucherClose,
   JournalVoucherListRow,
   JournalVoucherEntryRow,
 } from "@/api+/sap/financial/financialService";
@@ -44,26 +45,32 @@ export function JournalVoucherList({ onAddToNewVoucher, reloadToken }: JournalVo
   const [entries, setEntries] = useState<JournalVoucherEntryRow[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPosting, setIsPosting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadVouchers = (cancelledRef?: { current: boolean }) => {
     setIsLoading(true);
-    getJournalVouchers(openOnly)
+    return getJournalVouchers(openOnly)
       .then((rows) => {
-        if (cancelled) return;
+        if (cancelledRef?.current) return;
         setVouchers(rows);
         setSelected(null);
         setEntries([]);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Failed to load Journal Vouchers.");
+        if (!cancelledRef?.current) toast.error("Failed to load Journal Vouchers.");
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelledRef?.current) setIsLoading(false);
       });
+  };
+
+  useEffect(() => {
+    const cancelledRef = { current: false };
+    loadVouchers(cancelledRef);
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openOnly, reloadToken]);
 
   const handleSelect = async (batchNum: number) => {
@@ -73,6 +80,26 @@ export function JournalVoucherList({ onAddToNewVoucher, reloadToken }: JournalVo
     } catch {
       toast.error("Failed to load voucher entries.");
       setEntries([]);
+    }
+  };
+
+  const selectedVoucher = vouchers.find((v) => v.BatchNum === selected);
+
+  const handlePostVoucher = async () => {
+    if (!selected) return;
+    setIsPosting(true);
+    try {
+      await postJournalVoucherClose(selected);
+      toast.success(`Journal Voucher ${selected} posted successfully.`);
+      await loadVouchers();
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.error?.message?.value ||
+          error?.response?.data?.error ||
+          "Failed to post Journal Voucher."
+      );
+    } finally {
+      setIsPosting(false);
     }
   };
 
@@ -123,6 +150,14 @@ export function JournalVoucherList({ onAddToNewVoucher, reloadToken }: JournalVo
       <div className="flex items-center justify-end gap-3">
         <Button type="button" onClick={onAddToNewVoucher}>
           Add Journal Entry to New Voucher
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!selectedVoucher || selectedVoucher.Status !== "O" || isPosting}
+          onClick={handlePostVoucher}
+        >
+          {isPosting ? "Posting..." : "Post Voucher"}
         </Button>
       </div>
     </div>

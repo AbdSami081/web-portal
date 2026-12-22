@@ -50,8 +50,8 @@ export default function JournalVoucherEntryPage() {
     setMode("entry");
   };
 
-  const validateLines = (): string | null => {
-    const validLines = store.lines.filter((l) => l.AccountCode.trim() !== "");
+  const validateLines = (lines: typeof store.lines): string | null => {
+    const validLines = lines.filter((l) => l.AccountCode.trim() !== "");
     if (validLines.length < 2) {
       return "A Journal Voucher needs at least two lines, each with a G/L Account.";
     }
@@ -64,48 +64,70 @@ export default function JournalVoucherEntryPage() {
     return null;
   };
 
-  const handlePost = async () => {
+  const validateCurrentEntry = (): string | null => {
     if (!store.Memo.trim()) {
-      toast.error("Remarks/Memo is required.");
-      return;
+      return "Remarks/Memo is required.";
     }
     if (!store.DueDate) {
-      toast.error("Due Date is required.");
-      return;
+      return "Due Date is required.";
     }
     if (store.PostingDate && store.DueDate < store.PostingDate) {
-      toast.error("Due Date cannot be earlier than Posting Date.");
+      return "Due Date cannot be earlier than Posting Date.";
+    }
+    return validateLines(store.lines);
+  };
+
+  const buildJournalEntryPayload = (entry: {
+    PostingDate: string;
+    DueDate: string;
+    TaxDate: string;
+    Memo: string;
+    Reference: string;
+    Reference2: string;
+    Reference3: string;
+    lines: typeof store.lines;
+  }) => ({
+    ReferenceDate: toIsoDateTime(entry.PostingDate),
+    DueDate: toIsoDateTime(entry.DueDate),
+    TaxDate: toIsoDateTime(entry.TaxDate),
+    Memo: entry.Memo,
+    Reference: entry.Reference,
+    Reference2: entry.Reference2 || undefined,
+    Reference3: entry.Reference3 || undefined,
+    JournalEntryLines: entry.lines
+      .filter((l) => l.AccountCode.trim() !== "")
+      .map((line) => ({
+        AccountCode: line.AccountCode,
+        Debit: Number(line.Debit) || 0,
+        Credit: Number(line.Credit) || 0,
+        LineMemo: line.LineMemo || "",
+        TaxGroup: line.TaxGroup || undefined,
+        BPLID: line.BPLid ? line.BPLid : (sessionDefaultBranch != null ? String(sessionDefaultBranch) : undefined),
+      })),
+  });
+
+  const handleAddEntryToExistingVoucher = () => {
+    const error = validateCurrentEntry();
+    if (error) {
+      toast.error(error);
       return;
     }
-    const lineError = validateLines();
-    if (lineError) {
-      toast.error(lineError);
+    store.commitCurrentEntry(sessionDefaultBranch);
+    toast.success("Entry added to this voucher. Compose the next entry, or click Create Voucher to save.");
+  };
+
+  const handlePost = async () => {
+    const error = validateCurrentEntry();
+    if (error) {
+      toast.error(error);
       return;
     }
 
     setIsSaving(true);
     try {
-      const validLines = store.lines.filter((l) => l.AccountCode.trim() !== "");
+      const allEntries = [...store.pendingEntries, store];
       const payload = {
-        JournalVoucher: {
-          JournalEntry: {
-            ReferenceDate: toIsoDateTime(store.PostingDate),
-            DueDate: toIsoDateTime(store.DueDate),
-            TaxDate: toIsoDateTime(store.TaxDate),
-            Memo: store.Memo,
-            Reference: store.Reference,
-            Reference2: store.Reference2 || undefined,
-            Reference3: store.Reference3 || undefined,
-            JournalEntryLines: validLines.map((line) => ({
-              AccountCode: line.AccountCode,
-              Debit: Number(line.Debit) || 0,
-              Credit: Number(line.Credit) || 0,
-              LineMemo: line.LineMemo || "",
-              TaxGroup: line.TaxGroup || undefined,
-              BPLID: line.BPLid ? line.BPLid : (sessionDefaultBranch != null ? String(sessionDefaultBranch) : undefined),
-            })),
-          },
-        },
+        JournalVoucher: allEntries.map(buildJournalEntryPayload),
       };
 
       await postJournalVoucher(payload);
@@ -140,6 +162,11 @@ export default function JournalVoucherEntryPage() {
       ) : (
         <>
           <div className="p-6 flex flex-col gap-4">
+            {store.pendingEntries.length > 0 && (
+              <div className="text-sm text-muted-foreground">
+                {store.pendingEntries.length} entr{store.pendingEntries.length === 1 ? "y" : "ies"} already added to this voucher. Composing the next entry below.
+              </div>
+            )}
             <JournalVoucherHeader isFieldVisible={isFieldVisible} />
             <JournalEntryItems
               lines={store.lines}
@@ -159,6 +186,8 @@ export default function JournalVoucherEntryPage() {
             onPrimaryAction={handlePost}
             primaryLabel={isSaving ? "Saving..." : "Create Voucher"}
             disabled={isSaving}
+            onSecondaryAction={handleAddEntryToExistingVoucher}
+            secondaryLabel="Add Entry to Existing Voucher"
           />
         </>
       )}

@@ -2,6 +2,17 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { JournalEntryLine, JournalEntryAttachment } from "@/stores/financial/useJournalEntryDocument";
 
+export interface JournalEntrySnapshot {
+  PostingDate: string;
+  DueDate: string;
+  TaxDate: string;
+  Memo: string;
+  Reference: string;
+  Reference2: string;
+  Reference3: string;
+  lines: JournalEntryLine[];
+}
+
 interface JournalVoucherDocumentStore {
   DraftId: string | null;
   PostedDocEntry: number;
@@ -15,6 +26,7 @@ interface JournalVoucherDocumentStore {
   lines: JournalEntryLine[];
   attachments: JournalEntryAttachment[];
   fieldAccess: string[];
+  pendingEntries: JournalEntrySnapshot[];
 
   setFieldAccess: (fields: string[]) => void;
   setField: <K extends "PostingDate" | "DueDate" | "TaxDate" | "Memo" | "Reference" | "Reference2" | "Reference3">(
@@ -29,6 +41,7 @@ interface JournalVoucherDocumentStore {
   removeAttachment: (lineNum: number) => void;
   updateAttachment: (lineNum: number, updated: Partial<JournalEntryAttachment>) => void;
   loadDraft: (draft: { draftId: string; header: Record<string, string>; lines: JournalEntryLine[] }) => void;
+  commitCurrentEntry: (defaultBranch?: number | null) => void;
   reset: () => void;
 }
 
@@ -59,6 +72,7 @@ const initialState = {
   lines: [emptyLine(0), emptyLine(1)],
   attachments: [] as JournalEntryAttachment[],
   fieldAccess: [],
+  pendingEntries: [] as JournalEntrySnapshot[],
 };
 
 export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
@@ -125,6 +139,31 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
         lines: draft.lines.length > 0 ? draft.lines : [emptyLine(0), emptyLine(1)],
       }),
 
+    commitCurrentEntry: (defaultBranch) =>
+      set((s) => ({
+        pendingEntries: [
+          ...s.pendingEntries,
+          {
+            PostingDate: s.PostingDate,
+            DueDate: s.DueDate,
+            TaxDate: s.TaxDate,
+            Memo: s.Memo,
+            Reference: s.Reference,
+            Reference2: s.Reference2,
+            Reference3: s.Reference3,
+            lines: s.lines,
+          },
+        ],
+        PostingDate: today(),
+        DueDate: today(),
+        TaxDate: today(),
+        Memo: "",
+        Reference: "",
+        Reference2: "",
+        Reference3: "",
+        lines: [emptyLine(0, defaultBranch), emptyLine(1, defaultBranch)],
+      })),
+
     // fieldAccess is loaded once per page mount by useDocumentFieldAccess - resetting it
     // here would blank every field on the form until a remount, so carry it over.
     reset: () =>
@@ -133,6 +172,7 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
         fieldAccess: s.fieldAccess,
         lines: [emptyLine(0), emptyLine(1)],
         attachments: [],
+        pendingEntries: [],
       })),
   }))
 );

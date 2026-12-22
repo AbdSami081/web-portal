@@ -104,3 +104,8 @@ export const postJournalVoucher = async (payload: unknown) => {
   return response.data;
 };
 
+export const postJournalVoucherClose = async (batchNum: number) => {
+  const response = await apiClient.post(`api/Financial/JournalVouchers/${batchNum}/Post`);
+  return response.data;
+};
+

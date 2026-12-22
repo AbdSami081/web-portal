@@ -109,8 +109,8 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const isClosed = docStatus === "bost_Close";
   const docEntry = watch("DocEntry");
   const isEditMode = Boolean(docEntry && Number(docEntry) > 0);
-  const isPostedLineLocked =
-    isGoodIssue || invConfig.type === DocumentType.GoodsReceipt;
+  const isGoodReceipt = invConfig.type === DocumentType.GoodsReceipt;
+  const isPostedLineLocked = isGoodIssue || isGoodReceipt;
   const isRowLocked = isClosed || (isPostedLineLocked && isEditMode);
 
   // Fetch QtyInWhs from Item API if not present on the line (e.g. when loading existing documents)
@@ -434,7 +434,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         </td>
       )}
 
-      {isGoodIssue && isFieldVisible("AccountCode") && (
+      {(isGoodIssue || isGoodReceipt) && isFieldVisible("AccountCode") && (
         <td className="py-2 px-4">
           <CopyDownField
             disabled={isRowLocked}
@@ -463,7 +463,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         </td>
       )}
 
-      {isGoodIssue && isFieldVisible("AccountName") && (
+      {(isGoodIssue || isGoodReceipt) && isFieldVisible("AccountName") && (
         <td className="py-2 px-4">
           <Input
             className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed"

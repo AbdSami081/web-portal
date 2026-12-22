@@ -329,6 +329,8 @@ export const PRODUCTION_LINE_FIELDS: FieldDef[] = [
   { key: "Warehouse", title: "Warehouse", enabled: true },
   { key: "ProductionOrderIssueType", title: "Issue Method", enabled: true },
   { key: "Project", title: "Project", enabled: true },
+  { key: "AccountCode", title: "Account Code", enabled: true },
+  { key: "AccountName", title: "Account Name", enabled: true },
 ];
 
 export const PRODUCTION_FOOTER_FIELDS: FieldDef[] = [

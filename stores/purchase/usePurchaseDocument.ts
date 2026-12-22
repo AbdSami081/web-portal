@@ -199,46 +199,11 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
     setPaidToDate: (amount) => set({ paidToDate: parseSafe(amount) }),
 
     addLine: (line) => {
-      const existingLine = line.ItemCode
-        ? get().lines.find((l) => l.ItemCode === line.ItemCode)
-        : undefined;
-      if (existingLine) {
-        get().updateLine(existingLine.ItemCode, {
-          Quantity: (Number(existingLine.Quantity) || 0) + (Number(line.Quantity) || 1),
-          Price: line.Price !== undefined ? line.Price : existingLine.Price,
-        });
-      } else {
-        set((state) => ({ lines: [...state.lines, line] }));
-        get().calculateTotals();
-      }
+      set((state) => ({ lines: [...state.lines, line] }));
+      get().calculateTotals();
     },
-    // Bulk variant of addLine — merges all new lines into state in a single
-    // set() + single calculateTotals() call, so pasting thousands of rows
-    // doesn't re-copy the whole lines array (and recompute totals) once per
-    // row. Same ItemCode-merge semantics as addLine, just batched.
     addLines: (newLines) => {
-      set((state) => {
-        const lines = [...state.lines];
-        const indexByItemCode = new Map<string, number>();
-        lines.forEach((l, idx) => indexByItemCode.set(l.ItemCode, idx));
-
-        for (const line of newLines) {
-          const existingIdx = line.ItemCode ? indexByItemCode.get(line.ItemCode) : undefined;
-          if (existingIdx !== undefined) {
-            const existing = lines[existingIdx];
-            lines[existingIdx] = {
-              ...existing,
-              Quantity: (Number(existing.Quantity) || 0) + (Number(line.Quantity) || 1),
-              Price: line.Price !== undefined ? line.Price : existing.Price,
-            };
-          } else {
-            lines.push(line);
-            indexByItemCode.set(line.ItemCode, lines.length - 1);
-          }
-        }
-
-        return { lines };
-      });
+      set((state) => ({ lines: [...state.lines, ...newLines] }));
       get().calculateTotals();
     },
     updateLine: (itemCode: string, updated: Partial<PurchaseDocumentLine>) => {
