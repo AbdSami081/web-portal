@@ -856,17 +856,13 @@ export function ResizableTable<T>({
               [&_tbody_tr:last-child_td]:border-b-0
               [&_tbody_tr:hover]:bg-[#EDF5FC]
               ${disabled ? "opacity-80" : ""}`
-            : `overflow-visible rounded-sm bg-transparent`
+            : `overflow-auto rounded-sm bg-transparent`
         }`}
-      style={
-        isSalesTable
-          ? {
-              height: 200,
-              scrollbarWidth: "thin",
-              scrollbarColor: "#94a3b8 #f1f5f9",
-            }
-          : undefined
-      }
+      style={{
+        height: 200,
+        scrollbarWidth: "thin",
+        scrollbarColor: "#94a3b8 #f1f5f9",
+      }}
     >
       <Table
         className={`table-fixed border-collapse text-xs text-slate-700 ${
