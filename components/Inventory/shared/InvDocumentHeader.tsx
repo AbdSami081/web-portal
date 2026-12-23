@@ -567,6 +567,7 @@ export function InvDocumentHeader() {
     setValue("DocDueDate", dateStr);
     setValue("CardCode", documentData.CardCode || "");
     setValue("CardName", documentData.CardName || "");
+    setValue("NumAtCard", (documentData as any).NumAtCard || "");
     setValue(
       "PriceList",
       documentData.PriceList === undefined || documentData.PriceList === null
@@ -689,6 +690,23 @@ export function InvDocumentHeader() {
                 className="h-8 w-56"
                 placeholder="Card Name"
                 readOnly
+              />
+            </div>
+            </UicFieldSlot>
+          )}
+
+        {config.type !== DocumentType.GoodIssue &&
+          hasFieldAccess("NumAtCard") && isUicVisible("NumAtCard") && (
+            <UicFieldSlot fieldKey="NumAtCard" defaultOrder={25}>
+            <div className="flex items-center gap-3 w-full">
+              <AppLabel className="w-28 shrink-0">
+                {getUicCaption("NumAtCard", "Reference No.")}
+              </AppLabel>
+              <Input
+                type="text"
+                {...register("NumAtCard")}
+                className="h-8 w-56"
+                disabled={isHeaderDisabled}
               />
             </div>
             </UicFieldSlot>

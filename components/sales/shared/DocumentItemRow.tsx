@@ -1216,7 +1216,6 @@ if (isService) {
           </Select>
         </td>
       )}
-      {/* "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see Freight3Type/Freight3LCAmount/Freight3TaxGroup above. */}
 
       {activeDimensions.flatMap((n) => {
         const costingField = costingCodeField(n);
@@ -2380,7 +2379,6 @@ if (isService) {
           </Select>
         </td>
       )}
-      {/* "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see Freight3Type/Freight3LCAmount/Freight3TaxGroup above. */}
 
       {activeDimensions.flatMap((n) => {
         const costingField = costingCodeField(n);

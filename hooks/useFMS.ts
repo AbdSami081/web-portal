@@ -126,6 +126,7 @@ export function useFMS({
         if (!result.success) return;
 
         if (result.value !== undefined && result.value !== null) {
+          console.log("FMS result.value for", targetField, "=", result.value);
           setter(result.value);
         } else if (result.rows && result.rows.length > 0 && omr) {
           omr(result.rows, result.columns ?? [], targetField, (selected) => setter(selected));

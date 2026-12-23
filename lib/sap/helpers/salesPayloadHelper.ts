@@ -186,8 +186,6 @@ const baseFields: Record<string, unknown> =
         baseFields.DocumentLineAdditionalExpenses = lineExpenses;
       }
 
-      // "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see mapLineExpenses above.
-
       const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);
       if (serialNumbers) baseFields.SerialNumbers = serialNumbers;
       const batchNumbers = withBaseLineNumber(line.BatchNumbers, index);
@@ -305,8 +303,6 @@ const baseFields: Record<string, unknown> =
         if (lineExpenses.length > 0) {
           baseFields.DocumentLineAdditionalExpenses = lineExpenses;
         }
-
-        // "Advance Tax" removed - in SAP it is Freight 3 renamed, not a separate field; see mapLineExpenses above.
 
         const serialNumbers = withBaseLineNumber(line.SerialNumbers, index);
         if (serialNumbers) baseFields.SerialNumbers = serialNumbers;

@@ -715,6 +715,7 @@ const hasFieldAccess = (fieldName: string) =>
           </div>
           </UicFieldSlot>
         )}
+
         <div className={customLayout ? "contents" : "flex flex-col lg:flex-row justify-between gap-4"}>
           <div className={customLayout ? "contents" : "flex flex-col gap-2 w-full lg:w-1/2"}>
           {hasFieldAccess("CardName") && isUicVisible("CardName") &&

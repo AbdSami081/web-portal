@@ -216,7 +216,6 @@ const setDocumentMode = useSalesDocument(
   Freight3Type: "",
   Freight3LCAmount: 0,
   Freight3TaxGroup: "",
-  // AdvanceTax removed - in SAP it is Freight 3 renamed, not a separate field
 });
     });
 
@@ -600,6 +599,7 @@ console.log("UOM DEBUG", {
       title: "Advance Tax Group",
       width: 160,
     },
+    // { key: "AdvanceTax", title: "Advance Tax", width: 160 }, // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
@@ -719,6 +719,7 @@ console.log("UOM DEBUG", {
       title: "Advance Tax Group",
       width: 160,
     },
+    // { key: "AdvanceTax", title: "Advance Tax", width: 160 }, // removed - "Advance Tax" in SAP is Freight 3 renamed, not a separate field
     ...activeDimensions.flatMap((n) => [
       { key: costingCodeField(n), title: distributionFieldTitle(n, false, dimensionLabels[n]), width: 180 },
       { key: cogsCostingCodeField(n), title: distributionFieldTitle(n, true, dimensionLabels[n]), width: 180 },
