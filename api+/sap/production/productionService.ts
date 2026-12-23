@@ -209,17 +209,17 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
   throw new Error("Unsupported document type for production submission");
 };
 
-export const getIssueForProduction = async (docNum: number): Promise<any> => {
-  const res = await apiClient.get(`api/Production/IssueForProduction?docNum=${docNum}`);
+export const getIssueForProduction = async (docNum: number, byEntry = true): Promise<any> => {
+  const res = await apiClient.get(`api/Production/IssueForProduction?docNum=${docNum}&byEntry=${byEntry}`);
   return res.data;
 };
 
-export const getReceiptFromProduction = async (docNum: number): Promise<any> => {
-  const res = await apiClient.get(`api/Production/ReceiptForProduction?docNum=${docNum}`);
+export const getReceiptFromProduction = async (docNum: number, byEntry = true): Promise<any> => {
+  const res = await apiClient.get(`api/Production/ReceiptForProduction?docNum=${docNum}&byEntry=${byEntry}`);
   return res.data;
 };
 
-export const getProductionOrder = async (docNum: number): Promise<any> => {
-  const res = await apiClient.get(`api/Production/ProductionOrder?docNum=${docNum}`);
+export const getProductionOrder = async (docNum: number, byEntry = true): Promise<any> => {
+  const res = await apiClient.get(`api/Production/ProductionOrder?docNum=${docNum}&byEntry=${byEntry}`);
   return res.data;
 };

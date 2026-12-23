@@ -491,7 +491,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
       const docs = (
         await Promise.all(
           nums.map(async (num: any) => {
-            const doc = await getInventoryTransferRequest(num);
+            const doc = await getInventoryTransferRequest(num, false);
             if (!doc) return null;
             return {
               ...doc,

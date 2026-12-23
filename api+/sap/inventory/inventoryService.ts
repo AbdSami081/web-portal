@@ -60,10 +60,10 @@ export const patchGoodReceipt = async (docEntry: number, payload: any) => {
     return response.data;
 };
 
-export const getGoodReceipt = async (docNum: number) => {
-    const response = await apiClient.get(`${GOOD_RECEIPT_ENDPOINT}?docNum=${docNum}`);
+export const getGoodReceipt = async (docNum: number, byEntry = true) => {
+    const response = await apiClient.get(`${GOOD_RECEIPT_ENDPOINT}?docNum=${docNum}&byEntry=${byEntry}`);
     return response.data;
-    
+
 };
 
 export const getGoodReceiptList = async (skip = 0, top = 20, search = "") => {
@@ -87,18 +87,18 @@ export const getGoodReceiptList = async (skip = 0, top = 20, search = "") => {
     return { value: list, hasMore };
 };
 
-export const getInventoryTransferRequest = async (docNum: number) => {
-    const response = await apiClient.get(`api/Inventory/InventoryTransferRequest?docNum=${docNum}`);
+export const getInventoryTransferRequest = async (docNum: number, byEntry = true) => {
+    const response = await apiClient.get(`api/Inventory/InventoryTransferRequest?docNum=${docNum}&byEntry=${byEntry}`);
     return response.data;
 };
 
-export const getInventoryTransfer = async (docNum: number) => {
-    const response = await apiClient.get(`api/Inventory/InventoryTransfer?docNum=${docNum}`);
+export const getInventoryTransfer = async (docNum: number, byEntry = true) => {
+    const response = await apiClient.get(`api/Inventory/InventoryTransfer?docNum=${docNum}&byEntry=${byEntry}`);
     return response.data;
 };
 
-export const getGoodIssue = async (docNum: number) => {
-    const response = await apiClient.get(`api/Inventory/GoodIssue?docNum=${docNum}`);
+export const getGoodIssue = async (docNum: number, byEntry = true) => {
+    const response = await apiClient.get(`api/Inventory/GoodIssue?docNum=${docNum}&byEntry=${byEntry}`);
     return response.data;
 };
 

@@ -251,7 +251,7 @@ export function InvDocumentHeader() {
       }
     } else if (docEntryParam) {
       setDocNumSearch(docEntryParam);
-      fetchDocument(docEntryParam);
+      fetchDocument(docEntryParam, { byEntry: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docNav.docEntry, docNav.draftEntry, docNav.draft, searchParams]);
@@ -452,7 +452,8 @@ export function InvDocumentHeader() {
     setModalOpen(false);
   };
 
-  const fetchDocument = async (overrideNum?: string) => {
+  const fetchDocument = async (overrideNum?: string, opts?: { byEntry?: boolean }) => {
+    const byEntry = opts?.byEntry ?? false;
     const rawNum = (overrideNum ?? docNumSearch).trim();
     if (!/^\d+$/.test(rawNum)) {
       toast.error("Please enter a valid document number to load.");
@@ -472,13 +473,13 @@ export function InvDocumentHeader() {
     try {
       let documentData;
       if (config.type === DocumentType.InvTransferReq) {
-        documentData = await getInventoryTransferRequest(docNumInt);
+        documentData = await getInventoryTransferRequest(docNumInt, byEntry);
       } else if (config.type === DocumentType.InvTransfer) {
-        documentData = await getInventoryTransfer(docNumInt);
+        documentData = await getInventoryTransfer(docNumInt, byEntry);
       } else if (config.type === DocumentType.GoodIssue) {
-        documentData = await getGoodIssue(docNumInt);
+        documentData = await getGoodIssue(docNumInt, byEntry);
       } else if (config.type === DocumentType.GoodsReceipt) {
-        documentData = await getGoodReceipt(docNumInt);
+        documentData = await getGoodReceipt(docNumInt, byEntry);
       }
 
       if (requestId !== fetchDocumentRequestIdRef.current) return;

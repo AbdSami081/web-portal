@@ -176,7 +176,7 @@ export function PRDDocumentHeader() {
       }
     } else if (docEntryParam) {
       setSearchValue(docEntryParam);
-      fetchDocument(docEntryParam);
+      fetchDocument(docEntryParam, { byEntry: true });
     }
   }, [docNav.docEntry, docNav.draftEntry, docNav.draft, searchParams]);
 
@@ -390,24 +390,25 @@ export function PRDDocumentHeader() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [docType, listSkip, listHasMore]);
 
-  const fetchDocument = async (baseRef: string) => {
+  const fetchDocument = async (baseRef: string, opts?: { byEntry?: boolean }) => {
     var documentData: any;
     if (!baseRef) {
       toast.error("Invalid Document Number entered.");
       return;
     }
 
+    const byEntry = opts?.byEntry ?? false;
     const requestId = ++fetchDocumentRequestIdRef.current;
 
     useIFPRDDocument.getState().setLoadedDraftData(null);
     setIsLoading(true);
     try {
       if (docType === SAPDocumentType.IssueForProduction) {
-        documentData = await getIssueForProduction(Number(baseRef));
+        documentData = await getIssueForProduction(Number(baseRef), byEntry);
       } else if (docType === SAPDocumentType.ProductionOrder) {
-        documentData = await getProductionOrder(Number(baseRef));
+        documentData = await getProductionOrder(Number(baseRef), byEntry);
       } else if (docType === SAPDocumentType.ReceiptFromProduction) {
-        documentData = await getReceiptFromProduction(Number(baseRef));
+        documentData = await getReceiptFromProduction(Number(baseRef), byEntry);
       }
 
       if (requestId !== fetchDocumentRequestIdRef.current) return;
