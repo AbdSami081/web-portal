@@ -3,11 +3,10 @@ import React from "react";
 
 import { LogOut } from "lucide-react";
 
-import { SidebarMenu, SidebarMenuItem, useSidebar } from "./ui/sidebar";
+import { SidebarMenu, SidebarMenuItem } from "./ui/sidebar";
 import { useAuth } from "@/context/authContext";
 
 export function NavUser() {
-  const { isMobile } = useSidebar();
   const { user, logout } = useAuth();
   const [mounted, setMounted] = React.useState(false);
 
@@ -36,7 +35,7 @@ export function NavUser() {
             onClick={logout}
             aria-label="Log out"
             title="Log out"
-            className="ml-1 flex h-8 w-0 shrink-0 items-center justify-center overflow-hidden rounded-md text-slate-300 opacity-0 transition-all duration-200 group-hover/user:w-8 group-hover/user:opacity-100 hover:bg-red-500/20 hover:text-red-300 group-data-[collapsible=icon]:hidden"
+            className="ml-1 flex h-8 w-0 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md bg-red-600 text-white opacity-0 transition-all duration-200 group-hover/user:w-8 group-hover/user:opacity-100 hover:bg-red-700 group-data-[collapsible=icon]:hidden"
           >
             <LogOut className="size-4 shrink-0" />
           </button>
