@@ -202,7 +202,7 @@ export function SerialNumberSelectionDialog({ open, onClose, onConfirm, lines, i
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[80vw] w-[80vw] h-[85vh] flex flex-col p-0 gap-0 overflow-hidden bg-white border-none shadow-lg">
-        <DialogHeader className="p-4 bg-neutral-900 shrink-0">
+        <DialogHeader className="p-4 bg-brand-dark-soft shrink-0">
           <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
             Serial Number Selection
             {loading && <Loader2 className="h-4 w-4 animate-spin text-white" />}
@@ -216,7 +216,7 @@ export function SerialNumberSelectionDialog({ open, onClose, onConfirm, lines, i
             </h3>
             <div className="rounded-lg bg-white border border-neutral-200 shadow-sm max-h-[130px] min-h-[80px] overflow-y-auto shrink-0">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="bg-neutral-50 sticky top-0 z-10 border-b border-neutral-200">
+                  <thead className="app-thead">
                     <tr className="text-neutral-500">
                       <th className="p-3 text-left w-12 font-bold uppercase text-[10px] border-r border-neutral-100">#</th>
                       <th className="p-3 text-left w-[150px] font-bold uppercase text-[10px] border-r border-neutral-100">Item No.</th>
@@ -276,7 +276,7 @@ export function SerialNumberSelectionDialog({ open, onClose, onConfirm, lines, i
 
               <div className="rounded-lg bg-white border border-neutral-200 shadow-sm flex-1 overflow-auto min-h-0">
                   <table className="w-full text-xs border-collapse">
-                    <thead className="bg-neutral-50 sticky top-0 z-10 border-b border-neutral-200">
+                    <thead className="app-thead">
                       <tr className="text-neutral-400">
                         <th className="p-3 text-left w-12 font-bold text-[10px] border-r border-neutral-100">#</th>
                         <th className="p-3 text-left font-bold text-[10px] border-r border-neutral-100">SERIAL NUMBER</th>
@@ -323,11 +323,11 @@ export function SerialNumberSelectionDialog({ open, onClose, onConfirm, lines, i
                 </div>
                 <div className="flex gap-2 justify-end pb-1">
                   <Button size="sm" variant="ghost" onClick={() => handleRemove()} className="h-7 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 text-[10px] font-black uppercase">Remove All</Button>
-                  <Button size="sm" onClick={handleAutoSelect} className="h-7 px-3 bg-neutral-900 hover:bg-neutral-800 text-white text-[10px] font-black uppercase shadow-sm rounded-md">Auto Select</Button>
+                  <Button size="sm" onClick={handleAutoSelect} className="h-7 px-3 bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-black uppercase shadow-sm rounded-md">Auto Select</Button>
                 </div>
               <div className="rounded-lg bg-white overflow-auto border border-neutral-200 shadow-sm flex-1 min-h-0">
                   <table className="w-full text-xs border-collapse">
-                    <thead className="bg-neutral-50 sticky top-0 z-10 border-b border-neutral-200">
+                    <thead className="app-thead">
                       <tr className="text-neutral-400">
                         <th className="p-3 text-left w-12 font-bold text-[10px] border-r border-neutral-100">#</th>
                         <th className="p-3 text-left font-bold text-[10px] border-r border-neutral-100">IDENTIFIER</th>
@@ -362,7 +362,7 @@ export function SerialNumberSelectionDialog({ open, onClose, onConfirm, lines, i
           </div>
           <div className="flex gap-4">
             <Button variant="outline" className="h-11 px-10 font-bold text-xs uppercase" onClick={onClose}>Cancel</Button>
-            <Button className="h-11 px-12 bg-neutral-900 text-white font-black shadow-lg text-xs uppercase" onClick={handleConfirm}>Confirm</Button>
+            <Button className="h-11 px-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black shadow-lg text-xs uppercase" onClick={handleConfirm}>Confirm</Button>
           </div>
         </DialogFooter>
       </DialogContent>

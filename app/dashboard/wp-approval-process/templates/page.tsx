@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -91,7 +92,7 @@ export default function WpTemplatesListPage() {
       title="Approval Templates"
       subtitle={WP_TEMPLATES_LIST_SUBTITLE}
       actions={
-        <Button size="sm" onClick={handleNew} className="gap-1.5">
+        <Button size="sm" onClick={handleNew} className={`gap-1.5 ${ui.btnAccent}`}>
           <Plus className="w-4 h-4" /> New Template
         </Button>
       }

@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
@@ -98,7 +99,7 @@ export function PurchaseFooter() {
       </div>
 
       <div className="grid grid-cols-2 gap-20">
-        <div>
+        <div className={`${ui.panel}`}>
           <div className="flex items-center gap-1">
             <AppLabel htmlFor="Comments">Remarks</AppLabel>
             <FmsFieldButton field="Comments" />
@@ -117,13 +118,13 @@ export function PurchaseFooter() {
           />
         </div>
 
-        <div className={`mt-2 space-y-3 bg-slate-100 p-4 rounded-lg text-sm -mt-12`}>
+        <div className={`${ui.panel} space-y-1`}>
           {hasFieldAccess("TotalBeforeDiscount") && (
           <div className="grid grid-cols-2 gap-2 items-center">
             <AppLabel>Total Before Discount</AppLabel>
             <div className="relative">
               <Input
-                className="h-6 text-right bg-slate-200 pr-10"
+                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                 value={formatCurrency(TotalBeforeDiscount).replace(/[^\d.-]/g, '')}
                 disabled={true}
                 readOnly
@@ -179,7 +180,7 @@ export function PurchaseFooter() {
             </div>
             <div className="relative">
               <Input
-                className="h-6 text-right bg-slate-200 pr-10"
+                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                 value={formatCurrency(TotalFreight)}
                 disabled={true}
                 readOnly
@@ -214,7 +215,7 @@ export function PurchaseFooter() {
             <AppLabel>Tax</AppLabel>
             <div className="relative">
               <Input
-                className="h-6 text-right bg-slate-200 pr-10"
+                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                 value={TaxTotal.toFixed(2)}
                 disabled={true}
                 readOnly
@@ -225,7 +226,7 @@ export function PurchaseFooter() {
           )}
 
           {hasFieldAccess("DocTotal") && (
-          <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
+          <div className="grid grid-cols-2 gap-2 items-center border-t border-slate-300 pt-1">
             <AppLabel className="font-bold text-sm">Total</AppLabel>
             <div className="relative">
               <Input
@@ -244,7 +245,7 @@ export function PurchaseFooter() {
               <AppLabel>WTax Amount</AppLabel>
               <div className="relative">
                 <Input
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                   value={wtaxFooterAmount.toFixed(2)}
                   disabled
                   readOnly
@@ -260,7 +261,7 @@ export function PurchaseFooter() {
               <div className="flex gap-2 items-center">
                 <div className="relative flex-1">
                   <Input
-                    className="h-6 text-right bg-slate-200 pr-10"
+                    className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                     value={totalDownPayment.toFixed(2)}
                     disabled
                     readOnly
@@ -286,7 +287,7 @@ export function PurchaseFooter() {
               <AppLabel>Applied Amount</AppLabel>
               <div className="relative">
                 <Input
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
                   value={paidToDate.toFixed(2)}
                   disabled
                   readOnly
@@ -297,7 +298,7 @@ export function PurchaseFooter() {
           )}
 
           {isInvoiceOrDownPaymentInvoice && hasFieldAccess("BalanceDue") && (
-            <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
+            <div className="grid grid-cols-2 gap-2 items-center border-t border-slate-300 pt-1">
               <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
               <div className="relative">
                 <Input

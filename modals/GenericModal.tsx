@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +42,7 @@ type SortDirection = "asc" | "desc" | null;
 
 // Sticky header cell ki common class
 const thClass =
-  "sticky top-0 z-10 bg-zinc-50 shadow-[inset_0_-1px_0_0_theme(colors.zinc.200)]";
+  ui.tableHead;
 
 export function GenericModal<T>({
   open,
@@ -205,7 +206,7 @@ export function GenericModal<T>({
           />
         </div>
 
-        <div className="flex-1 min-h-0 border rounded-md mt-3 relative flex flex-col bg-white overflow-hidden">
+        <div className="flex-1 min-h-0 border rounded-t-lg mt-3 relative flex flex-col bg-white overflow-hidden">
           {/* [&>div]:overflow-visible: shadcn Table ka internal wrapper scroll na kare, bahar wala div hi scroll kare */}
           <div className="flex-1 overflow-auto [&>div]:overflow-visible">
             <Table className="min-w-full border-separate border-spacing-0">
@@ -219,11 +220,11 @@ export function GenericModal<T>({
                       />
                     </TableHead>
                   )}
-                  <TableHead className={`${thClass} w-[60px] text-xs font-semibold`}>S#</TableHead>
+                  <TableHead className={`${thClass} w-[60px] px-3 py-1 text-xs font-semibold`}>S#</TableHead>
                   {columns.map((col) => (
                     <TableHead
                       key={col.key}
-                      className={`${thClass} cursor-pointer select-none px-4 py-3 text-xs font-semibold text-zinc-700 whitespace-nowrap`}
+                      className={`${thClass} cursor-pointer select-none px-3 py-1 text-xs font-semibold whitespace-nowrap`}
                       onClick={() => handleSort(col.key)}
                     >
                       <div className="flex items-center gap-1.5 justify-between">
@@ -231,9 +232,9 @@ export function GenericModal<T>({
                         <span className="shrink-0">
                           {sortKey === col.key ? (
                             sortDirection === "asc" ? (
-                              <ChevronUp className="w-3 h-3 text-zinc-900" />
+                              <ChevronUp className="w-3 h-3 text-white" />
                             ) : sortDirection === "desc" ? (
-                              <ChevronDown className="w-3 h-3 text-zinc-900" />
+                              <ChevronDown className="w-3 h-3 text-white" />
                             ) : (
                               <ArrowUpDown className="w-3 h-3 opacity-30" />
                             )
@@ -259,7 +260,7 @@ export function GenericModal<T>({
                         <div className="h-3 w-4 rounded bg-zinc-200" />
                       </TableCell>
                       {columns.map((col) => (
-                        <TableCell key={col.key} className="px-4 py-2.5">
+                        <TableCell key={col.key} className="px-3 py-1">
                           <div className="h-3 w-full max-w-[120px] rounded bg-zinc-200" />
                         </TableCell>
                       ))}
@@ -316,7 +317,7 @@ export function GenericModal<T>({
                           />
                         </TableCell>
                       )}
-                      <TableCell className="text-zinc-500 font-mono text-xs">{index + 1}</TableCell>
+                      <TableCell className="px-3 py-1 text-zinc-500 font-mono text-xs">{index + 1}</TableCell>
                       {columns.map((col) => {
                         const rawVal = col.key === "index"
                           ? index + 1
@@ -329,7 +330,7 @@ export function GenericModal<T>({
                             : String(rawVal);
 
                         return (
-                          <TableCell key={col.key} className="px-4 py-2.5 text-xs text-zinc-700 whitespace-nowrap max-w-xs truncate">
+                          <TableCell key={col.key} className="px-3 py-1 text-xs text-zinc-700 whitespace-nowrap max-w-xs truncate">
                             {displayVal}
                           </TableCell>
                         );

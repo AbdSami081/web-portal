@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useState, useEffect, useRef, useMemo, type ComponentType } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -89,16 +90,16 @@ const HeaderNav = () => {
 
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-b-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-50">
+      <header className={ui.header}>
         <div className="flex items-center gap-4 px-4 w-full">
           <div className="flex items-center gap-2">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="h-4" />
+            <SidebarTrigger className="-ml-1 text-slate-300 hover:bg-white/10 hover:text-white" />
+            <Separator orientation="vertical" className="h-4 bg-white/20" />
           </div>
 
           <div className="flex items-center gap-2 flex-1 relative" ref={containerRef}>
             <div className="relative w-full max-w-sm group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-blue-400 transition-colors" />
               <Input
                 placeholder="Search documents..."
                 value={search}
@@ -107,7 +108,7 @@ const HeaderNav = () => {
                   setShowSuggestions(true);
                 }}
                 onFocus={() => setShowSuggestions(true)}
-                className="pl-9 h-9 w-full bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-blue-500/20 focus:border-blue-500/50 rounded-md transition-all placeholder:text-zinc-400"
+                className={ui.headerSearch}
               />
               {showSuggestions && search.length > 0 && (
                 <div className="absolute top-full left-0 w-full mt-1 bg-white border border-zinc-200 rounded-md shadow-lg z-50 animate-in fade-in zoom-in-95 duration-200">
@@ -139,7 +140,7 @@ const HeaderNav = () => {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" asChild className="relative h-9 w-9 overflow-visible text-slate-600 hover:text-slate-950 rounded-lg hover:bg-slate-100 transition-colors">
+                    <Button variant="ghost" size="icon" asChild className="relative h-9 w-9 overflow-visible text-slate-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
                       <Link href="/dashboard/messages" aria-label={unreadCount > 0 ? `${unreadCount} notifications` : "Messages and alerts"}>
                         <Bell className="h-5 w-5" />
                         {unreadCount > 0 && (

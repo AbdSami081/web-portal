@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useNotifications } from "@/context/NotificationContext";
@@ -544,14 +545,14 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
         <Card className="lg:col-span-7 flex flex-col min-h-0 bg-white border-slate-200 shadow-sm rounded-xl overflow-hidden">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
             <div className="px-4 pt-4 border-b border-slate-100 flex items-center justify-between">
-              <TabsList className="bg-neutral-900 p-1 gap-1 rounded-lg h-9 border border-neutral-800">
+              <TabsList className={ui.tabList}>
                 <TabsTrigger
                   value="inbox"
-                  className="rounded-md font-bold text-[10px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+                  className={ui.tab}
                 >
                   Inbox
                   {messages.length > 0 && (
-                    <span className="ml-1.5 text-[9px] bg-neutral-800 text-neutral-200 rounded-full px-1.5 py-0.5 font-bold">
+                    <span className="ml-1.5 text-[9px] bg-white/15 text-white rounded-full px-1.5 py-0.5 font-bold">
                       {messages.length}
                     </span>
                   )}
@@ -559,7 +560,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                 {canSeeApprovals && (
                   <TabsTrigger
                     value="approvals"
-                    className="rounded-md font-bold text-[10px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+                    className={ui.tab}
                   >
                     Pending Approvals
                     {pendingApprovalsTotalCount > 0 && (
@@ -619,7 +620,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   <ScrollArea className="flex-1 w-full">
                     <div className="overflow-x-auto">
                     <Table className="w-full table-fixed">
-                      <TableHeader className="bg-slate-50/70 border-b border-slate-100">
+                      <TableHeader className="app-thead">
                         <TableRow className="hover:bg-transparent">
                           <TableHead className="w-[36px] text-center font-bold text-slate-500 uppercase text-[10px] tracking-wider py-3">!</TableHead>
                           <TableHead className="w-[45%] font-bold text-slate-500 uppercase text-[10px] tracking-wider py-3">Subject</TableHead>
@@ -754,7 +755,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                 <>
                 <ScrollArea className="flex-1 w-full overflow-x-auto">
                   <Table className="min-w-[580px]">
-                    <TableHeader className="bg-slate-50/70 border-b border-slate-100">
+                    <TableHeader className="app-thead">
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="w-[80px] font-bold text-slate-500 uppercase text-[10px] tracking-wider py-3">Request #</TableHead>
                         <TableHead className="min-w-[120px] font-bold text-slate-500 uppercase text-[10px] tracking-wider py-3">Remarks</TableHead>
@@ -1213,7 +1214,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
               <Button
                 onClick={applyApprovalFilter}
                 disabled={isFiltering}
-                className="h-9 bg-neutral-900 hover:bg-neutral-800 text-white font-bold gap-2"
+                className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
               >
                 {isFiltering ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Filter className="h-4 w-4" />}
                 Apply

@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useEffect, useState } from "react";
 import {
   Dialog,
@@ -34,7 +35,7 @@ interface DrawState {
 }
 
 // Sticky header cell ki common class
-const thClass = "sticky top-0 z-10 bg-zinc-50 text-xs font-semibold shadow-[inset_0_-1px_0_0_theme(colors.zinc.200)]";
+const thClass = ui.tableHead;
 
 export function DownPaymentsToDrawModal({
   open,

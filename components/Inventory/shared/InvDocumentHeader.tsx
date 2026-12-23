@@ -642,11 +642,11 @@ export function InvDocumentHeader() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-4">
-      <UicFieldGrid variant="stack" className="flex flex-col gap-2 w-full lg:w-1/2">
+      <UicFieldGrid variant="stack" className="flex flex-col gap-1 w-full lg:w-1/2">
         {config.type !== DocumentType.GoodIssue &&
           hasFieldAccess("CardCode") && isUicVisible("CardCode") && (
             <UicFieldSlot fieldKey="CardCode" defaultOrder={10}>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <AppLabel className="w-28 shrink-0">
                 {getUicCaption("CardCode", "Customer")}
                 {isUicMandatory("CardCode") && <span className="text-rose-500 ml-0.5">*</span>}
@@ -663,7 +663,7 @@ export function InvDocumentHeader() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 cursor-pointer"
+                  className="h-7 w-7 cursor-pointer"
                   disabled={DocEntry > 0}
                   onClick={() => {
                     setModalOpen(true);
@@ -770,7 +770,7 @@ export function InvDocumentHeader() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 cursor-pointer"
+                  className="h-7 w-7 cursor-pointer"
                   disabled={DocEntry > 0}
                   onClick={() => setFromWhsModalOpen(true)}
                 >
@@ -800,7 +800,7 @@ export function InvDocumentHeader() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 cursor-pointer"
+                  className="h-7 w-7 cursor-pointer"
                   disabled={DocEntry > 0}
                   onClick={() => setToWhsModalOpen(true)}
                 >
@@ -812,13 +812,13 @@ export function InvDocumentHeader() {
           )}
       </UicFieldGrid>
 
-      <div className="flex flex-col gap-2 w-full lg:w-1/2">
+      <div className="flex flex-col gap-1 w-full lg:w-1/2">
         <div className="flex flex-col gap-2 items-end">
           <div className="flex items-center gap-1">
             <Input
               type="text"
               placeholder="Search document..."
-              className="h-8 w-47"
+              className="h-7 w-32"
               value={docNumSearch}
               onChange={(e) => setDocNumSearch(e.target.value)}
               disabled={isLoading}
@@ -833,7 +833,7 @@ export function InvDocumentHeader() {
               type="button"
               variant="outline"
               size="icon"
-              className="h-8 w-8 cursor-pointer"
+              className="h-7 w-7 cursor-pointer"
               onClick={() => fetchDocument(docNumSearch)}
               disabled={isLoading}
             >
@@ -847,7 +847,7 @@ export function InvDocumentHeader() {
               type="button"
               variant="outline"
               size="icon"
-              className="h-8 w-8 cursor-pointer"
+              className="h-7 w-7 cursor-pointer"
               onClick={() => {
                 setDocListModalOpen(true);
                 fetchDocumentsList(false);
@@ -866,8 +866,8 @@ export function InvDocumentHeader() {
         {hasFieldAccess("Series") && isUicVisible("Series") &&
           getFieldSettings(config.type, "headerFieds", "Series").visible !== false && (
             <UicFieldSlot fieldKey="Series" defaultOrder={5}>
-            <div className="flex justify-end items-center gap-3 w-full">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center gap-2 w-full">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("Series", "Series")}
               </AppLabel>
               <Input
@@ -889,8 +889,8 @@ export function InvDocumentHeader() {
           )}
 
         {config.type === DocumentType.InvTransferReq && (
-          <div className="flex justify-end items-center gap-3 w-full">
-            <AppLabel className="w-28 shrink-0 text-right">Status</AppLabel>
+          <div className="flex justify-end items-center gap-2 w-full">
+            <AppLabel className="w-28 shrink-0">Status</AppLabel>
             <Select
               value={watchedStatus}
               onValueChange={(val) => {
@@ -921,8 +921,8 @@ export function InvDocumentHeader() {
         {hasFieldAccess("DocDate") && isUicVisible("DocDate") &&
           getFieldSettings(config.type, "headerFieds", "DocDate").visible !==
             false && (
-            <div className="flex justify-end items-center gap-3 w-full">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center gap-2 w-full">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("DocDate", "Posting Date")}
                 {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
@@ -943,8 +943,8 @@ export function InvDocumentHeader() {
             </div>
           )}
         {hasFieldAccess("DocDate") && isUicVisible("DocDate") && (
-          <div className="flex justify-end items-center gap-3 w-full">
-            <AppLabel className="w-28 shrink-0 text-right">
+          <div className="flex justify-end items-center gap-2 w-full">
+            <AppLabel className="w-28 shrink-0">
               {getUicCaption("DocDate", "Document Date")}
               {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>

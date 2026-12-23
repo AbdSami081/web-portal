@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useAuth } from "@/context/authContext";
 import { SERVER_MENUS, MenuItem } from "@/lib/menu-data";
@@ -419,7 +420,7 @@ export default function AuthorizationPage() {
           <div className="flex items-center gap-2 min-w-0">
             <div className={cn(
               "w-7 h-7 rounded-lg flex items-center justify-center transition-all shrink-0",
-              checked ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400"
+              checked ? "bg-primary text-primary-foreground" : "bg-slate-100 text-slate-400"
             )}>
               <Icon className="w-3.5 h-3.5" />
             </div>
@@ -434,7 +435,7 @@ export default function AuthorizationPage() {
         </td>
         <td className="py-2.5 px-3 text-center w-20">
           <Checkbox
-            className="h-4 w-4 border-slate-400 data-[state=checked]:bg-slate-900 border-2 rounded transition-colors"
+            className="h-4 w-4 border-slate-400 data-[state=checked]:bg-primary border-2 rounded transition-colors"
             checked={checked}
             onCheckedChange={() =>
               handlePermissionToggle(rootMenu.id, node, ancestorKeys)
@@ -522,7 +523,7 @@ export default function AuthorizationPage() {
       <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200">
         <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-900 rounded-lg flex items-center justify-center text-white">
+            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-primary-foreground">
                 <Settings className="w-6 h-6" />
             </div>
             <div>
@@ -536,7 +537,7 @@ export default function AuthorizationPage() {
               <div className="hidden md:flex items-center border-l border-slate-200 pl-4 h-8 mr-2 px-4">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mr-3">Source User</span>
                 <div className="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
-                  <div className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px] font-bold">
+                  <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
                     {sourceUser?.fullName?.charAt(0).toUpperCase() || "U"}
                   </div>
                   <span className="text-xs font-bold text-slate-700">{sourceUser?.fullName}</span>
@@ -572,7 +573,7 @@ export default function AuthorizationPage() {
             <Button 
               onClick={handleSave}
               disabled={saving || !selectedUser || !selectedCompany || loadingAccess}
-              className="h-9 px-6 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm disabled:opacity-50"
+              className="h-9 px-6 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm disabled:opacity-50"
             >
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes
@@ -598,7 +599,7 @@ export default function AuthorizationPage() {
                 >
                   {sourceUser ? (
                     <span className="flex items-center gap-2 truncate">
-                      <span className="w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold shrink-0">
                         {sourceUser.fullName.charAt(0).toUpperCase()}
                       </span>
                       <span className="truncate">{sourceUser.fullName}</span>
@@ -714,7 +715,7 @@ export default function AuthorizationPage() {
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-slate-50 z-[1]">
+                  <thead className="app-thead">
                     <tr className="border-b border-slate-200">
                       <th className="py-2.5 px-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">Module / Document</th>
                       <th className="py-2.5 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center w-20">Access</th>
@@ -780,7 +781,7 @@ export default function AuthorizationPage() {
                   <Checkbox 
                     checked={copyFilteredUsers.length > 0 && selectedCopyUsers.length === copyFilteredUsers.length}
                     onCheckedChange={(checked) => handleSelectAllCopyUsers(!!checked)}
-                    className="h-4 w-4 border-slate-400 data-[state=checked]:bg-slate-900 rounded"
+                    className="h-4 w-4 border-slate-400 data-[state=checked]:bg-primary rounded"
                   />
                   <span>Select All ({copyFilteredUsers.length})</span>
                 </label>
@@ -811,7 +812,7 @@ export default function AuthorizationPage() {
                         <Checkbox 
                           checked={isChecked}
                           onCheckedChange={() => handleCopyUserToggle(u.empId)}
-                          className="h-4 w-4 border-slate-400 data-[state=checked]:bg-slate-900 border-2 rounded shrink-0"
+                          className="h-4 w-4 border-slate-400 data-[state=checked]:bg-primary border-2 rounded shrink-0"
                         />
                         <div className="w-7 h-7 rounded bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">
                           {u.fullName.charAt(0).toUpperCase()}
@@ -840,7 +841,7 @@ export default function AuthorizationPage() {
             <Button
               onClick={handleSaveCopyAuthorization}
               disabled={savingCopy || selectedCopyUsers.length === 0}
-              className="h-9 px-6 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm disabled:opacity-50"
+              className="h-9 px-6 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm disabled:opacity-50"
             >
               {savingCopy ? (
                 <>
@@ -878,7 +879,7 @@ export default function AuthorizationPage() {
           <AlertDialogFooter className="pt-4">
             <AlertDialogAction
               onClick={() => setShowSuccessModal(false)}
-              className="bg-black hover:bg-zinc-800 text-white font-bold px-8 py-2 rounded-xl transition-all shadow-xl shadow-zinc-200 active:scale-95"
+              className={`${ui.btnAccent} font-bold px-8 py-2 rounded-xl transition-all shadow-md active:scale-95`}
             >
               Ok
             </AlertDialogAction>

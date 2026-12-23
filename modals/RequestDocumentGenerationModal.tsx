@@ -67,7 +67,7 @@ export function RequestDocumentGenerationModal({
   return (
     <Dialog open={open} onOpenChange={(val) => !val && !isSubmitting && onClose()}>
       <DialogContent className="max-w-2xl p-0 overflow-hidden border border-neutral-200 shadow-lg rounded-lg bg-white">
-        <DialogHeader className="px-5 py-3 border-b border-neutral-200 bg-neutral-900 text-white flex flex-col justify-between">
+        <DialogHeader className="px-5 py-3 border-b border-neutral-200 bg-brand-dark-soft text-white flex flex-col justify-between">
           <DialogTitle className="text-sm font-bold text-white tracking-wide">
             Request for Document Generation
           </DialogTitle>
@@ -143,7 +143,7 @@ export function RequestDocumentGenerationModal({
           <Button
             onClick={handleOk}
             disabled={isSubmitting}
-            className="bg-neutral-900 hover:bg-neutral-800 text-white h-8 px-5 text-[12px] font-medium rounded shadow-sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground h-8 px-5 text-[12px] font-medium rounded shadow-sm"
           >
             {isSubmitting ? (
               <>

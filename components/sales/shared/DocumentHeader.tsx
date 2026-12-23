@@ -604,18 +604,18 @@ const hasFieldAccess = (fieldName: string) =>
 
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <div className={`flex items-center gap-4 ${cardInGrid ? "justify-end" : "justify-between"}`}>
         {!cardInGrid && hasFieldAccess("CardCode") && isUicVisible("CardCode") &&
           getFieldSettings(config.type, "headerFieds", "CardCode").visible !== false && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <AppLabel className="w-28 shrink-0">Customer</AppLabel>
             <div className="flex items-center">
               <Input
                 id="card-code-field"
                 type="text"
                 {...register("CardCode")}
-                className="h-8 w-48 pr-10"
+                className="h-7 w-48 pr-10"
                 placeholder="Card Code"
                 disabled
               />
@@ -623,7 +623,7 @@ const hasFieldAccess = (fieldName: string) =>
                 type="button"
                 variant="outline"
                 size="icon"
-                className="ml-2 h-8 w-8 cursor-pointer"
+                className="ml-2 h-7 w-7 cursor-pointer"
                 onClick={() => setModalOpen(true)}
                 disabled={isHeaderDisabled || isBpSelectionLocked || !getFieldSettings(config.type, "headerFieds", "CardCode").enable}
               >
@@ -637,7 +637,7 @@ const hasFieldAccess = (fieldName: string) =>
           ref={searchInputRef}
           type="text"
           placeholder="Search document..."
-          className="h-8 w-38"
+          className="h-7 w-32"
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
           disabled={isLoading}
@@ -652,7 +652,7 @@ const hasFieldAccess = (fieldName: string) =>
           type="button"
           variant="outline"
           size="icon"
-          className="h-8 w-8 cursor-pointer"
+          className="h-7 w-7 cursor-pointer"
           onClick={handleManualSearch}
           disabled={isLoading}
         >
@@ -666,7 +666,7 @@ const hasFieldAccess = (fieldName: string) =>
           type="button"
           variant="outline"
           size="icon"
-          className="h-8 w-8 cursor-pointer"
+          className="h-7 w-7 cursor-pointer"
           onClick={() => {
             setDocumentsList([]);
             setDocListModalOpen(true);
@@ -687,7 +687,7 @@ const hasFieldAccess = (fieldName: string) =>
         {cardInGrid && hasFieldAccess("CardCode") && isUicVisible("CardCode") &&
   getFieldSettings(config.type, "headerFieds", "CardCode").visible !== false && (
           <UicFieldSlot fieldKey="CardCode" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.CardCode}>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <AppLabel className="w-28 shrink-0">
               {getUicCaption("CardCode", "Customer")}
               {isUicMandatory("CardCode") && <span className="text-rose-500 ml-0.5">*</span>}
@@ -697,7 +697,7 @@ const hasFieldAccess = (fieldName: string) =>
                 id="card-code-field"
                 type="text"
                 {...register("CardCode")}
-                className="h-8 w-48 pr-10"
+                className="h-7 w-48 pr-10"
                 placeholder="Card Code"
                 disabled
               />
@@ -705,7 +705,7 @@ const hasFieldAccess = (fieldName: string) =>
                 type="button"
                 variant="outline"
                 size="icon"
-                className="ml-2 h-8 w-8 cursor-pointer"
+                className="ml-2 h-7 w-7 cursor-pointer"
                 onClick={() => setModalOpen(true)}
                 disabled={isHeaderDisabled || isBpSelectionLocked || !getFieldSettings(config.type, "headerFieds", "CardCode").enable}
               >
@@ -717,11 +717,11 @@ const hasFieldAccess = (fieldName: string) =>
         )}
 
         <div className={customLayout ? "contents" : "flex flex-col lg:flex-row justify-between gap-4"}>
-          <div className={customLayout ? "contents" : "flex flex-col gap-2 w-full lg:w-1/2"}>
+          <div className={customLayout ? "contents" : "flex flex-col gap-1 w-full lg:w-1/2"}>
           {hasFieldAccess("CardName") && isUicVisible("CardName") &&
   getFieldSettings(config.type, "headerFieds", "CardName").visible !== false && (
             <UicFieldSlot fieldKey="CardName" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.CardName}>
-            <div className="flex items-center w-full gap-3">
+            <div className="flex items-center w-full gap-2">
               <AppLabel className="w-28 shrink-0">
                 {getUicCaption("CardName", "Name")}
                 {isUicMandatory("CardName") && <span className="text-rose-500 ml-0.5">*</span>}
@@ -729,7 +729,7 @@ const hasFieldAccess = (fieldName: string) =>
               <Input
                 type="text"
                 {...register("CardName")}
-                className="h-8 w-48"
+                className="h-7 w-48"
                 placeholder="Card Name"
                 disabled
               />
@@ -740,12 +740,12 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("NumAtCard") && isUicVisible("NumAtCard") &&
   getFieldSettings(config.type, "headerFieds", "NumAtCard").visible !== false && (
             <UicFieldSlot fieldKey="NumAtCard" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.NumAtCard}>
-            <div className="flex items-center w-full gap-3">
+            <div className="flex items-center w-full gap-2">
               <AppLabel className="w-28 shrink-0">
                 {getUicCaption("NumAtCard", "Customer Ref. No.")}
                 {isUicMandatory("NumAtCard") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
-              <Input type="text" {...register("NumAtCard")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "NumAtCard").enable} />
+              <Input type="text" {...register("NumAtCard")} className="h-7 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "NumAtCard").enable} />
             </div>
             </UicFieldSlot>
           )}
@@ -753,18 +753,18 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("DocCurrency") && isUicVisible("DocCurrency") &&
   getFieldSettings(config.type, "headerFieds", "DocCurrency").visible !== false && (
             <UicFieldSlot fieldKey="DocCurrency" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocCurrency}>
-            <div className="flex items-center w-full gap-3">
+            <div className="flex items-center w-full gap-2">
               <AppLabel className="w-28 shrink-0">
                 {getUicCaption("DocCurrency", "Currency")}
               </AppLabel>
-              <Input type="text" value={currency || ""} className="h-8 w-48" disabled readOnly />
+              <Input type="text" value={currency || ""} className="h-7 w-48" disabled readOnly />
             </div>
             </UicFieldSlot>
           )}
 
           {multiBranchEnabled && hasFieldAccess("BPLid") && isUicVisible("BPLid") &&(
             <UicFieldSlot fieldKey="BPLid" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.BPLid}>
-            <div className="flex items-center w-full gap-3">
+            <div className="flex items-center w-full gap-2">
               <AppLabel className="w-28 shrink-0">
                 {getUicCaption("BPLid", "Branch")}
                 {isUicMandatory("BPLid") && <span className="text-rose-500 ml-0.5">*</span>}
@@ -774,7 +774,7 @@ const hasFieldAccess = (fieldName: string) =>
                 onValueChange={(val) => setValue("BPL_IDAssignedToInvoice", Number(val))}
                 disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "BPLId").enable}
               >
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-48 data-[size=default]:h-7">
                   <SelectValue placeholder="Select branch" />
                 </SelectTrigger>
 
@@ -794,13 +794,13 @@ const hasFieldAccess = (fieldName: string) =>
             </UicFieldSlot>
           )}
           </div>
-          <div className={customLayout ? "contents" : "flex flex-col gap-2 w-full lg:w-1/2"}>
+          <div className={customLayout ? "contents" : "flex flex-col gap-1 w-full lg:w-1/2"}>
 
           {hasFieldAccess("Series") && isUicVisible("Series") &&
   getFieldSettings(config.type, "headerFieds", "Series").visible !== false && (
             <UicFieldSlot fieldKey="Series" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.Series}>
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center w-full gap-2">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("Series", "Series")}
               </AppLabel>
               <Input
@@ -813,7 +813,7 @@ const hasFieldAccess = (fieldName: string) =>
                       ? "Loading..."
                       : seriesResult.seriesName || String(seriesResult.series ?? "")
                 }
-                className="h-8 w-48"
+                className="h-7 w-48"
                 disabled
                 readOnly
               />
@@ -824,8 +824,8 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("DocStatus") && isUicVisible("DocStatus") &&
   getFieldSettings(config.type, "headerFieds", "DocStatus").visible !== false && (
             <UicFieldSlot fieldKey="DocStatus" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocStatus}>
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center w-full gap-2">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("DocStatus", "Status")}
                 {isUicMandatory("DocStatus") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
@@ -840,7 +840,7 @@ const hasFieldAccess = (fieldName: string) =>
                 }}
                 disabled={!canChangeStatus || !getFieldSettings(config.type, "headerFieds", "DocStatus").enable}
               >
-                <SelectTrigger className="w-48" data-fms-field="DocStatus">
+                <SelectTrigger className="w-48 data-[size=default]:h-7" data-fms-field="DocStatus">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
 
@@ -862,12 +862,12 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("DocDate") && isUicVisible("DocDate") &&
   getFieldSettings(config.type, "headerFieds", "DocDate").visible !== false && (
             <UicFieldSlot fieldKey="DocDate" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocDate}>
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center w-full gap-2">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("DocDate", "Posting Date")}
                 {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
-              <Input type="date" {...register("DocDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDate").enable} onChange={(e) => {
+              <Input type="date" {...register("DocDate")} className="h-7 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDate").enable} onChange={(e) => {
                 register("DocDate").onChange(e);
                 setDocDate(e.target.value);
               }} />
@@ -878,12 +878,12 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("DocDueDate") && isUicVisible("DocDueDate") &&
   getFieldSettings(config.type, "headerFieds", "DocDueDate").visible !== false && (
             <UicFieldSlot fieldKey="DocDueDate" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocDueDate}>
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center w-full gap-2">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("DocDueDate", getDateLabel(config.type))}
                 {isUicMandatory("DocDueDate") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
-              <Input type="date" {...register("DocDueDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDueDate").enable} onChange={(e) => {
+              <Input type="date" {...register("DocDueDate")} className="h-7 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "DocDueDate").enable} onChange={(e) => {
                 register("DocDueDate").onChange(e);
                 setDocDueDate(e.target.value);
               }} />
@@ -894,12 +894,12 @@ const hasFieldAccess = (fieldName: string) =>
           {hasFieldAccess("TaxDate") && isUicVisible("TaxDate") &&
   getFieldSettings(config.type, "headerFieds", "TaxDate").visible !== false && (
             <UicFieldSlot fieldKey="TaxDate" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TaxDate}>
-            <div className="flex justify-end items-center w-full gap-3">
-              <AppLabel className="w-28 shrink-0 text-right">
+            <div className="flex justify-end items-center w-full gap-2">
+              <AppLabel className="w-28 shrink-0">
                 {getUicCaption("TaxDate", "Document Date")}
                 {isUicMandatory("TaxDate") && <span className="text-rose-500 ml-0.5">*</span>}
               </AppLabel>
-              <Input type="date" {...register("TaxDate")} className="h-8 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "TaxDate").enable} onChange={(e) => {
+              <Input type="date" {...register("TaxDate")} className="h-7 w-48" disabled={isHeaderDisabled || !getFieldSettings(config.type, "headerFieds", "TaxDate").enable} onChange={(e) => {
                 register("TaxDate").onChange(e);
                 setTaxDate(e.target.value);
               }} />
@@ -949,7 +949,7 @@ const hasFieldAccess = (fieldName: string) =>
                 name={fieldKey}
                 render={({ field }) => (
                   <Select onValueChange={field.onChange} value={(field.value as string) || ""} disabled={isHeaderDisabled}>
-                    <SelectTrigger className="h-8 w-48">
+                    <SelectTrigger className="w-48 data-[size=default]:h-7">
                       <SelectValue placeholder={`Select ${udf.Description}`} />
                     </SelectTrigger>
                     <SelectContent>
@@ -973,7 +973,7 @@ const hasFieldAccess = (fieldName: string) =>
                     type="time"
                     value={toTimeInputValue(field.value)}
                     onChange={(e) => field.onChange(e.target.value)}
-                    className="h-8 w-48"
+                    className="h-7 w-48"
                     disabled={isHeaderDisabled}
                   />
                 )}
@@ -989,7 +989,7 @@ const hasFieldAccess = (fieldName: string) =>
                     type="date"
                     value={toDateInputValue(field.value)}
                     onChange={(e) => field.onChange(e.target.value)}
-                    className="h-8 w-48"
+                    className="h-7 w-48"
                     disabled={isHeaderDisabled}
                   />
                 )}
@@ -1001,7 +1001,7 @@ const hasFieldAccess = (fieldName: string) =>
               <Input
                 type={isNumeric ? "number" : "text"}
                 {...register(fieldKey)}
-                className="h-8 w-48"
+                className="h-7 w-48"
                 placeholder={udf.Description || fieldKey}
                 disabled={isHeaderDisabled}
               />
@@ -1010,7 +1010,7 @@ const hasFieldAccess = (fieldName: string) =>
 
           return (
             <UicFieldSlot key={fieldKey} fieldKey={fieldKey} defaultOrder={999 + (udf.FieldID || 0)}>
-              <div className="flex items-center w-full gap-3">
+              <div className="flex items-center w-full gap-2">
                 {label}
                 {control_}
               </div>

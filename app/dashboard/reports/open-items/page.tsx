@@ -332,49 +332,49 @@ export default function OpenItemsReportPage() {
           <Table className="w-max min-w-full border-separate border-spacing-0 text-sm">
             <TableHeader className="sticky top-0 z-10">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-12 bg-neutral-900 text-center text-xs font-semibold text-white">
+                <TableHead className="w-12 bg-brand-dark-soft text-center text-xs font-semibold text-white">
                   S#
                 </TableHead>
-                <TableHead className="w-16 bg-neutral-900 text-center text-xs font-semibold text-white">
+                <TableHead className="w-16 bg-brand-dark-soft text-center text-xs font-semibold text-white">
                   Actions
                 </TableHead>
                 {isColumnVisible("DocNum") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[130px]">
                     Doc No.
                   </TableHead>
                 )}
                 {isColumnVisible("Series") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[130px]">
                     Series
                   </TableHead>
                 )}
                 {isColumnVisible("CardCode") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[130px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[130px]">
                     BP Code
                   </TableHead>
                 )}
                 {isColumnVisible("CardName") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[190px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[190px]">
                     BP Name
                   </TableHead>
                 )}
                 {isColumnVisible("DocDate") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[120px]">
                     Posting Date
                   </TableHead>
                 )}
                 {isColumnVisible("DocDueDate") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[120px]">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[120px]">
                     Due Date
                   </TableHead>
                 )}
                 {isColumnVisible("DocTotal") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[150px] text-right">
                     Total
                   </TableHead>
                 )}
                 {isColumnVisible("BalanceDue") && (
-                  <TableHead className="bg-neutral-900 text-xs font-semibold text-white min-w-[150px] text-right">
+                  <TableHead className="bg-brand-dark-soft text-xs font-semibold text-white min-w-[150px] text-right">
                     Balance Due
                   </TableHead>
                 )}

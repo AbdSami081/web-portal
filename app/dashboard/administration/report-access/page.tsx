@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -162,7 +163,7 @@ export default function ReportAccessPage() {
           <Button 
             onClick={handleSave}
             disabled={saving || loadingPermissions}
-            className="h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-md px-6 shadow-sm"
+            className={`h-9 ${ui.btnAccent} font-bold text-xs rounded-md px-6 shadow-sm`}
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-2" />}
             Save Changes

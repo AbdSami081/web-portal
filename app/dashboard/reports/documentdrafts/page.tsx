@@ -167,16 +167,16 @@
 //           <Table className="w-max min-w-full border-separate border-spacing-0 text-sm">
 //             <TableHeader className="sticky top-0 z-10">
 //               <TableRow className="hover:bg-transparent">
-//                 <TableHead className="w-12 bg-neutral-900 text-center text-xs font-semibold text-white">
+//                 <TableHead className="w-12 bg-brand-dark-soft text-center text-xs font-semibold text-white">
 //                   S#
 //                 </TableHead>
-//                 <TableHead className="w-16 bg-neutral-900 text-center text-xs font-semibold text-white">
+//                 <TableHead className="w-16 bg-brand-dark-soft text-center text-xs font-semibold text-white">
 //                   Actions
 //                 </TableHead>
 //                 {columns.map((c) => (
 //                   <TableHead
 //                     key={c.key}
-//                     className={`bg-neutral-900 text-xs font-semibold text-white ${c.w}`}
+//                     className={`bg-brand-dark-soft text-xs font-semibold text-white ${c.w}`}
 //                   >
 //                     {c.label}
 //                   </TableHead>
@@ -532,16 +532,16 @@
 //           <Table className="w-max min-w-full border-separate border-spacing-0 text-sm">
 //             <TableHeader className="sticky top-0 z-10">
 //               <TableRow className="hover:bg-transparent">
-//                 <TableHead className="w-12 bg-neutral-900 text-center text-xs font-semibold text-white">
+//                 <TableHead className="w-12 bg-brand-dark-soft text-center text-xs font-semibold text-white">
 //                   S#
 //                 </TableHead>
-//                 <TableHead className="w-16 bg-neutral-900 text-center text-xs font-semibold text-white">
+//                 <TableHead className="w-16 bg-brand-dark-soft text-center text-xs font-semibold text-white">
 //                   Actions
 //                 </TableHead>
 //                 {columns.map((c) => (
 //                   <TableHead
 //                     key={c.key}
-//                     className={`bg-neutral-900 text-xs font-semibold text-white ${c.w}`}
+//                     className={`bg-brand-dark-soft text-xs font-semibold text-white ${c.w}`}
 //                   >
 //                     {c.label}
 //                   </TableHead>
@@ -943,16 +943,16 @@ export default function DocumentDraftsPage() {
           <Table className="w-max min-w-full border-separate border-spacing-0 text-sm">
             <TableHeader className="sticky top-0 z-10">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-12 bg-neutral-900 text-center text-xs font-semibold text-white">
+                <TableHead className="w-12 bg-brand-dark-soft text-center text-xs font-semibold text-white">
                   S#
                 </TableHead>
-                <TableHead className="w-16 bg-neutral-900 text-center text-xs font-semibold text-white">
+                <TableHead className="w-16 bg-brand-dark-soft text-center text-xs font-semibold text-white">
                   Actions
                 </TableHead>
                 {columns.map((c) => (
                   <TableHead
                     key={c.key}
-                    className={`bg-neutral-900 text-xs font-semibold text-white ${c.w}`}
+                    className={`bg-brand-dark-soft text-xs font-semibold text-white ${c.w}`}
                   >
                     {c.label}
                   </TableHead>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -82,7 +83,7 @@ export default function WpStagesListPage() {
       title="Approval Stages"
       subtitle={WP_STAGES_LIST_SUBTITLE}
       actions={
-        <Button size="sm" onClick={handleNew} className="gap-1.5">
+        <Button size="sm" onClick={handleNew} className={`gap-1.5 ${ui.btnAccent}`}>
           <Plus className="w-4 h-4" /> New Stage
         </Button>
       }

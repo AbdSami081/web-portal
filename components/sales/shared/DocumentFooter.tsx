@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { AppLabel } from "@/components/Custom/AppLabel";
@@ -107,7 +108,7 @@ export default function DocumentFooter() {
       </div>
 
       <div className="grid grid-cols-2 gap-20">
-        <UicFieldGrid variant="stack" className="flex flex-col">
+        <UicFieldGrid variant="stack" className={`${ui.panel} flex flex-col`}>
           {isFieldVisible("SalesPersonCode") && (
             <UicFieldSlot fieldKey="SalesPersonCode" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.SalesPersonCode}>
             <div className="mb-4" data-fms-field="SalesPersonCode">
@@ -159,20 +160,23 @@ export default function DocumentFooter() {
           )}
         </UicFieldGrid>
 
-        <UicFieldGrid variant="stack" className="mt-2 -mt-12 flex flex-col gap-3 bg-slate-100 p-4 rounded-lg text-sm">
+        <UicFieldGrid
+          variant="stack"
+          className={`${ui.panel} flex flex-col [&>*]:border-b [&>*]:border-slate-200 [&>*]:pb-1 [&>*]:pt-1 [&>*:first-child]:pt-0 [&>*:last-child]:border-b-0 [&>*:last-child]:pb-0`}
+        >
           {isFieldVisible("TotalBeforeDiscount") && (
             <UicFieldSlot fieldKey="TotalBeforeDiscount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalBeforeDiscount}>
             <div className="grid grid-cols-2 gap-2 items-center">
-              <AppLabel>Total Before Discount</AppLabel>
-              <div className="relative">
+              <AppLabel>Total Before Discounts</AppLabel>
+              <div className="flex items-center gap-2">
                  <Input
                   data-fms-field="TotalBeforeDiscount"
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={formatCurrency(TotalBeforeDiscount).replace(/[^\d.-]/g, '')}
                   disabled={true}
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -183,37 +187,35 @@ export default function DocumentFooter() {
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>{config.isDownPayment ? "DPM" : "Discount"}</AppLabel>
               <div className="flex gap-2 items-center">
-                <div className="relative flex-[1.5]">
+                <div className="relative flex-[1.2]">
                   <Input
                     data-fms-field={config.isDownPayment ? "DownPaymentPercentage" : "DiscountPercent"}
                     type="number"
                     step="any"
                     min={0}
                     max={100}
-                    className="h-6 text-right pr-6"
+                    className="h-7 text-right pr-5 bg-white border-slate-200"
                     value={discountPercent}
                     onChange={(e) => setDiscountPercent(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
                     disabled={isFooterDisabled || isDiscountLocked || !isFieldEnabled("DiscountPercent")}
                   />
-                  <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">%</span>
+                  <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">%</span>
                 </div>
-                <div className="relative flex-[2.5]">
-                  <Input
-                    data-fms-field={config.isDownPayment ? "DownPaymentAmount" : "DiscountSum"}
-                    type="number"
-                    step="any"
-                    className="h-6 text-right pr-10"
-                    value={
-                      config.isDownPayment
-                        ? ((Number(TotalBeforeDiscount) * Number(discountPercent)) / 100).toFixed(2)
-                        : discSum.toFixed(2)
-                    }
-                    onChange={(e) => setDiscountSum(Number(e.target.value))}
-                    readOnly={config.isDownPayment}
-                    disabled={isFooterDisabled || isDiscountLocked || !isFieldEnabled("DiscountSum") || config.isDownPayment}
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
-                </div>
+                <Input
+                  data-fms-field={config.isDownPayment ? "DownPaymentAmount" : "DiscountSum"}
+                  type="number"
+                  step="any"
+                  className="h-7 flex-[2] text-right bg-white border-slate-200"
+                  value={
+                    config.isDownPayment
+                      ? ((Number(TotalBeforeDiscount) * Number(discountPercent)) / 100).toFixed(2)
+                      : discSum.toFixed(2)
+                  }
+                  onChange={(e) => setDiscountSum(Number(e.target.value))}
+                  readOnly={config.isDownPayment}
+                  disabled={isFooterDisabled || isDiscountLocked || !isFieldEnabled("DiscountSum") || config.isDownPayment}
+                />
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -225,15 +227,15 @@ export default function DocumentFooter() {
               <div className="flex items-center gap-1">
                 <AppLabel>Freight</AppLabel>
               </div>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
                   data-fms-field="TotalFreight"
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={TotalFreight.toFixed(2)}
                   disabled={true}
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -246,19 +248,19 @@ export default function DocumentFooter() {
                 <input type="checkbox" className="h-3 w-3" disabled={isFooterDisabled || !isFieldEnabled("Rounding")} />
                 <AppLabel className="cursor-pointer">Rounding</AppLabel>
               </div>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
                   data-fms-field="Rounding"
                   type="number"
                   step="any"
-                  className="h-6 text-right pr-10"
+                  className="h-7 flex-1 text-right bg-white border-slate-200"
                   value={rounding}
                   onChange={(e) => setRounding(Number(e.target.value))}
                   disabled={
                     isFooterDisabled || !isFieldEnabled("RoundingValue")
                   }
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -268,15 +270,15 @@ export default function DocumentFooter() {
             <UicFieldSlot fieldKey="TaxTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TaxTotal}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>Tax</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
                   data-fms-field="TaxTotal"
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={TaxTotal.toFixed(2)}
                   disabled={true}
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -284,17 +286,17 @@ export default function DocumentFooter() {
 
           {isFieldVisible("DocTotal") && (
             <UicFieldSlot fieldKey="DocTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocTotal}>
-            <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
-              <AppLabel className="font-bold text-sm">Total</AppLabel>
-              <div className="relative">
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel className="font-semibold text-slate-900">Total</AppLabel>
+              <div className="flex items-center gap-2">
                 <Input
                   data-fms-field="DocTotal"
-                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                  className="h-8 flex-1 text-right bg-white font-bold text-slate-900 border-slate-300"
                   value={DocTotal.toFixed(2)}
                   disabled={isFooterDisabled || !isFieldEnabled("DocTotal")}
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-slate-900 font-black">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -303,14 +305,14 @@ export default function DocumentFooter() {
           {isWTaxUiEnabled && (!isInvoiceOrDownPaymentInvoice || isFieldVisible("WTaxAmount")) && (
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>WTax Amount</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={wtaxFooterAmount.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
           )}
@@ -320,25 +322,23 @@ export default function DocumentFooter() {
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>Total Down Payment</AppLabel>
               <div className="flex gap-2 items-center">
-                <div className="relative flex-1">
-                  <Input
-                    className="h-6 text-right bg-slate-200 pr-10"
-                    value={totalDownPayment.toFixed(2)}
-                    disabled
-                    readOnly
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
-                </div>
+                <Input
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
+                  value={totalDownPayment.toFixed(2)}
+                  disabled
+                  readOnly
+                />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-6 w-8 px-0"
+                  className="h-7 w-7 px-0 shrink-0"
                   disabled={isFooterDisabled}
                   onClick={() => setIsDownPaymentPickerOpen(true)}
                 >
                   ...
                 </Button>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -348,14 +348,14 @@ export default function DocumentFooter() {
             <UicFieldSlot fieldKey="AppliedAmount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.AppliedAmount}>
             <div className="grid grid-cols-2 gap-2 items-center">
               <AppLabel>Applied Amount</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-6 text-right bg-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={paidToDate.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>
@@ -363,16 +363,16 @@ export default function DocumentFooter() {
 
           {isInvoiceOrDownPaymentInvoice && isFieldVisible("BalanceDue") && (
             <UicFieldSlot fieldKey="BalanceDue" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.BalanceDue}>
-            <div className="grid grid-cols-2 gap-2 items-center border-t border-gray-300 pt-2">
-              <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
-              <div className="relative">
+            <div className="grid grid-cols-2 gap-2 items-center">
+              <AppLabel className="font-semibold text-slate-900">Balance Due</AppLabel>
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                  className="h-8 flex-1 text-right bg-white font-bold text-slate-900 border-slate-300"
                   value={balanceDue.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-slate-900 font-black">{currency}</span>
               </div>
             </div>
             </UicFieldSlot>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, {
   createContext,
   useContext,
@@ -919,7 +920,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               console.error("Submit Error:", error);
             }
           })}
-          className="flex flex-col min-h-screen bg-background"
+          className={ui.page}
         >
           <HeaderActionPortal>
             <HeaderActions
@@ -933,9 +934,9 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted shrink-0">
+          <div className={ui.pageTitlebar}>
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center gap-2">
+              <h1 className={ui.pageTitle}>
                 {title || config.title}
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
@@ -978,7 +979,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
             {actions && <div>{actions}</div>}
           </div>
 
-          <div className="flex flex-col min-h-0 overflow-hidden px-6 py-4 flex-1">
+          <div className={ui.pageBody}>
             {relMapStore.isOpen ? (
               <RelationshipMapView
                 docType={relMapStore.docType || (config.type as number)}
@@ -1006,7 +1007,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
           />
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex items-center justify-end bg-white shadow-md gap-4 shrink-0">
+            <div className={ui.actionBar}>
               {clientSettings.draftEnabled && config.enableDraft && onSaveDraft && !isEditMode && (
                 <div className="mr-auto">
                   <DraftSplitButton
@@ -1029,7 +1030,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
                   }}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className={`${ui.selectPrimary} ${ui.btnAccent}`}
                     disabled={isLoadingCopyTo}
                   >
                     <div className="flex items-center gap-2">
@@ -1101,7 +1102,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
                   }}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className={`${ui.selectPrimary} ${ui.btnAccent}`}
                     disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
                   >
                     <div className="flex items-center gap-2">
@@ -1133,7 +1134,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
                       submitModeRef.current = "default";
                     }}
                     disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                    className="min-w-[100px]"
+                    className={`min-w-[100px] ${ui.btnAccent}`}
                   >
                     {getSubmitButtonText()}
                   </Button>
@@ -1142,7 +1143,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
                       <Button
                         type="button"
                         disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                        className="px-2"
+                        className={`px-2 ${ui.btnAccent}`}
                         aria-label="More submit options"
                       >
                         <ChevronDown className="size-4" />

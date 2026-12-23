@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -353,7 +354,7 @@ const LayoutPreviewModal: React.FC<LayoutPreviewModalProps> = ({
                 size="sm"
                 onClick={handlePrint}
                 disabled={!selectedLayout || printing}
-                className="bg-slate-900 hover:bg-black text-white font-semibold gap-2 transition-all active:scale-95"
+                className={`${ui.btnAccent} font-semibold gap-2 transition-all active:scale-95`}
               >
                 {printing ? (
                   <>

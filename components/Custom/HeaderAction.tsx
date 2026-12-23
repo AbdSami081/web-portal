@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,9 @@ interface Props {
 // Flip this back on (and lib/config/rightsConfig.ts's FMS entry to
 // enabled: true) once it's actually ready to hand to clients.
 const FMS_FEATURE_ENABLED = false;
+
+const HEADER_BTN = ui.headerIcon;
+const HEADER_BTN_ACTIVE = ui.headerIconActive;
 
 const HeaderActions: React.FC<Props> = ({
   DocEntry,
@@ -358,9 +362,9 @@ const HeaderActions: React.FC<Props> = ({
                 variant="outline"
                 size="icon"
                 onClick={handleNewDocument}
-                className="h-8 w-8 border-slate-200 hover:bg-slate-100 hover:border-slate-300 transition-all"
+                className={HEADER_BTN}
               >
-                <FilePlus2 className="w-4 h-4 text-slate-600" />
+                <FilePlus2 className="w-4 h-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">New Document</TooltipContent>
@@ -376,7 +380,7 @@ const HeaderActions: React.FC<Props> = ({
                   size="icon"
                   onClick={handlePrintClick}
                   disabled={!DocEntry || DocEntry === 0}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all disabled:opacity-40"
+                  className={HEADER_BTN}
                 >
                   <Printer className="w-4 h-4" />
                 </Button>
@@ -404,11 +408,7 @@ const HeaderActions: React.FC<Props> = ({
                         ? currentDocumentKey
                         : DocEntry))
                   }
-                  className={`h-8 w-8 transition-all ${
-                    activeArrow === id
-                      ? "bg-[#EFF6FF] border-blue-300 text-blue-500 shadow-sm"
-                      : "bg-white border-slate-200 text-slate-500 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
-                  }`}
+                  className={activeArrow === id ? HEADER_BTN_ACTIVE : HEADER_BTN}
                 >
                   {isNavigating && activeArrow === id ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -440,11 +440,7 @@ const HeaderActions: React.FC<Props> = ({
                     }
                   }}
                   disabled={!DocEntry || DocEntry === 0}
-                  className={`h-8 w-8 transition-all disabled:opacity-40 ${
-                    isRelMapOpen
-                      ? "bg-sky-100 border-sky-400 text-sky-700 shadow-inner"
-                      : "border-slate-200 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-600"
-                  }`}
+                  className={isRelMapOpen ? HEADER_BTN_ACTIVE : HEADER_BTN}
                 >
                   <GitFork className="w-4 h-4" />
                 </Button>
@@ -468,9 +464,9 @@ const HeaderActions: React.FC<Props> = ({
                     trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: "FMS Setup" });
                     setFmsModalOpen(true);
                   }}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all"
+                  className={HEADER_BTN}
                 >
-                  <SearchCode className="w-4 h-4 text-slate-600 hover:text-blue-600" />
+                  <SearchCode className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">FMS Setup (Alt+Shift+F2)</TooltipContent>
@@ -489,9 +485,9 @@ const HeaderActions: React.FC<Props> = ({
                     if (!canUse("FieldInspector")) return;
                     window.dispatchEvent(new CustomEvent("fms:toggle-inspector"));
                   }}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all"
+                  className={HEADER_BTN}
                 >
-                  <TextCursorInput className="w-4 h-4 text-slate-600 hover:text-blue-600" />
+                  <TextCursorInput className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Inspect field names (Alt+Shift+I)</TooltipContent>

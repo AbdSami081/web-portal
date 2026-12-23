@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFormContext } from "react-hook-form";
@@ -30,7 +31,7 @@ export default function InvDocumentFooter() {
   const currentJournalMemo = typeof formJournalMemo === "string" ? formJournalMemo : (journalMemo || "");
 
   return (
-    <>
+    <div className={`${ui.panel} w-full`}>
       {hasFieldAccess("SalesPersonCode") && (
         <div className="max-w-95 mb-4" data-fms-field="SalesPersonCode">
           <AppLabel htmlFor="SalesPersonCode">Sales Employee</AppLabel>
@@ -92,6 +93,6 @@ export default function InvDocumentFooter() {
         </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

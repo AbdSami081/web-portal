@@ -65,19 +65,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [accessToken, user]);
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar" {...props} className="bg-black">
+    <Sidebar collapsible="icon" variant="sidebar" {...props}>
       <SidebarHeader className="group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:pt-2">
         <SidebarMenu className="group-data-[collapsible=icon]:p-0">
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild className="hover:bg-white/5 active:bg-white/10 transition-all py-6 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:h-16">
-              <Link href="/dashboard" className="flex items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
-                <div className="flex flex-col text-left leading-none ml-4 group-data-[collapsible=icon]:hidden overflow-hidden">
-                  <span className="font-bold text-white tracking-tight text-xl truncate">
+            <SidebarMenuButton size="lg" asChild className="hover:bg-white/5 active:bg-white/10 transition-all h-14 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:h-14">
+              <Link href="/dashboard" className="flex items-center gap-3 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/10 border border-white/15 text-white font-bold text-sm">
+                  {(user?.companyName || user?.companyDB || "S").charAt(0).toUpperCase()}
+                </div>
+                <div className="flex flex-col text-left leading-tight group-data-[collapsible=icon]:hidden overflow-hidden">
+                  <span className="font-bold text-white text-[15px] truncate">
                     {(user?.companyName || user?.companyDB || "Company")}
                   </span>
-                  <div className="h-[2px] w-8 bg-white/60 my-1" />
-                  <span className="text-[9px] text-slate-400 font-black tracking-widest opacity-80 leading-none truncate">
-                    {user?.companyDB || "—"}
+                  <span className="text-[11px] text-slate-400 truncate">
+                    {user?.companyDB || "Company database"}
                   </span>
                 </div>
               </Link>

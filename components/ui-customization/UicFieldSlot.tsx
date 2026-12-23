@@ -98,13 +98,13 @@ function FieldToolbar({ fieldKey, rank }: { fieldKey: string; rank: number }) {
   return (
     <div className="absolute -top-7 left-0 z-20 flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1 py-0.5 text-[10px] shadow" onClick={(event) => event.stopPropagation()}>
       {(["Left", "Center", "Right"] as const).map((alignment) => (
-        <button key={alignment} type="button" className={`rounded px-1.5 py-0.5 ${field.alignment === alignment ? "bg-slate-900 text-white" : "text-slate-600"}`} onClick={() => move(alignment)}>
+        <button key={alignment} type="button" className={`rounded px-1.5 py-0.5 ${field.alignment === alignment ? "bg-primary text-primary-foreground" : "text-slate-600"}`} onClick={() => move(alignment)}>
           {alignment === "Left" ? "Left" : alignment === "Center" ? "Center" : "Right"}
         </button>
       ))}
       <span className="mx-0.5 h-3 w-px bg-slate-200" />
       {(["top", "middle", "bottom"] as const).map((vAlign) => (
-        <button key={vAlign} type="button" className={`rounded px-1.5 py-0.5 ${field.vAlign === vAlign ? "bg-slate-900 text-white" : "text-slate-600"}`} onClick={() => setVAlign(vAlign)}>
+        <button key={vAlign} type="button" className={`rounded px-1.5 py-0.5 ${field.vAlign === vAlign ? "bg-primary text-primary-foreground" : "text-slate-600"}`} onClick={() => setVAlign(vAlign)}>
           {vAlign === "top" ? "Top" : vAlign === "middle" ? "Mid" : "Bot"}
         </button>
       ))}

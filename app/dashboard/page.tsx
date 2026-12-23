@@ -280,18 +280,18 @@ const getFallbackProductionDocType = (category: string, title: string) => {
 };
 
 const DashboardCardSkeleton = () => (
-  <Card className="h-full flex flex-col justify-between overflow-hidden bg-white/50 backdrop-blur-sm border-zinc-200 shadow-xs py-5 gap-0">
+  <Card className="h-full flex flex-col justify-between overflow-hidden rounded-xl bg-surface border border-surface-border shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_rgba(15,23,42,0.04)] py-5 gap-0">
     <CardHeader className="p-0 px-5 pb-3">
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-1.5 flex-1 min-h-[64px]">
-          <Skeleton className="h-4 w-3/4 bg-zinc-200" />
-          <Skeleton className="h-3 w-1/2 bg-zinc-100" />
+          <Skeleton className="h-4 w-3/4 bg-slate-200" />
+          <Skeleton className="h-3 w-1/2 bg-slate-100" />
         </div>
-        <Skeleton className="h-7 w-7 rounded-lg bg-zinc-100 shrink-0" />
+        <Skeleton className="h-8 w-8 rounded-lg bg-slate-100 shrink-0" />
       </div>
     </CardHeader>
     <CardContent className="p-0 px-5 mt-auto">
-      <Skeleton className="h-8 w-16 bg-zinc-200" />
+      <Skeleton className="h-8 w-16 bg-slate-200" />
     </CardContent>
   </Card>
 );
@@ -311,22 +311,22 @@ const DashboardCard = ({ title, amount, trend, trendValue, description, icon: Ic
   return (
     <Card
       onClick={onClick}
-      className={`h-full flex flex-col justify-between overflow-hidden bg-white/50 backdrop-blur-sm border-zinc-200 hover:border-zinc-400 hover:shadow-sm transition-all duration-200 py-5 gap-0 ${onClick ? "cursor-pointer" : ""}`}
+      className={`h-full flex flex-col justify-between overflow-hidden rounded-xl bg-surface border border-surface-border shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_rgba(15,23,42,0.04)] hover:border-blue-200 hover:shadow-[0_4px_12px_rgba(37,99,235,0.08)] transition-all duration-200 py-5 gap-0 ${onClick ? "cursor-pointer hover:-translate-y-0.5" : ""}`}
     >
       <CardHeader className="p-0 px-5 pb-3">
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground min-h-[64px] flex items-start leading-snug flex-1">
+          <CardTitle className="text-sm font-medium text-slate-500 min-h-[64px] flex items-start leading-snug flex-1">
             {title}
           </CardTitle>
           {Icon && (
-            <div className="shrink-0 p-1.5 bg-zinc-100 rounded-lg border border-zinc-200 mt-0.5">
-              <Icon className="h-4 w-4 text-zinc-600" />
+            <div className="shrink-0 p-2 bg-blue-50 rounded-lg border border-blue-100 mt-0.5">
+              <Icon className="h-4 w-4 text-blue-600" />
             </div>
           )}
         </div>
       </CardHeader>
       <CardContent className="p-0 px-5 mt-auto">
-        <div className="text-3xl font-bold text-zinc-900 tracking-tight leading-none">{amount}</div>
+        <div className="text-3xl font-bold text-[#172554] tracking-tight leading-none">{amount}</div>
         {(hasTrend || hasDescription) && (
           <div className="flex items-center mt-2">
             {hasTrend && (
@@ -531,7 +531,7 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div className="flex w-full flex-col gap-6 p-6 lg:p-8 bg-zinc-50/50">
+    <div className="flex w-full flex-col gap-6 p-6 lg:p-8 bg-canvas">
       {/* Top Header with Refresh Button */}
       <div className="flex items-center justify-between">
         <div>
@@ -545,7 +545,7 @@ export default function DashboardPage() {
           size="sm"
           onClick={handleRefresh}
           disabled={isRefreshing || isLoadingSummary}
-          className="bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-100 gap-2 h-9 rounded-lg transition-colors shadow-xs"
+          className="bg-surface border-surface-border text-slate-700 hover:bg-blue-50 gap-2 h-9 rounded-lg transition-colors shadow-xs"
           title="Refresh dashboard metrics"
         >
           <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin text-zinc-900" : "text-zinc-600"}`} />
@@ -615,7 +615,7 @@ export default function DashboardPage() {
 
   /*
   // return (
-  //   <div className="flex w-full flex-col gap-6 p-6 lg:p-8 bg-zinc-50/50">
+  //   <div className="flex w-full flex-col gap-6 p-6 lg:p-8 bg-canvas">
 
   //     <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
       

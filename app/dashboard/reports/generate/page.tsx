@@ -329,7 +329,7 @@ export default function ReportGeneratePage() {
                   <Button 
                     onClick={() => handleGenerate(report)}
                     disabled={!!printingId}
-                    className="flex-1 h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] rounded-md px-4"
+                    className="flex-1 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[10px] rounded-md px-4"
                   >
                     {printingId === report.U_ReportCode ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

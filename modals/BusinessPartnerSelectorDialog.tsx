@@ -134,13 +134,13 @@ export function BusinessPartnerSelectorDialog({
 
         {/* Table wrapper: header fixed, sirf rows scroll hongi */}
         <div
-          className={`border rounded flex flex-col overflow-hidden ${
+          className={`border rounded-t-lg flex flex-col overflow-hidden ${
             isMaximized ? "flex-1 min-h-0" : "h-80"
           }`}
         >
           {/* Fixed header */}
           <div
-            className={`grid ${gridCols} gap-2 text-sm font-medium border-b px-4 py-2 bg-gray-100 shrink-0`}
+            className={`grid ${gridCols} gap-2 text-xs font-semibold px-3 py-1.5 bg-brand-dark-soft text-white shrink-0`}
           >
             <div>Code</div>
             <div>Name</div>
@@ -153,7 +153,7 @@ export function BusinessPartnerSelectorDialog({
               {items.map((bp) => (
                 <button
                   key={bp.CardCode}
-                  className={`grid ${gridCols} gap-2 px-4 py-2 hover:bg-gray-50 w-full text-left`}
+                  className={`grid ${gridCols} gap-2 px-3 py-1 text-xs hover:bg-gray-50 w-full text-left`}
                   onClick={() => handleSelect(bp)}
                 >
                   <div>{bp.CardCode}</div>

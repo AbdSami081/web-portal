@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -396,7 +397,7 @@ export default function ReportsManagePage() {
                 <Button 
                   onClick={handleImport}
                   disabled={importing || fetchingParams}
-                  className="h-10 bg-slate-900 hover:bg-slate-800 text-white shadow-sm font-semibold px-6"
+                  className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm font-semibold px-6"
                 >
                   {fetchingParams ? (
                     <div className="flex items-center gap-2">
@@ -602,7 +603,7 @@ export default function ReportsManagePage() {
             <Button 
               onClick={confirmImportWithParams}
               disabled={importing}
-              className="px-8 bg-slate-900 hover:bg-black text-white font-bold shadow-md transition-all active:scale-95"
+              className={`px-8 ${ui.btnAccent} font-bold shadow-md transition-all active:scale-95`}
             >
               {importing ? "Importing..." : "Confirm Import"}
             </Button>

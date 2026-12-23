@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -82,11 +83,11 @@ export function AccountingTab({
 
   return (
     <Tabs defaultValue="referenced-to" className="w-full">
-      <TabsList className="grid w-[320px] grid-cols-2 mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800">
-        <TabsTrigger value="referenced-to" className="text-xs">
+      <TabsList className={ui.tabList}>
+        <TabsTrigger value="referenced-to" className={ui.tab}>
           Document Referenced To
         </TabsTrigger>
-        <TabsTrigger value="referenced-by" className="text-xs">
+        <TabsTrigger value="referenced-by" className={ui.tab}>
           Document Referenced By
         </TabsTrigger>
       </TabsList>

@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { useRef, useState } from "react";
 import {
   Dialog,
@@ -531,7 +532,7 @@ const ReportParameterModal = ({
           <Button
             onClick={onSubmit}
             disabled={generating}
-            className="px-6 bg-slate-900 hover:bg-black text-white font-bold shadow-md transition-all active:scale-95"
+            className={`px-6 ${ui.btnAccent} font-bold shadow-md transition-all active:scale-95`}
           >
             {generating ? (
               <div className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -304,28 +305,29 @@ export function InvDocumentItems() {
   return (
     <div className="grid w-full min-w-0 relative pt-2 overflow-visible">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0 pt-1 overflow-visible">
-        <TabsList className={`grid ${showReferenceField ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}>
+        <TabsList className={ui.tabList}>
           <TabsTrigger
             value="content"
-            className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+            className={ui.tab}
           >
             Content
           </TabsTrigger>
           <TabsTrigger
             value="attachments"
-            className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+            className={ui.tab}
           >
             Attachments
           </TabsTrigger>
           {showReferenceField && (
             <TabsTrigger
               value="accounting"
-              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+              className={ui.tab}
             >
               Accounting
             </TabsTrigger>
           )}
         </TabsList>
+        <div className={ui.card}>
 
         <TabsContent value="content" className="min-w-0 overflow-visible mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6">
           <div className="relative min-w-0 overflow-visible">
@@ -338,14 +340,14 @@ export function InvDocumentItems() {
                         type="button"
                         size="icon"
                         onClick={() => setDialogOpen(true)}
-                        className="h-9 w-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all hover:scale-110 active:scale-95 flex items-center justify-center border-2 border-white"
+                        className={ui.addButton}
                       >
                         <Plus className="h-5 w-5 stroke-[2.5px]" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent
                       side="right"
-                      className="bg-emerald-600 text-white border-emerald-500 font-semibold shadow-[0_0_20px_rgba(16,185,129,0.6)] animate-in fade-in-0 zoom-in-95 duration-300"
+                      className="bg-gray-900 text-white border-gray-700 font-semibold animate-in fade-in-0 zoom-in-95 duration-300"
                     >
                       Add Item
                     </TooltipContent>
@@ -353,7 +355,7 @@ export function InvDocumentItems() {
                 </TooltipProvider>
               )}
             </div>
-            <div className="relative border rounded overflow-hidden max-w-full min-w-0" onPaste={handleExcelPaste}>
+            <div className={`${ui.tableShell}`} onPaste={handleExcelPaste}>
               <div className="overflow-x-auto pb-2 max-w-full min-w-0">
                 <ResizableTable
                   columns={columnsWithUdf}
@@ -416,6 +418,7 @@ export function InvDocumentItems() {
             <ReferencedDocumentField docType={config.type} disabled={isClosed} fieldAccess={fieldAccess} />
           </TabsContent>
         )}
+        </div>
       </Tabs>
 
       <ItemSelectorDialog

@@ -74,7 +74,7 @@ const FMSSelectionModal: React.FC<Props> = ({
         {/* Table */}
         <div className="overflow-auto flex-1">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-slate-100 text-slate-600 z-10">
+            <thead className="app-thead">
               <tr>
                 {columns.map((col) => (
                   <th

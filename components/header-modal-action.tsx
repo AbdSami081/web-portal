@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -41,7 +42,7 @@ export const HeaderModalAction: React.FC<HeaderModalActionProps> = ({
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-8 w-8 transition-all active:scale-95 shadow-xs hover:border-slate-300",
+                  `${ui.headerIcon} active:scale-95`,
                   buttonClassName
                 )}
               >

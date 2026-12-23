@@ -150,7 +150,7 @@ export function PurchaseHeader() {
             type="button"
             variant="outline"
             size="icon"
-            className="h-8 w-8 cursor-pointer"
+            className="h-7 w-7 cursor-pointer"
             onClick={() => fetchDocument(searchValue)}
           >
             {isLoading ? (

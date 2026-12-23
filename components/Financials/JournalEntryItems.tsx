@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
@@ -74,16 +75,16 @@ export function JournalEntryItems({
 
   return (
     <Tabs defaultValue="content" className="w-full">
-      <TabsList className="grid w-[240px] grid-cols-2 mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800">
+      <TabsList className={ui.tabList}>
         <TabsTrigger
           value="content"
-          className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+          className={ui.tab}
         >
           Content
         </TabsTrigger>
         <TabsTrigger
           value="attachments"
-          className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400 data-[state=active]:shadow-sm"
+          className={ui.tab}
         >
           Attachments
         </TabsTrigger>
@@ -100,12 +101,12 @@ export function JournalEntryItems({
                       type="button"
                       size="icon"
                       onClick={onAddLine}
-                      className="h-9 w-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all hover:scale-110 active:scale-95 flex items-center justify-center border-2 border-white"
+                      className={ui.addButton}
                     >
                       <Plus className="h-5 w-5 stroke-[2.5px]" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-emerald-600 text-white border-emerald-500 font-semibold">
+                  <TooltipContent side="right" className="bg-gray-900 text-white border-gray-700 font-semibold">
                     Add Line
                   </TooltipContent>
                 </Tooltip>

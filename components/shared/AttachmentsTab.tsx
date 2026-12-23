@@ -117,15 +117,15 @@ export function AttachmentsTab({
             <div className="relative border rounded-xl overflow-hidden bg-white shadow-sm border-zinc-100">
                 <div className="overflow-x-auto min-h-[300px]">
                     <Table className="text-[11px] min-w-[1000px]">
-                        <TableHeader className="bg-zinc-50 border-b border-zinc-100">
-                            <TableRow className="hover:bg-transparent border-none">
-                                <TableHead className="w-12 text-center font-bold text-zinc-600 uppercase tracking-tighter">#</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Target Path</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">File Name</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Attachment Date</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Free Text</TableHead>
-                                <TableHead className="w-32 text-center font-bold text-zinc-600 uppercase tracking-tighter">Copy to Target</TableHead>
-                                <TableHead className="w-10"></TableHead>
+                        <TableHeader className="app-thead">
+                            <TableRow className="hover:bg-brand-dark-soft border-none">
+                                <TableHead className="w-12 text-center font-semibold text-white uppercase tracking-tighter">#</TableHead>
+                                <TableHead className="font-semibold text-white uppercase tracking-tighter">Target Path</TableHead>
+                                <TableHead className="font-semibold text-white uppercase tracking-tighter">File Name</TableHead>
+                                <TableHead className="font-semibold text-white uppercase tracking-tighter">Attachment Date</TableHead>
+                                <TableHead className="font-semibold text-white uppercase tracking-tighter">Free Text</TableHead>
+                                <TableHead className="w-32 text-center font-semibold text-white uppercase tracking-tighter">Copy to Target</TableHead>
+                                <TableHead className="w-10 bg-brand-dark-soft"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -204,34 +204,28 @@ export function AttachmentsTab({
                         disabled={isTableDisabled}
                     />
                     <Button
-                        variant="outline"
-                        className="bg-white border-zinc-200 hover:bg-zinc-50 transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
+                        className="transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
                         disabled={isTableDisabled}
                         asChild
                     >
                         <label htmlFor="attachment-browse" className="cursor-pointer">
-                            <FolderOpen className="w-4 h-4 text-amber-500" />
+                            <FolderOpen className="w-4 h-4" />
                             Browse
                         </label>
                     </Button>
                 </div>
                 <Button
                     type="button"
-                    variant="outline"
-                    className={`transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm ${selectedLineNum !== null
-                        ? "bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100"
-                        : "bg-white border-zinc-200 hover:bg-zinc-50"
-                        }`}
+                    className="transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
                     disabled={attachments.length === 0}
                     onClick={handleDisplay}
                 >
-                    <ExternalLink className="w-4 h-4 text-blue-500" />
+                    <ExternalLink className="w-4 h-4" />
                     Display
                 </Button>
                 <Button
                     type="button"
-                    variant="outline"
-                    className="bg-white border-zinc-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
+                    className="transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
                     disabled={attachments.length === 0 || isTableDisabled}
                     onClick={() => {
                         if (selectedLineNum !== null) {
@@ -242,7 +236,7 @@ export function AttachmentsTab({
                         }
                     }}
                 >
-                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <Trash2 className="w-4 h-4" />
                     Delete
                 </Button>
             </div>

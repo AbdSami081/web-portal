@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
@@ -43,7 +44,7 @@ interface Props {
 
 // Sticky header cell ki common class
 const thClass =
-  "sticky top-0 z-10 bg-gray-100 p-2 text-left shadow-[inset_0_-1px_0_0_theme(colors.gray.200)]";
+  ui.tableHead;
 
 export function ItemSelectorDialog({
   open,
@@ -342,7 +343,7 @@ export function ItemSelectorDialog({
 
         {/* ScrollArea ki jagah normal scroll div: sticky header ke liye */}
         <div
-          className={`border rounded overflow-auto ${
+          className={`border rounded-t-lg overflow-auto ${
             isMaximized ? "flex-1 min-h-0" : "h-80"
           }`}
         >
@@ -460,6 +461,7 @@ export function ItemSelectorDialog({
             type="button"
             onClick={handleConfirm}
             disabled={selectedCodes.length === 0}
+            className={ui.btnAccent}
           >
             {submitting
               ? "Adding..."

@@ -138,7 +138,7 @@ export function WithholdingTaxTableModal({
 
           <div className="flex-1 overflow-auto border rounded-md mt-2">
             <table className="min-w-full text-xs border-collapse">
-              <thead className="bg-zinc-50 sticky top-0 z-10">
+              <thead className="app-thead">
                 <tr>
                   {[
                     "Code",

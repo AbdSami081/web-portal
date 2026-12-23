@@ -677,6 +677,57 @@ export function PRDDocumentHeader() {
 
   return (
     <div className="flex flex-col gap-4">
+        {config.headerFields.search && (
+          <div className="flex items-center justify-end gap-2">
+            <div className="flex items-center gap-2">
+              <Input
+                type="text"
+                className="h-7 w-32"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                disabled={isLoading}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    fetchDocument(searchValue);
+                  }
+                }}
+                placeholder="Search DocNum..."
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 cursor-pointer"
+                onClick={() => fetchDocument(searchValue)}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-black" />
+                ) : (
+                  <Search className="h-4 w-4 text-black" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 cursor-pointer"
+                onClick={() => {
+                  setDocListModalOpen(true);
+                  fetchDocumentsList(false);
+                }}
+                title="List documents (Ctrl+F)"
+              >
+                {isLoadingList ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-black" />
+                ) : (
+                  <List className="h-4 w-4 text-black" />
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
       <UicFieldGrid columns={3} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
 
         {config.headerFields.reference && hasFieldAccess("Ref2") && isUicVisible("Ref2") && (
@@ -752,7 +803,7 @@ export function PRDDocumentHeader() {
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8 cursor-pointer"
+                  className="h-7 w-7 cursor-pointer"
                   onClick={() => fetchItems(true)}
                   disabled={initialStatus === "boposClosed"}
                 >
@@ -779,59 +830,6 @@ export function PRDDocumentHeader() {
           </UicFieldSlot>
         )}
 
-        {config.headerFields.search && (
-          <div className="flex items-center gap-2">
-            <div className="w-28 shrink-0" /> 
-            <div className="flex items-center gap-2 flex-1">
-              <Input
-                type="text"
-                className="h-8 flex-1"
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                disabled={isLoading}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    fetchDocument(searchValue);
-                  }
-                }}
-                placeholder="Search DocNum..."
-              />
-
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 cursor-pointer"
-                onClick={() => fetchDocument(searchValue)}
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-black" />
-                ) : (
-                  <Search className="h-4 w-4 text-black" />
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 cursor-pointer"
-                onClick={() => {
-                  setDocListModalOpen(true);
-                  fetchDocumentsList(false);
-                }}
-                title="List documents (Ctrl+F)"
-              >
-                {isLoadingList ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-black" />
-                ) : (
-                  <List className="h-4 w-4 text-black" />
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
 
         {hasFieldAccess("Series") && isUicVisible("Series") && (
           <UicFieldSlot fieldKey="Series" defaultOrder={45}>
@@ -970,7 +968,7 @@ export function PRDDocumentHeader() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="h-8 w-8 cursor-pointer"
+                className="h-7 w-7 cursor-pointer"
                 onClick={() => setWhsModalOpen(true)}
                 disabled={initialStatus === "boposClosed"}
               >
@@ -1012,7 +1010,7 @@ export function PRDDocumentHeader() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="h-8 w-8 cursor-pointer"
+                className="h-7 w-7 cursor-pointer"
                 onClick={() => {
                   loadProjects();
                   setProjectModalOpen(true);

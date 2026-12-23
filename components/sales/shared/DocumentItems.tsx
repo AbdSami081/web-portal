@@ -1,3 +1,4 @@
+import { ui } from "@/lib/ui/classes";
 import { useEffect, useState } from "react";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { getCustomerPrice } from "@/lib/sap/helpers/masterDataHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSalesDocConfig } from "./SalesDocumentLayout";
-import { Plus, FileText, Search } from "lucide-react";
+import { Plus, FileText, Search, Paperclip, Calculator } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -751,46 +752,39 @@ console.log("UOM DEBUG", {
   const isLineUpdateBlocked = isFinancialDoc && isEditMode;
 
   return (
-    <div className="grid w-full relative pt-2 overflow-visible">
+    <div className="grid w-full min-w-0 relative pt-2 overflow-visible">
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full pt-1 overflow-x-auto"
+        className="w-full min-w-0 gap-0 overflow-visible"
       >
-        <TabsList
-          className={`grid ${shouldShowAccountingTab ? "w-[360px] grid-cols-3" : "w-[240px] grid-cols-2"} mb-4 bg-neutral-900 p-1 rounded-lg h-9 border border-neutral-800`}
-        >
-          <TabsTrigger
-            value="content"
-            className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
-          >
-            Content
+        <TabsList className={ui.tabList}>
+          <TabsTrigger value="content" className={ui.tab}>
+            <FileText className="h-3.5 w-3.5" />
+            Contents
           </TabsTrigger>
 
-          <TabsTrigger
-            value="attachments"
-            className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
-          >
+          <TabsTrigger value="attachments" className={ui.tab}>
+            <Paperclip className="h-3.5 w-3.5" />
             Attachments
             {attachments.length > 0 && (
-              <span className="ml-1.5 px-1.5 py-0.2 text-[10px] bg-blue-500 text-white rounded-full font-bold">
+              <span className="ml-0.5 px-1.5 py-0.2 text-[10px] bg-blue-500 text-white rounded-full font-bold">
                 {attachments.length}
               </span>
             )}
           </TabsTrigger>
 
           {shouldShowAccountingTab && (
-            <TabsTrigger
-              value="accounting"
-              className="rounded-md font-bold text-[9px] uppercase tracking-wider transition-all duration-300 data-[state=active]:bg-neutral-800 data-[state=active]:text-white text-neutral-400"
-            >
+            <TabsTrigger value="accounting" className={ui.tab}>
+              <Calculator className="h-3.5 w-3.5" />
               Accounting
             </TabsTrigger>
           )}
         </TabsList>
 
-        <div className="flex items-center gap-3 mb-4">
-          <AppLabel className="text-sm font-semibold">Type</AppLabel>
+        <div className={ui.card}>
+        <div className="flex items-center gap-3 mb-1">
+          <AppLabel className="w-16 shrink-0">Type</AppLabel>
 
           <Select
             value={documentMode || "items"}
@@ -824,12 +818,12 @@ console.log("UOM DEBUG", {
         </div>
         <TabsContent
           value="content"
-          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 overflow-x-auto"
+          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-4 min-w-0"
         >
           {documentMode !== "service" ? (
-            <div className="relative overflow-visible">
+            <div className="relative min-w-0 overflow-visible">
               {!isLineUpdateBlocked && !isTableDisabled && (
-                <div className="absolute -top-6 left-2 z-50">
+                <div className="absolute -top-6 left-3 z-50">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -856,7 +850,7 @@ console.log("UOM DEBUG", {
 
                             setDialogOpen(true);
                           }}
-                          className="h-9 w-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all hover:scale-110 active:scale-95 flex items-center justify-center border-2 border-white"
+                          className={ui.addButton}
                         >
                           <Plus className="h-5 w-5 stroke-[2.5px]" />
                         </Button>
@@ -864,7 +858,7 @@ console.log("UOM DEBUG", {
 
                       <TooltipContent
                         side="right"
-                        className="bg-emerald-600 text-white border-emerald-500 font-semibold shadow-[0_0_20px_rgba(16,185,129,0.6)] animate-in fade-in-0 zoom-in-95 duration-300"
+                        className="bg-gray-900 text-white border-gray-700 font-semibold animate-in fade-in-0 zoom-in-95 duration-300"
                       >
                         Add Item
                       </TooltipContent>
@@ -873,9 +867,9 @@ console.log("UOM DEBUG", {
                 </div>
               )}
 
-              <div className="relative border rounded overflow-x-auto" onPaste={handleExcelPaste}>
+              <div className={`${ui.tableShell}`} onPaste={handleExcelPaste}>
                 <div
-                  className={`w-full overflow-x-auto pb-2 ${
+                  className={`w-full min-w-0 ${
                     isTableDisabled ? "opacity-80" : ""
                   }`}
                 >
@@ -945,9 +939,9 @@ console.log("UOM DEBUG", {
               </div>
             </div>
           ) : (
-            <div className="relative overflow-visible">
+            <div className="relative min-w-0 overflow-visible">
               {!isLineUpdateBlocked && !isTableDisabled && (
-                <div className="absolute -top-6 left-2 z-50">
+                <div className="absolute -top-6 left-3 z-50">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -1002,7 +996,7 @@ console.log("UOM DEBUG", {
 
   setDialogOpen(true);
 }}
-                          className="h-9 w-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition-all hover:scale-110 active:scale-95 flex items-center justify-center border-2 border-white"
+                          className={ui.addButton}
                         >
                           <Plus className="h-5 w-5 stroke-[2.5px]" />
                         </Button>
@@ -1010,7 +1004,7 @@ console.log("UOM DEBUG", {
 
                       <TooltipContent
                         side="right"
-                        className="bg-emerald-600 text-white border-emerald-500 font-semibold shadow-[0_0_20px_rgba(16,185,129,0.6)] animate-in fade-in-0 zoom-in-95 duration-300"
+                        className="bg-gray-900 text-white border-gray-700 font-semibold animate-in fade-in-0 zoom-in-95 duration-300"
                       >
                         Add Service
                       </TooltipContent>
@@ -1019,9 +1013,9 @@ console.log("UOM DEBUG", {
                 </div>
               )}
 
-              <div className="relative border rounded overflow-x-auto">
+              <div className={`${ui.tableShell}`}>
                 <div
-                  className={`w-full overflow-x-auto pb-2 ${
+                  className={`w-full min-w-0 ${
                     isTableDisabled ? "opacity-80" : ""
                   }`}
                 >
@@ -1160,6 +1154,7 @@ console.log("UOM DEBUG", {
             )}
           </TabsContent>
         )}
+        </div>
       </Tabs>
 
       <BusinessPartnerSelectorDialog

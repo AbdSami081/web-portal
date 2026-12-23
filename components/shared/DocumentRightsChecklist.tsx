@@ -82,7 +82,7 @@ export function DocumentRightsChecklist({
             <Checkbox
               checked={selectedActions.includes(action)}
               onCheckedChange={() => toggleAction(action)}
-              className="h-4 w-4 border-slate-400 data-[state=checked]:bg-slate-900 border-2 rounded"
+              className="h-4 w-4 border-slate-400 data-[state=checked]:bg-primary border-2 rounded"
             />
           </label>
         ))}
@@ -91,7 +91,7 @@ export function DocumentRightsChecklist({
       <Button
         onClick={handleSave}
         disabled={saving}
-        className="mt-4 h-9 px-6 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm disabled:opacity-50"
+        className="mt-4 h-9 px-6 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm disabled:opacity-50"
       >
         {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
         Save Changes

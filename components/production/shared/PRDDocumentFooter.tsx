@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useFormContext } from "react-hook-form";
@@ -214,7 +215,7 @@ export default function PRDDocumentFooter() {
               <Button
                 type="button"
                 onClick={handleFetchOrders}
-                className="bg-black text-white hover:bg-zinc-800 h-8 text-xs font-semibold px-4 rounded-md shadow-sm transition-all active:scale-95"
+                className={`${ui.btnAccent} h-8 text-xs font-semibold px-4 rounded-md shadow-sm transition-all active:scale-95`}
               >
                 Production Order
               </Button>
@@ -222,7 +223,7 @@ export default function PRDDocumentFooter() {
                 <Button
                   type="button"
                   onClick={handleFetchDisassembleOrders}
-                  className="bg-black text-white hover:bg-zinc-800 h-8 text-xs font-semibold px-4 rounded-md shadow-sm transition-all active:scale-95"
+                  className={`${ui.btnAccent} h-8 text-xs font-semibold px-4 rounded-md shadow-sm transition-all active:scale-95`}
                 >
                   Disassembly Order
                 </Button>

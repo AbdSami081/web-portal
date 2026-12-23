@@ -69,7 +69,7 @@ export function UoMSelectorDialog({ open, onClose, onSelect, ugpEntry }: Props) 
 
         <ScrollArea className="h-72 border rounded">
           <table className="w-full text-sm">
-            <thead className="bg-gray-100 sticky top-0">
+            <thead className="app-thead">
               <tr>
                 <th className="p-2 text-left">Code</th>
                 <th className="p-2 text-left">Name</th>

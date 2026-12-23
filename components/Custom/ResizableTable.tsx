@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
 
 import {
   Table,
@@ -32,6 +33,8 @@ type Props<T> = {
   ) => void;
 
   rowClassName?: (row: T, index: number) => string;
+
+  maxHeight?: number | string;
 };
 
 export function ResizableTable<T>({
@@ -41,6 +44,7 @@ export function ResizableTable<T>({
   emptyMessage = "No data found",
   onRowContextMenu,
   rowClassName,
+  maxHeight = 320,
 }: Props<T>) {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
     () =>
@@ -107,9 +111,17 @@ export function ResizableTable<T>({
   };
 
   return (
-    <div className="resizable-table overflow-auto w-full max-w-full min-w-0 [&_td]:border [&_td]:border-neutral-200 [&_td]:py-0.5">
+    <div
+      className="resizable-table w-full max-w-full min-w-0 [&_td]:border-r [&_td]:border-b [&_td]:border-gray-200 [&_td]:h-6 [&_td]:py-0 [&_td]:leading-tight [&>[data-slot=table-container]]:overflow-auto [&>[data-slot=table-container]]:max-h-[var(--rt-max-h)]"
+      style={
+        {
+          "--rt-max-h":
+            typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight,
+        } as React.CSSProperties
+      }
+    >
       <Table
-        className="table-fixed text-xs border-collapse"
+        className="table-fixed text-xs border-separate border-spacing-0"
         style={{ minWidth: tableWidth }}
       >
         <colgroup>
@@ -121,13 +133,13 @@ export function ResizableTable<T>({
           ))}
         </colgroup>
 
-        <TableHeader className="sticky top-0 bg-neutral-900 z-10">
-          <TableRow className="border-neutral-700">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
             {columns.map((col) => (
               <TableHead
                 key={col.key}
                 data-fms-field={col.key}
-                className={`relative whitespace-nowrap border border-neutral-700 h-8 px-2 py-1 text-gray-300 ${
+                className={`sticky top-0 z-20 bg-brand-dark-soft whitespace-nowrap border-r border-b border-brand-line h-8 px-2 py-0.5 text-[11.5px] font-semibold text-white ${
                   col.className || ""
                 }`}
               >
@@ -147,7 +159,7 @@ export function ResizableTable<T>({
             <TableRow>
               <TableCell
                 colSpan={columns.length}
-                className="py-4 text-left text-gray-500"
+                className="py-4 text-left text-gray-500 bg-white"
               >
                 {emptyMessage}
               </TableCell>
@@ -159,7 +171,7 @@ export function ResizableTable<T>({
                 onContextMenu={(e) =>
                   onRowContextMenu?.(e, row)
                 }
-                className={rowClassName?.(row, index)}
+                className={cn("bg-white hover:bg-gray-50", rowClassName?.(row, index))}
               >
                 {renderRow(row, index)}
               </TableRow>

@@ -1,4 +1,5 @@
 "use client"
+import { ui } from "@/lib/ui/classes";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FieldValues, FormProvider, useForm, DefaultValues, SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -423,7 +424,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
               setBadgeState(null);
             }, onSubmitError)(e);
           }}
-          className="flex flex-col min-h-screen bg-background"
+          className={ui.page}
         >
 
 
@@ -438,9 +439,9 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted">
+          <div className={ui.pageTitlebar}>
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center gap-2">
+              <h1 className={ui.pageTitle}>
                 {config.title}
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
@@ -486,7 +487,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
           <div className="flex-1 flex flex-col gap-4 p-6 w-full">
             {children}
           </div>
-          <div className="border-t px-6 py-4 flex justify-end gap-4 bg-white shadow-md">
+          <div className={ui.actionBar}>
             <div className="flex items-center gap-3">
               {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
                 <Select
@@ -494,7 +495,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
                   onValueChange={handleCopyFrom}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className={`${ui.selectPrimary} ${ui.btnAccent}`}
                     disabled={isCopyingToInventory}
                   >
                     <div className="flex items-center gap-2">
@@ -517,7 +518,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
 
 
               {initialStatus !== "boposClosed" && (
-                <Button type="submit" disabled={isSubmitting || (docType === DocumentType.IssueForProduction && lines.length === 0)}>
+                <Button type="submit" className={ui.btnAccent} disabled={isSubmitting || (docType === DocumentType.IssueForProduction && lines.length === 0)}>
                   {isSubmitting
                     ? "Saving..."
                     : (isApprovedDraft || isRejectedApproval || isPendingApproval || !!docNav.draftEntry)

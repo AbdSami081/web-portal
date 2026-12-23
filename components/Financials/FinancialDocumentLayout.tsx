@@ -56,7 +56,7 @@ function FinancialDocumentLayoutInner({
   const uicEdit = useUicPageEdit(docType);
 
   return (
-    <main className="min-h-full bg-white">
+    <main className="min-h-full bg-canvas">
       <HeaderActionPortal>
         <HeaderActions
           DocEntry={docEntry}

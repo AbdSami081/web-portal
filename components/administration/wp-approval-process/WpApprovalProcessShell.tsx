@@ -37,7 +37,7 @@ export function WpApprovalProcessShell({
       <div className="border-b bg-white">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-violet-600 text-white shadow-md shadow-violet-500/25">
+            <div className="p-2 rounded-xl bg-brand-dark-soft text-white shadow-md">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -63,7 +63,7 @@ export function WpApprovalProcessShell({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   active
-                    ? "bg-violet-100 text-violet-800"
+                    ? "bg-brand-dark-soft text-white"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >

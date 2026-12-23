@@ -59,7 +59,7 @@ export function SerialTransactionsReportModal({ open, onClose, line, docNum, doc
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[85vw] w-[85vw] h-[85vh] flex flex-col p-0 gap-0 overflow-hidden bg-white border-none shadow-lg">
-        <DialogHeader className="p-4 bg-neutral-900 shrink-0">
+        <DialogHeader className="p-4 bg-brand-dark-soft shrink-0">
           <DialogTitle className="text-lg font-bold text-white">Serial Number Transactions Report</DialogTitle>
         </DialogHeader>
 
@@ -68,7 +68,7 @@ export function SerialTransactionsReportModal({ open, onClose, line, docNum, doc
             <h3 className="text-sm font-semibold text-neutral-800">Serial Numbers</h3>
             <div className="rounded-lg bg-white border border-neutral-200 shadow-sm max-h-[200px] overflow-y-auto">
               <table className="w-full text-xs border-collapse">
-                <thead className="bg-neutral-50 sticky top-0 border-b border-neutral-200">
+                <thead className="app-thead">
                   <tr className="text-neutral-400">
                     <th className="p-3 text-left w-12 font-bold uppercase text-[10px] border-r border-neutral-100">#</th>
                     <th className="p-3 text-left w-[150px] font-bold uppercase text-[10px] border-r border-neutral-100">Item No.</th>
@@ -119,7 +119,7 @@ export function SerialTransactionsReportModal({ open, onClose, line, docNum, doc
             </h3>
             <div className="rounded-lg bg-white border border-neutral-200 shadow-sm flex-1 overflow-auto">
               <table className="w-full text-xs border-collapse">
-                <thead className="bg-neutral-50 sticky top-0 border-b border-neutral-200">
+                <thead className="app-thead">
                   <tr className="text-neutral-400">
                     <th className="p-3 text-left w-12 font-bold uppercase text-[10px] border-r border-neutral-100">#</th>
                     <th className="p-3 text-left w-28 font-bold uppercase text-[10px] border-r border-neutral-100">Document</th>

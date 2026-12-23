@@ -1,4 +1,5 @@
 "use client"
+import { ui } from "@/lib/ui/classes";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { FieldValues, FormProvider, useForm, DefaultValues, SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -739,7 +740,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
           fieldLabels={INVENTORY_FIELD_LABELS}
           onExit={uicEdit.exit}
         >
-        <form onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)} className="flex flex-col min-h-screen bg-background overflow-x-hidden">
+        <form onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)} className={`${ui.page} overflow-x-hidden`}>
 
           <HeaderActionPortal>
             <HeaderActions
@@ -753,9 +754,9 @@ function InvDocumentLayoutInner<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted">
+          <div className={ui.pageTitlebar}>
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center gap-2">
+              <h1 className={ui.pageTitle}>
                 {config.title}
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
@@ -812,7 +813,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
           </div>
 
           {!relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex items-center justify-end gap-4 bg-white shadow-md">
+            <div className={ui.actionBar}>
 
             {clientSettings.draftEnabled && config.enableDraft && onSaveDraft && !isEditMode && (
               <div className="mr-auto">
@@ -831,7 +832,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
                 disabled={!DocEntry || DocEntry === 0 || isLoadingCopyFrom}
                 onValueChange={handleCopyTo}
               >
-                <SelectTrigger className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0">
+                <SelectTrigger className={`${ui.selectPrimary} ${ui.btnAccent}`}>
                   <div className="flex items-center gap-2">
                     {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
                     <SelectValue placeholder="Copy To" />
@@ -856,7 +857,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
                 }}
               >
                 <SelectTrigger
-                  className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                  className={`${ui.selectPrimary} ${ui.btnAccent}`}
                   disabled={isLoadingCopyFrom || isLoadingCopyTo}
                 >
                   <div className="flex items-center gap-2">
@@ -877,7 +878,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
             <Button
               type="submit"
               disabled={isSaving || isSubmitting || (isEditMode && isClosed)}
-              className="min-w-[100px]"
+              className={`min-w-[100px] ${ui.btnAccent}`}
             >
               {getSubmitButtonText()}
             </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ui } from "@/lib/ui/classes";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -36,13 +37,13 @@ export function DraftSplitButton({ docTypeKey, disabled, isSaving, onSaveDraft }
         type="button"
         disabled={disabled}
         onClick={() => choose(lastChoice)}
-        className="min-w-[130px]"
+        className={`min-w-[130px] ${ui.btnAccent}`}
       >
         {isSaving ? "Saving..." : primaryLabel}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" disabled={disabled} className="px-2" aria-label="More draft options">
+          <Button type="button" disabled={disabled} className={`px-2 ${ui.btnAccent}`} aria-label="More draft options">
             <ChevronDown className="size-4" />
           </Button>
         </DropdownMenuTrigger>

@@ -720,7 +720,7 @@ const handleSave = async () => {
               isLoadingAssignments ||
               !!assignmentsError
             }
-            className="h-9 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-md px-6 shadow-sm"
+            className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-md px-6 shadow-sm"
           >
             <Save className="h-3.5 w-3.5 mr-2" />
             {isSaving ? "Saving..." : "Save Changes"}

@@ -48,8 +48,8 @@ const levelConfigs = {
     iconColor: "text-slate-500",
     textColor: "text-slate-400 hover:text-white",
     hoverBg: "hover:bg-white/5",
-    activeText: "text-slate-100 font-semibold",
-    activeBg: "bg-white/10",
+    activeText: "text-white font-semibold",
+    activeBg: "bg-white/[0.07]",
   },
   level3: {
     padding: "pl-4", // Added deeper padding-left for Sub-child modules
@@ -83,7 +83,7 @@ function RecursiveMenuItem({
   }, [currentPath, hasChildren, item.items]);
 
   const buttonClasses = cn(
-    "flex w-full items-start gap-2.5 rounded-lg py-2 transition-all duration-200 h-auto min-h-[38px]",
+    "flex w-full items-start gap-2.5 rounded-lg py-2 transition-all duration-200 h-auto min-h-[36px]",
     config.textColor,
     config.hoverBg,
     config.padding,
@@ -103,8 +103,8 @@ function RecursiveMenuItem({
         >
           <div className="size-4 flex items-center justify-center shrink-0 mt-0.5">
             <div className={cn(
-                "size-1.5 rounded-full transition-all", 
-                isActive ? "bg-slate-300 shadow-[0_0_6px_rgba(241,245,249,0.6)]" : "bg-slate-600 group-hover:bg-slate-400"
+                "size-1.5 rounded-full transition-all",
+                isActive ? "bg-blue-500 shadow-[0_0_6px_rgba(59,130,246,0.8)]" : "bg-slate-600"
             )} />
           </div>
           <span className="text-[13px] whitespace-normal break-words leading-tight flex-1">
@@ -150,7 +150,7 @@ function RecursiveMenuItem({
 
         <CollapsibleContent className="overflow-hidden transition-all data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
           {/* Fixed the broken pl- class to pl-3 here */}
-          <SidebarMenuSub className="ml-4 mt-1 border-l border-white/5 pl-3 gap-1.5 flex flex-col relative before:absolute before:left-[-1px] before:top-0 before:h-2 before:w-px before:bg-slate-900">
+          <SidebarMenuSub className="ml-4 mt-1 border-l border-white/5 pl-3 gap-1.5 flex flex-col relative before:absolute before:left-[-1px] before:top-0 before:h-2 before:w-px before:bg-sidebar">
             {item.items?.map((child) => (
               <RecursiveMenuItem
                 key={child.id || child.title}
@@ -222,10 +222,10 @@ export function NavMain({ items }: { items: NavItem[] }) {
           const isOpen = openParent === item.title;
           const isDirectlyActive = currentPath === item.url;
           
-          const level1BaseClasses = "h-auto min-h-10 py-2.5 rounded-xl transition-all duration-200 group/btn flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0";
-          const level1ActiveClasses = "bg-white text-black shadow-[0_8px_16px_-4px_rgba(255,255,255,0.15)]";
+          const level1BaseClasses = "h-auto min-h-10 py-2.5 rounded-lg transition-all duration-200 group/btn flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0";
+          const level1ActiveClasses = "bg-white/10 text-white";
           const level1InactiveClasses = "text-slate-300 hover:bg-white/5 hover:text-white";
-          const level1OpenClasses = "bg-white/5 text-white";
+          const level1OpenClasses = "bg-white/[0.07] text-white";
 
           return (
             <Collapsible
@@ -269,7 +269,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                     </CollapsibleTrigger>
 
                     <CollapsibleContent className="overflow-hidden transition-all data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-                      <ul className="ml-3 mt-2 border-l border-white/5 pl-2 gap-1 flex flex-col relative before:absolute before:left-[-1px] before:top-0 before:h-3 before:w-px before:bg-slate-900">
+                      <ul className="ml-3 mt-2 border-l border-white/5 pl-2 gap-1 flex flex-col relative before:absolute before:left-[-1px] before:top-0 before:h-3 before:w-px before:bg-sidebar">
                         {item.items?.map((child) => (
                           <RecursiveMenuItem
                             key={child.id || child.title}

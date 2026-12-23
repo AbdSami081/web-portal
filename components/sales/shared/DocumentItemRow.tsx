@@ -527,10 +527,10 @@ useEffect(() => {
 if (isService) {
   return (
     <>
-      <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[48px]">
+      <td className="py-0.5 px-2 border-r border-neutral-100/10 text-center w-[48px]">
         {index + 1}
       </td>
-      <td className="py-2 px-2 border-r border-neutral-100/10 text-center">
+      <td className="py-0.5 px-2 border-r border-neutral-100/10 text-center">
         <Button
           type="button"
           variant="ghost"
@@ -550,7 +550,7 @@ if (isService) {
       </td>
 
 {isFieldVisible("AccountCode") && (
-  <td className="py-2 px-2">
+  <td className="py-0.5 px-2">
     <div className="flex items-center gap-1">
       
       <Input
@@ -571,7 +571,7 @@ if (isService) {
   </td>
 )}
       {isFieldVisible("AccountName") && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-8 w-full text-left bg-neutral-100"
             value={draftLine.AccountName || ""}
@@ -582,7 +582,7 @@ if (isService) {
       )}
 
      {isFieldVisible("Description") && (
-  <td className="py-2 px-2">
+  <td className="py-0.5 px-2">
     <Input
       className="h-8 w-full text-left bg-neutral-100"
       value={draftLine.Description || ""}
@@ -597,7 +597,7 @@ if (isService) {
  {isFieldVisible(
         "DiscountPercent"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <div className="flex items-center gap-1">
             <Input
               name={`DocumentLines.${index}.DiscountPercent`}
@@ -650,7 +650,7 @@ if (isService) {
         </td>
       )}
  {isFieldVisible("TaxCode") && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <CopyDownField
             disabled={!isCellEditable("TaxCode")}
             onCopyDown={() => copyFieldToLinesBelow(index, "TaxCode", draftLine.TaxCode)}
@@ -702,7 +702,7 @@ if (isService) {
       )}
 
     {isFieldVisible("LineTotal") && (
-  <td className="py-2 px-2">
+  <td className="py-0.5 px-2">
     <Input
   type="number"
   step="any"
@@ -721,7 +721,7 @@ if (isService) {
   </td>
 )}
 {isFieldVisible("OpenAmount") && (
-  <td className="py-2 px-2">
+  <td className="py-0.5 px-2">
     <Input
       type="number"
       step="any"
@@ -735,7 +735,7 @@ if (isService) {
 {isFieldVisible(
         "TaxAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right bg-neutral-100"
           value={
@@ -784,7 +784,7 @@ if (isService) {
       {isFieldVisible(
         "Freight1Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight1Type ||
@@ -856,7 +856,7 @@ if (isService) {
       {isFieldVisible(
         "Freight1LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -896,7 +896,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight2Type ||
@@ -968,7 +968,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -1008,7 +1008,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2TaxGroup"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight2TaxGroup ||
@@ -1058,7 +1058,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight3Type ||
@@ -1130,7 +1130,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -1170,7 +1170,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3TaxGroup"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight3TaxGroup ||
@@ -1222,7 +1222,7 @@ if (isService) {
         const cogsField = cogsCostingCodeField(n);
         return [
           isFieldVisible(costingField) && (
-            <td className="py-2 px-2 w-[160px]" key={costingField}>
+            <td className="py-0.5 px-2 w-[160px]" key={costingField}>
               <CopyDownField
                 onCopyDown={() =>
                   copyFieldToLinesBelow(index, costingField as any, (draftLine as any)[costingField])
@@ -1246,7 +1246,7 @@ if (isService) {
             </td>
           ),
           isFieldVisible(cogsField) && (
-            <td className="py-2 px-2 w-[160px]" key={cogsField}>
+            <td className="py-0.5 px-2 w-[160px]" key={cogsField}>
               <CopyDownField
                 onCopyDown={() =>
                   copyFieldToLinesBelow(index, cogsField as any, (draftLine as any)[cogsField])
@@ -1273,7 +1273,7 @@ if (isService) {
       })}
 
       {isWTaxUiEnabled && (
-        <td className="py-2 px-2 text-center">
+        <td className="py-0.5 px-2 text-center">
           <Checkbox
             checked={draftLine.WTLiable !== false}
             onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
@@ -1400,10 +1400,10 @@ if (isService) {
 
   return (
     <>
-      <td className="py-2 px-2 border-r border-neutral-100/10 text-center w-[48px]">
+      <td className="py-0.5 px-2 border-r border-neutral-100/10 text-center w-[48px]">
         {index + 1}
       </td>
-      <td className="py-2 px-2 border-r border-neutral-100/10 text-center">
+      <td className="py-0.5 px-2 border-r border-neutral-100/10 text-center">
         <Button
           type="button"
           variant="ghost"
@@ -1433,7 +1433,7 @@ if (isService) {
       {isFieldVisible(
         "ItemCode"
       ) && (
-        <td className="px-12 py-2">
+        <td className="px-2 py-0.5">
           <span className="font-medium">
             {line.ItemCode}
           </span>
@@ -1443,7 +1443,7 @@ if (isService) {
       {isFieldVisible(
         "ItemName"
       ) && (
-        <td className="px-2 py-2">
+        <td className="px-2 py-0.5">
           <span className="block text-left">
             {draftLine.ItemName}
           </span>
@@ -1453,7 +1453,7 @@ if (isService) {
       {isFieldVisible(
         "Quantity"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <div className="flex items-center gap-1">
             <Input
               name={`DocumentLines.${index}.Quantity`}
@@ -1522,7 +1522,7 @@ if (isService) {
       {isFieldVisible(
         "OnHand"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             name={`DocumentLines.${index}.OnHand`}
             className="h-6 w-full text-right bg-neutral-100"
@@ -1538,7 +1538,7 @@ if (isService) {
       )}
 
       {isFieldVisible("RemainingOpenQuantity") && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             name={`DocumentLines.${index}.RemainingOpenQuantity`}
             className="h-6 w-full text-right bg-neutral-100"
@@ -1553,7 +1553,7 @@ if (isService) {
       {isFieldVisible(
         "Price"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <div className="flex items-center gap-1">
             <Input
               name={`DocumentLines.${index}.Price`}
@@ -1597,7 +1597,7 @@ if (isService) {
       )}
 
       {isFieldVisible("OpenAmount") && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right bg-neutral-100"
             value={draftLine.OpenAmount ?? draftLine.LineTotal ?? 0}
@@ -1610,7 +1610,7 @@ if (isService) {
       {isFieldVisible(
         "DiscountPercent"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <div className="flex items-center gap-1">
             <Input
               name={`DocumentLines.${index}.DiscountPercent`}
@@ -1666,7 +1666,7 @@ if (isService) {
       {isFieldVisible(
         "TaxCode"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <CopyDownField
             disabled={!isCellEditable("TaxCode")}
             onCopyDown={() => copyFieldToLinesBelow(index, "TaxCode", draftLine.TaxCode)}
@@ -1737,7 +1737,7 @@ if (isService) {
       {isFieldVisible(
         "TaxAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right bg-neutral-100"
             value={calculateLineTax(
@@ -1763,7 +1763,7 @@ if (isService) {
       {isFieldVisible(
         "WarehouseCode"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <CopyDownField
             disabled={!isCellEditable("WarehouseCode")}
             onCopyDown={() =>
@@ -1807,7 +1807,7 @@ if (isService) {
         isFieldVisible(
           "BPLid"
         ) && (
-          <td className="py-2 px-2">
+          <td className="py-0.5 px-2">
             <Input
               className="h-6 w-full bg-gray-100 text-gray-500 cursor-not-allowed text-center text-[10px]"
               value={resolveBranchName(
@@ -1823,7 +1823,7 @@ if (isService) {
      {isFieldVisible(
         "UoMCode"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <CopyDownField
             disabled={!isCellEditable("UoMCode")}
             onCopyDown={() => copyFieldToLinesBelow(index, "UoMCode", draftLine.UoMCode)}
@@ -1869,7 +1869,7 @@ if (isService) {
        {isFieldVisible(
         "UoMName"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-center bg-neutral-100"
             value={
@@ -1892,7 +1892,7 @@ if (isService) {
       {isFieldVisible(
         "LineTotal"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             value={
@@ -1947,7 +1947,7 @@ if (isService) {
       {isFieldVisible(
         "Freight1Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight1Type ||
@@ -2019,7 +2019,7 @@ if (isService) {
       {isFieldVisible(
         "Freight1LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -2059,7 +2059,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight2Type ||
@@ -2131,7 +2131,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -2171,7 +2171,7 @@ if (isService) {
       {isFieldVisible(
         "Freight2TaxGroup"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight2TaxGroup ||
@@ -2221,7 +2221,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3Type"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight3Type ||
@@ -2293,7 +2293,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3LCAmount"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Input
             className="h-6 w-full text-right"
             type="number"
@@ -2333,7 +2333,7 @@ if (isService) {
       {isFieldVisible(
         "Freight3TaxGroup"
       ) && (
-        <td className="py-2 px-2">
+        <td className="py-0.5 px-2">
           <Select
             value={
               draftLine.Freight3TaxGroup ||
@@ -2385,7 +2385,7 @@ if (isService) {
         const cogsField = cogsCostingCodeField(n);
         return [
           isFieldVisible(costingField) && (
-            <td className="py-2 px-2 w-[160px]" key={costingField}>
+            <td className="py-0.5 px-2 w-[160px]" key={costingField}>
               <CopyDownField
                 disabled={!isCellEditable(costingField)}
                 onCopyDown={() =>
@@ -2411,7 +2411,7 @@ if (isService) {
             </td>
           ),
           isFieldVisible(cogsField) && (
-            <td className="py-2 px-2 w-[160px]" key={cogsField}>
+            <td className="py-0.5 px-2 w-[160px]" key={cogsField}>
               <CopyDownField
                 disabled={!isCellEditable(cogsField)}
                 onCopyDown={() =>
@@ -2440,7 +2440,7 @@ if (isService) {
       })}
 
       {isWTaxUiEnabled && (
-        <td className="py-2 px-2 text-center">
+        <td className="py-0.5 px-2 text-center">
           <Checkbox
             checked={draftLine.WTLiable !== false}
             onCheckedChange={(checked) => handleWTLiableChange(checked === true)}
