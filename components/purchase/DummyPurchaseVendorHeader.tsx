@@ -753,12 +753,12 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
   <div className="flex min-w-0 w-full flex-col gap-1">
 
     {/* Requester / Vendor */}
-    <div className="flex w-full min-w-0 items-center gap-3">
+    <div className="flex w-full min-w-0 items-center gap-0">
 
       {isPurchaseRequest ? (
         hasFieldAccess("Requester") && (
           <>
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Requester
             </AppLabel>
 
@@ -766,8 +766,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
               id="requester-field"
               type="text"
               {...register("Requester")}
-              className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-              placeholder="Requester"
+              className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
               disabled
             />
           </>
@@ -775,7 +774,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
       ) : (
         hasFieldAccess("CardCode") && (
           <>
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Vendor
             </AppLabel>
 
@@ -784,8 +783,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
                 id="card-code-field"
                 type="text"
                 {...register("CardCode")}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-                placeholder="Card Code"
+                className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 disabled
               />
 
@@ -808,17 +806,16 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Requester Full Name / Vendor Name */}
     {hasFieldAccess(isPurchaseRequest ? "RequesterName" : "CardName") && (
-      <div className="flex w-full min-w-0 items-center gap-3">
+      <div className="flex w-full min-w-0 items-center gap-0">
 
-        <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+        <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
           {isPurchaseRequest ? "Full Name" : "Name"}
         </AppLabel>
 
         <Input
           type="text"
           {...register(isPurchaseRequest ? "RequesterName" : "CardName")}
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-          placeholder={isPurchaseRequest ? "Requester Full Name" : "Card Name"}
+          className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
           disabled
         />
 
@@ -827,9 +824,9 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Branch */}
     {multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
-      <div className="flex w-full min-w-0 items-center gap-3">
+      <div className="flex w-full min-w-0 items-center gap-0">
 
-        <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+        <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
           Branch
         </AppLabel>
 
@@ -840,8 +837,8 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
           }
           disabled={isHeaderDisabled}
         >
-          <SelectTrigger className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
-            <SelectValue placeholder="Select branch" />
+          <SelectTrigger className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
+            <SelectValue />
           </SelectTrigger>
 
           <SelectContent>
@@ -866,7 +863,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
       <>
         {/* Send Notification */}
         {hasFieldAccess("SendNotification") && (
-          <div className="flex w-full min-w-0 items-center gap-3 pt-1">
+          <div className="flex w-full min-w-0 items-center gap-0 pt-1">
 
             <div className="flex h-7 items-center">
               <input
@@ -900,17 +897,16 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
         {/* Requester Email */}
         {hasFieldAccess("RequesterEmail") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
+          <div className="flex w-full min-w-0 items-center gap-0">
 
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               E-mail Address
             </AppLabel>
 
             <Input
               type="email"
               {...register("RequesterEmail")}
-              className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-              placeholder="Email Address"
+              className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
               disabled={
                 isHeaderDisabled || watch("SendNotification") !== "tYES"
               }
@@ -927,15 +923,14 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
   <div className="flex min-w-0 w-full flex-col gap-1 lg:items-end">
 
     {/* Document Search */}
-    <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+    <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
-      <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:w-48 lg:flex-none">
 
         <Input
           ref={searchInputRef}
           type="text"
-          placeholder="Search document..."
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+          className="h-7 flex-1 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none lg:w-auto"
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
           onKeyDown={(e) => {
@@ -983,7 +978,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
     </div>
 
     {/* Status */}
-    <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+    <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
       <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
         Status
@@ -1001,8 +996,8 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
         }}
         disabled={isHeaderDisabled || !isLoadedDocument}
       >
-        <SelectTrigger className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
-          <SelectValue placeholder="Select status" />
+        <SelectTrigger className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
+          <SelectValue />
         </SelectTrigger>
 
         <SelectContent>
@@ -1022,7 +1017,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Posting Date */}
     {hasFieldAccess("DocDate") && (
-      <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+      <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
         <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
           Posting Date
@@ -1031,7 +1026,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
         <Input
           type="date"
           {...register("DocDate")}
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+          className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
           disabled={isHeaderDisabled}
           onChange={(e) => {
             register("DocDate").onChange(e);
@@ -1044,7 +1039,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Due Date */}
     {hasFieldAccess("DocDueDate") && (
-      <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+      <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
         <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
           {getDateLabel(config.type)}
@@ -1053,7 +1048,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
         <Input
           type="date"
           {...register("DocDueDate")}
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+          className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
           disabled={isHeaderDisabled}
           onChange={(e) => {
             register("DocDueDate").onChange(e);
@@ -1066,7 +1061,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Document Date */}
     {hasFieldAccess("TaxDate") && (
-      <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+      <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
         <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
           Document Date
@@ -1075,7 +1070,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
         <Input
           type="date"
           {...register("TaxDate")}
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+          className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
           disabled={isHeaderDisabled}
           onChange={(e) => {
             register("TaxDate").onChange(e);
@@ -1088,7 +1083,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
 
     {/* Required Date */}
     {needsRequiredDate && hasFieldAccess("RequiredDate") && (
-      <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+      <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
 
         <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
           Required Date
@@ -1097,7 +1092,7 @@ export function DummyPurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps
         <Input
           type="date"
           {...register("RequiredDate")}
-          className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+          className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
           disabled={isHeaderDisabled}
           onChange={(e) => {
             register("RequiredDate").onChange(e);

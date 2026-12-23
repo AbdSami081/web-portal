@@ -8,7 +8,7 @@ import { useSalesDocument } from "@/stores/sales/useSalesDocument";
 import { DocumentConfig, getDocumentConfig } from "@/lib/config/production/documentConfig";
 import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
 import { linesHaveInvalidQuantity } from "@/lib/sap/helpers/priceValidationHelper";
-import { FilePlus2, Keyboard, Loader2 } from "lucide-react";
+import { FilePlus2, Keyboard, Loader2, Copy, Send } from "lucide-react";
 import { HeaderActionPortal } from "@/components/header-portal";
 import { HeaderModalAction } from "@/components/header-modal-action";
 import { KeyboardShortcutsContent } from "@/components/keyboard-shortcuts-content";
@@ -399,7 +399,7 @@ export function PRDDocumentLayout<T extends FieldValues>({
               setBadgeState(null);
             }, onSubmitError)(e);
           }}
-          className="flex flex-col min-h-screen bg-background"
+          className="flex flex-col min-h-screen bg-[#f3f4f6]"
         >
 
 
@@ -414,9 +414,9 @@ export function PRDDocumentLayout<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted">
+          <div className="flex justify-between items-center px-6 py-3 border-b border-zinc-200 text-zinc-800 shrink-0">
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold flex items-center bg-[#ECF3FF]  text-[#465fff] gap-2">
+              <h1 className="font-sans text-xl font-bold flex items-center gap-2">
                 {config.title} 
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
@@ -459,10 +459,10 @@ export function PRDDocumentLayout<T extends FieldValues>({
             {actions && <div>{actions}</div>}
           </div>
 
-          <div className="flex-1 flex flex-col gap-4 p-6 w-full">
+          <div className="flex flex-col min-h-0 overflow-hidden px-6 py-4 flex-1">
             {children}
           </div>
-          <div className="border-t px-6 py-4 flex justify-end gap-4 bg-white shadow-md">
+          <div className="border-t px-6 py-4 flex justify-end bg-[#f3f4f6] shadow-md gap-4 shrink-0">
             <div className="flex items-center gap-3">
               {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
                 <Select
@@ -470,12 +470,13 @@ export function PRDDocumentLayout<T extends FieldValues>({
                   onValueChange={handleCopyFrom}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className="w-[180px] h-9 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] !bg-[#294F64] dark:!bg-[#294F64] text-white data-[placeholder]:!text-white hover:!bg-[#1F3A52] dark:hover:!bg-[#1F3A52] focus:ring-0"
                     disabled={isCopyingToInventory}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-white">
                       {isCopyingToInventory && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy To" />
+                      <Copy className="h-4 w-4 text-white" />
+                      <SelectValue placeholder="Copy To" className="text-white" />
                     </div>
                   </SelectTrigger>
                   <SelectContent>
@@ -493,7 +494,12 @@ export function PRDDocumentLayout<T extends FieldValues>({
 
 
               {initialStatus !== "boposClosed" && (
-                <Button type="submit" disabled={isSubmitting || (docType === DocumentType.IssueForProduction && lines.length === 0)}>
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || (docType === DocumentType.IssueForProduction && lines.length === 0)}
+                  className="min-w-[100px] border border-[#4F738B] border-b-[1px] border-b-[#FACC15] bg-[#1f3a52] text-white hover:bg-[#294F64] hover:border-[#4F738B]"
+                >
+                  <Send className="h-4 w-4" />
                   {isSubmitting
                     ? "Saving..."
                     : (isApprovedDraft || isRejectedApproval || isPendingApproval || !!docNav.draftEntry)

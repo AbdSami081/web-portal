@@ -308,7 +308,6 @@ import { getReleasedProductionOrders, getDisassembleProductionOrders } from "@/a
 import { DocumentType } from "@/types/master/DocumentType";
 import { useFmsContext } from "@/hooks/useFMS";
 import { FmsFieldButton, fmsKeyDown } from "@/components/Custom/FmsFieldButton";
-import { MessageSquare } from "lucide-react";
 
 export default function PRDDocumentFooter() {
   const { watch, register, setValue } = useFormContext();
@@ -467,58 +466,33 @@ export default function PRDDocumentFooter() {
   return (
     
 <>
-  <div className="mt-6 border-t border-slate-200" />
-
-  <div className="grid grid-cols-1 items-start gap-5 pt-5 xl:grid-cols-2">
+  <div className="grid grid-cols-2 gap-20 mt-6">
 
     {/* ==================== LEFT COLUMN: REMARKS ==================== */}
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="min-w-0">
 
       {hasFieldAccess("Comments") && (
-        <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="mb-1">
 
           {/* Remarks Header */}
-          <div className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-50 px-3 py-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700">
-              <MessageSquare className="h-4 w-4" />
-            </div>
-
+          <div className="flex items-center gap-1">
+            <AppLabel htmlFor="comments" className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
+              Remarks
+            </AppLabel>
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">
-                Remarks
-              </h3>
-              <p className="text-[11px] text-slate-400">
-                Additional document information
-              </p>
+              <FmsFieldButton field="Comments" />
             </div>
           </div>
 
-          {/* Remarks Content */}
-          <div className="p-4">
-
-            <div className="mb-1.5 flex items-center gap-1">
-              <AppLabel htmlFor="comments" className="text-xs font-semibold text-slate-700">
-                Comments
-              </AppLabel>
-
-              <FmsFieldButton field="Comments" />
-            </div>
-
+          <div>
             <Textarea
               id="comments"
               {...register("Comments")}
               onKeyDown={fmsKeyDown("Comments", triggerFMS)}
               rows={4}
               placeholder="Enter additional information or notes here..."
-              className="min-h-32 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm leading-5 text-slate-700 shadow-sm placeholder:text-slate-400 focus-visible:border-slate-400 focus-visible:ring-2 focus-visible:ring-slate-200"
+              className="mt-1 h-24 max-w-95 resize-none"
             />
-
-            <div className="mt-2 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">
-                Add any additional notes for this document.
-              </span>
-            </div>
-
           </div>
         </div>
       )}
@@ -527,7 +501,7 @@ export default function PRDDocumentFooter() {
 
 
     {/* ==================== RIGHT COLUMN: JOURNAL / PICK REMARKS ==================== */}
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="min-w-0">
 
       {(hasFieldAccess(
         [
@@ -538,44 +512,11 @@ export default function PRDDocumentFooter() {
           : "PickRmrk"
       ) || config.footerActions?.showProductionOrderButton) && (
 
-        <div className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div>
 
           {/* Header */}
-          <div className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-50 px-3 py-2">
-
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700">
-              <MessageSquare className="h-4 w-4" />
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">
-                {
-                  [
-                    DocumentType.IssueForProduction,
-                    DocumentType.ReceiptFromProduction,
-                  ].includes(config.type)
-                    ? "Journal Remarks"
-                    : "Pick and Pack Remarks"
-                }
-              </h3>
-
-              <p className="text-[11px] text-slate-400">
-                {
-                  [
-                    DocumentType.IssueForProduction,
-                    DocumentType.ReceiptFromProduction,
-                  ].includes(config.type)
-                    ? "Journal information and notes"
-                    : "Pick and pack instructions"
-                }
-              </p>
-            </div>
-
-          </div>
-
-
           {/* Journal / Pick Remarks Content */}
-          <div className="p-4">
+          <div>
 
             {hasFieldAccess(
               [
@@ -585,9 +526,9 @@ export default function PRDDocumentFooter() {
                 ? "JournalMemo"
                 : "PickRmrk"
             ) && (
-              <div className="flex flex-col gap-1.5">
+              <div className="mb-1">
 
-                <AppLabel htmlFor="pickRmrk" className="text-xs font-semibold text-slate-700">
+                <AppLabel htmlFor="pickRmrk" className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
                   {
                     [
                       DocumentType.IssueForProduction,
@@ -617,7 +558,7 @@ export default function PRDDocumentFooter() {
                       ? "Enter journal remarks..."
                       : "Enter pick and pack specific instructions..."
                   }
-                  className="min-h-32 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm leading-5 text-slate-700 shadow-sm placeholder:text-slate-400 focus-visible:border-slate-400 focus-visible:ring-2 focus-visible:ring-slate-200"
+                  className="mt-1 h-24 max-w-95 resize-none"
                 />
 
               </div>
@@ -626,12 +567,12 @@ export default function PRDDocumentFooter() {
 
             {/* Production / Disassembly Order Actions */}
             {config.footerActions?.showProductionOrderButton && (
-              <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-2 flex justify-end gap-2">
 
                 <Button
                   type="button"
                   onClick={handleFetchOrders}
-                  className="h-8 rounded-md bg-slate-800 px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-700 active:scale-[0.98]"
+                  className="h-8 rounded-md bg-[#465fff] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#3641d9] active:scale-[0.98]"
                 >
                   Production Order
                 </Button>
@@ -640,7 +581,7 @@ export default function PRDDocumentFooter() {
                   <Button
                     type="button"
                     onClick={handleFetchDisassembleOrders}
-                    className="h-8 rounded-md bg-slate-800 px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-700 active:scale-[0.98]"
+                    className="h-8 rounded-md bg-[#465fff] px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#3641d9] active:scale-[0.98]"
                   >
                     Disassembly Order
                   </Button>

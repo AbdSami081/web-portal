@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Trash2, ExternalLink, FolderOpen, Download } from "lucide-react";
+import { Trash2, ExternalLink, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { downloadAttachment } from "@/api+/sap/attachments/attachmentService";
 
@@ -113,125 +113,123 @@ export function AttachmentsTab({
     };
 
     return (
-        <div className={`space-y-4 pt-4 ${isTableDisabled ? "opacity-80" : ""}`}>
-            <div className="relative border rounded-xl overflow-hidden bg-white shadow-sm border-zinc-100">
-                <div className="overflow-x-auto min-h-[300px]">
-                    <Table className="text-[11px] min-w-[1000px]">
-                        <TableHeader className="bg-zinc-50 border-b border-zinc-100">
-                            <TableRow className="hover:bg-transparent border-none">
-                                <TableHead className="w-12 text-center font-bold text-zinc-600 uppercase tracking-tighter">#</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Target Path</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">File Name</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Attachment Date</TableHead>
-                                <TableHead className="font-bold text-zinc-600 uppercase tracking-tighter">Free Text</TableHead>
-                                <TableHead className="w-32 text-center font-bold text-zinc-600 uppercase tracking-tighter">Copy to Target</TableHead>
-                                <TableHead className="w-10"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {attachments.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="h-64 text-center">
-                                        <div className="flex flex-col items-center justify-center text-zinc-400 space-y-3">
-                                            <div className="p-4 bg-zinc-50 rounded-full">
-                                                <FolderOpen className="w-8 h-8 opacity-20" />
-                                            </div>
-                                            <p className="text-xs font-medium uppercase tracking-widest opacity-60">No attachments found</p>
-                                        </div>
+        <div className={`w-full space-y-3 ${isTableDisabled ? "opacity-80" : ""}`}>
+        <div className="w-full overflow-hidden rounded-md bg-white">
+            <Table className="min-w-[920px] text-xs">
+                <TableHeader className="bg-[#ECF3FF]">
+                    <TableRow className="hover:bg-[#ECF3FF]">
+                        <TableHead className="h-9 w-12 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-center text-[11px] font-semibold text-[#465fff]">#</TableHead>
+                        <TableHead className="h-9 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-left text-[11px] font-semibold text-[#465fff]">Target Path</TableHead>
+                        <TableHead className="h-9 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-left text-[11px] font-semibold text-[#465fff]">File Name</TableHead>
+                        <TableHead className="h-9 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-left text-[11px] font-semibold text-[#465fff]">Attachment Date</TableHead>
+                        <TableHead className="h-9 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-left text-[11px] font-semibold text-[#465fff]">Free Text</TableHead>
+                        <TableHead className="h-9 w-32 border border-slate-200 bg-[#ECF3FF] px-3 py-2 text-center text-[11px] font-semibold text-[#465fff]">Copy to Target</TableHead>
+                        <TableHead className="h-9 w-10 border border-slate-200 bg-[#ECF3FF] px-3 py-2" />
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {attachments.length === 0 ? (
+                        <TableRow className="hover:bg-white">
+                            <TableCell colSpan={7} className="h-40 border-b border-slate-200 text-center">
+                                <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
+                                    <FolderOpen className="h-7 w-7 opacity-30" />
+                                    <p className="text-xs">No attachments found</p>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        attachments.map((att, idx) => {
+                            const isSelected = selectedLineNum === att.LineNum;
+                            return (
+                                <TableRow
+                                    key={att.LineNum}
+                                    onClick={() => setSelectedLineNum(isSelected ? null : att.LineNum)}
+                                    className={`group cursor-pointer transition-colors hover:bg-[#EDF5FC] ${isSelected ? "bg-blue-50 hover:bg-blue-50" : ""}`}
+                                >
+                                    <TableCell className="border-b border-slate-200 px-3 py-2 text-center font-mono text-slate-400">{idx + 1}</TableCell>
+                                    <TableCell className="max-w-xs truncate border-b border-slate-200 px-3 py-2 text-slate-500">
+                                        {att.SourcePath || process.env.NEXT_PUBLIC_ATTACHMENT_SOURCE_PATH || "N/A"}
+                                    </TableCell>
+                                    <TableCell className={`max-w-xs truncate border-b border-slate-200 px-3 py-2 font-medium ${isSelected ? "text-blue-700" : "text-slate-800"}`}>
+                                        {att.FileName}
+                                    </TableCell>
+                                    <TableCell className="border-b border-slate-200 px-3 py-2 text-slate-600">{att.AttachmentDate}</TableCell>
+                                    <TableCell className="border-b border-slate-200 p-1" onClick={(e) => e.stopPropagation()}>
+                                        <Input
+                                            className="h-8 rounded-md border-slate-200 bg-white text-xs"
+                                            value={att.FreeText}
+                                            onChange={(e) => updateAttachment(att.LineNum, { FreeText: e.target.value })}
+                                            placeholder="Add comments..."
+                                            disabled={isTableDisabled}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="border-b border-slate-200 px-3 py-2 text-center" onClick={(e) => e.stopPropagation()}>
+                                        <Checkbox
+                                            checked={att.CopyToTarget}
+                                            onCheckedChange={(checked) => updateAttachment(att.LineNum, { CopyToTarget: !!checked })}
+                                            className="mx-auto"
+                                            disabled={isTableDisabled}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="border-b border-slate-200 p-1 text-right" onClick={(e) => e.stopPropagation()}>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-7 w-7 rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                            onClick={() => removeAttachment(att.LineNum)}
+                                            disabled={isTableDisabled}
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
                                     </TableCell>
                                 </TableRow>
-                            ) : (
-                                attachments.map((att, idx) => {
-                                    const isSelected = selectedLineNum === att.LineNum;
-                                    return (
-                                        <TableRow
-                                            key={att.LineNum}
-                                            onClick={() => setSelectedLineNum(isSelected ? null : att.LineNum)}
-                                            className={`group cursor-pointer transition-colors border-b border-zinc-50 ${isSelected
-                                                ? "bg-blue-50 hover:bg-blue-100 ring-1 ring-inset ring-blue-300"
-                                                : "hover:bg-zinc-50"
-                                                }`}
-                                        >
-                                            <TableCell className="text-center font-mono text-zinc-400">{idx + 1}</TableCell>
-                                            <TableCell className="text-zinc-500 italic max-w-xs truncate">{att.SourcePath || process.env.NEXT_PUBLIC_ATTACHMENT_SOURCE_PATH || "N/A"}</TableCell>
-                                            <TableCell className={`font-semibold ${isSelected ? "text-blue-700" : "text-zinc-900"}`}>{att.FileName}</TableCell>
-                                            <TableCell className="text-zinc-600">{att.AttachmentDate}</TableCell>
-                                            <TableCell className="p-1" onClick={(e) => e.stopPropagation()}>
-                                                <Input
-                                                    className="h-8 text-[11px] border-transparent bg-transparent hover:bg-white hover:border-zinc-200 focus:bg-white focus:border-primary transition-all rounded-md"
-                                                    value={att.FreeText}
-                                                    onChange={(e) => updateAttachment(att.LineNum, { FreeText: e.target.value })}
-                                                    placeholder="Add comments..."
-                                                    disabled={isTableDisabled}
-                                                />
-                                            </TableCell>
-                                            <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
-                                                <Checkbox
-                                                    checked={att.CopyToTarget}
-                                                    onCheckedChange={(checked) => updateAttachment(att.LineNum, { CopyToTarget: !!checked })}
-                                                    className="mx-auto"
-                                                    disabled={isTableDisabled}
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-1 text-right" onClick={(e) => e.stopPropagation()}>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-7 w-7 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-all opacity-0 group-hover:opacity-100"
-                                                    onClick={() => removeAttachment(att.LineNum)}
-                                                    disabled={isTableDisabled}
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    );
-                                })
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-            </div>
+                            );
+                        })
+                    )}
+                </TableBody>
+            </Table>
+        </div>
 
-            <div className="flex gap-2 justify-end">
-                <div className="relative">
-                    <input
-                        type="file"
-                        className="hidden"
-                        id="attachment-browse"
-                        onChange={handleFileChange}
-                        disabled={isTableDisabled}
-                    />
-                    <Button
-                        variant="outline"
-                        className="bg-white border-zinc-200 hover:bg-zinc-50 transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
-                        disabled={isTableDisabled}
-                        asChild
-                    >
-                        <label htmlFor="attachment-browse" className="cursor-pointer">
-                            <FolderOpen className="w-4 h-4 text-amber-500" />
-                            Browse
-                        </label>
-                    </Button>
-                </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative">
+                <input
+                    type="file"
+                    className="hidden"
+                    id="attachment-browse"
+                    onChange={handleFileChange}
+                    disabled={isTableDisabled}
+                />
+                <Button
+                    variant="outline"
+                    className="h-9 gap-2 rounded-md border-slate-200 bg-white px-3 text-xs font-medium shadow-none hover:bg-slate-50"
+                    disabled={isTableDisabled}
+                    asChild
+                >
+                    <label htmlFor="attachment-browse" className="cursor-pointer">
+                        <FolderOpen className="h-4 w-4 text-[#0070B1]" />
+                        Browse
+                    </label>
+                </Button>
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
                 <Button
                     type="button"
                     variant="outline"
-                    className={`transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm ${selectedLineNum !== null
-                        ? "bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100"
-                        : "bg-white border-zinc-200 hover:bg-zinc-50"
+                    className={`h-9 gap-2 rounded-md px-3 text-xs font-medium shadow-none ${selectedLineNum !== null
+                        ? "border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100"
+                        : "border-slate-200 bg-white hover:bg-slate-50"
                         }`}
                     disabled={attachments.length === 0}
                     onClick={handleDisplay}
                 >
-                    <ExternalLink className="w-4 h-4 text-blue-500" />
+                    <ExternalLink className="h-4 w-4 text-[#0070B1]" />
                     Display
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    className="bg-white border-zinc-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-all text-xs font-bold gap-2 rounded-xl h-10 px-5 shadow-sm"
+                    className="h-9 gap-2 rounded-md border-slate-200 bg-white px-3 text-xs font-medium shadow-none hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                     disabled={attachments.length === 0 || isTableDisabled}
                     onClick={() => {
                         if (selectedLineNum !== null) {
@@ -242,10 +240,11 @@ export function AttachmentsTab({
                         }
                     }}
                 >
-                    <Trash2 className="w-4 h-4 text-red-500" />
+                    <Trash2 className="h-4 w-4 text-red-500" />
                     Delete
                 </Button>
             </div>
+        </div>
         </div>
     );
 }

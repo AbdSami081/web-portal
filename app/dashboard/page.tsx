@@ -635,7 +635,7 @@ export default function DashboardPage() {
           <section key={group.category} className={`space-y-3 transition-opacity duration-300 ${isRefreshing ? "opacity-60" : "opacity-100"}`}>
             {/* <h2 className="text-lg font-semibold text-zinc-900">{group.category}</h2> */}
             <div className="flex items-center gap-2">
-              <span className="h-6 w-1 rounded-full bg-blue-600" />
+              <span className="h-6 w-1 rounded-full bg-blue-900" />
               <h2 className="text-lg font-semibold text-zinc-900">
                 {group.category}
               </h2>

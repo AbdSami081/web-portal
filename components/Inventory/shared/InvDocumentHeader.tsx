@@ -1538,8 +1538,8 @@ export function InvDocumentHeader() {
       {/* Customer */}
       {config.type !== DocumentType.GoodIssue &&
         hasFieldAccess("CardCode") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Customer
             </AppLabel>
 
@@ -1547,8 +1547,8 @@ export function InvDocumentHeader() {
               <Input
                 type="text"
                 value={customer?.CardCode || ""}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
-                placeholder="Card code"
+                className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                placeholder="Customer code"
                 readOnly
               />
 
@@ -1569,16 +1569,16 @@ export function InvDocumentHeader() {
       {/* Customer Name */}
       {config.type !== DocumentType.GoodIssue &&
         hasFieldAccess("CardName") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Name
             </AppLabel>
 
             <Input
               type="text"
               value={customer?.CardName || ""}
-              className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
-              placeholder="Card name"
+              className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+              placeholder="Customer name"
               readOnly
             />
           </div>
@@ -1587,8 +1587,8 @@ export function InvDocumentHeader() {
       {/* Branch */}
       {multiBranchEnabled &&
         hasFieldAccess("BPL_IDAssignedToInvoice") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Branch
             </AppLabel>
 
@@ -1599,7 +1599,7 @@ export function InvDocumentHeader() {
               }
               disabled={isHeaderDisabled}
             >
-              <SelectTrigger className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none">
+              <SelectTrigger className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
                 <SelectValue placeholder="Select branch" />
               </SelectTrigger>
 
@@ -1625,7 +1625,7 @@ export function InvDocumentHeader() {
       {/* From Warehouse */}
       {config.type !== DocumentType.GoodIssue &&
         hasFieldAccess("FromWarehouse") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
+          <div className="flex w-full min-w-0 items-center gap-0">
             <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
               From Warehouse
             </AppLabel>
@@ -1634,7 +1634,7 @@ export function InvDocumentHeader() {
               <Input
                 type="text"
                 value={fromWarehouse}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+                className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 placeholder="From warehouse"
                 readOnly
               />
@@ -1656,7 +1656,7 @@ export function InvDocumentHeader() {
       {/* To Warehouse */}
       {config.type !== DocumentType.GoodIssue &&
         hasFieldAccess("ToWarehouse") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
+          <div className="flex w-full min-w-0 items-center gap-0">
             <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
               To Warehouse
             </AppLabel>
@@ -1665,7 +1665,7 @@ export function InvDocumentHeader() {
               <Input
                 type="text"
                 value={toWarehouse}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+                className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 placeholder="To warehouse"
                 readOnly
               />
@@ -1690,12 +1690,12 @@ export function InvDocumentHeader() {
     <div className="flex min-w-0 w-full flex-col gap-1 lg:items-end">
 
       {/* Document Search */}
-      <div className="flex w-full min-w-0 items-center gap-1 lg:justify-end">
-        <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+      <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
+        <div className="flex min-w-0 flex-1 items-center gap-2 lg:w-48 lg:flex-none">
           <Input
             type="text"
-            placeholder="Search document..."
-            className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+            placeholder="Search by document number..."
+            className="h-7 flex-1 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none placeholder:font-normal placeholder:text-slate-400 lg:w-auto"
             value={docNumSearch}
             onChange={(e) => setDocNumSearch(e.target.value)}
             onKeyDown={(e) => {
@@ -1742,7 +1742,7 @@ export function InvDocumentHeader() {
 
       {/* Status - Inventory Transfer Request */}
       {config.type === DocumentType.InvTransferReq && (
-        <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+        <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
           <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
             Status
           </AppLabel>
@@ -1758,7 +1758,7 @@ export function InvDocumentHeader() {
             }}
             disabled={!canChangeStatus}
           >
-            <SelectTrigger className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none">
+            <SelectTrigger className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
               <SelectValue placeholder="Select status" />
             </SelectTrigger>
 
@@ -1779,7 +1779,7 @@ export function InvDocumentHeader() {
 
       {/* Document Date */}
       {hasFieldAccess("DocDate") && (
-        <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+        <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
           <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
             Document Date
           </AppLabel>
@@ -1792,7 +1792,7 @@ export function InvDocumentHeader() {
               setValue("DocDate", e.target.value);
               setValue("TaxDate", e.target.value);
             }}
-            className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+            className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
             disabled={DocEntry > 0}
           />
         </div>

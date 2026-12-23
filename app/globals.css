@@ -45,7 +45,7 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
+  --background: #A4A8AE;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -102,8 +102,8 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar: #121f2c;
+  --sidebar-foreground: #f8fafc;
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
@@ -119,6 +119,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-outfit), "Segoe UI", sans-serif;
   }
 }
 
@@ -462,8 +463,8 @@ span.w-100.h-100 {
 
   /* Sidebar */
   /* --sidebar: oklch(1 0 0); */
-  --sidebar:#F9FAFB;
-   --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar: #121f2c;
+  --sidebar-foreground: #f8fafc;
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.97 0 0);
@@ -531,23 +532,23 @@ span.w-100.h-100 {
 }
 
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+  @apply bg-white/[0.12] text-white;
 }
 
 @utility menu-item-inactive {
-  @apply text-gray-700 group-hover:text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-300;
+  @apply text-slate-300 hover:bg-white/7 hover:text-white;
 }
 
 @utility menu-item-icon {
-  @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400;
+  @apply text-slate-400 group-hover:text-slate-200;
 }
 
 @utility menu-item-icon-active {
-  @apply text-brand-500 dark:text-brand-400;
+  @apply text-white;
 }
 
 @utility menu-item-icon-inactive {
-  @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300;
+  @apply text-slate-400 group-hover:text-slate-200;
 }
 
 @utility menu-item-arrow {
@@ -555,11 +556,11 @@ span.w-100.h-100 {
 }
 
 @utility menu-item-arrow-active {
-  @apply rotate-180 text-brand-500 dark:text-brand-400;
+  @apply rotate-180 text-white;
 }
 
 @utility menu-item-arrow-inactive {
-  @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300;
+  @apply text-slate-400 group-hover:text-slate-200;
 }
 
 @utility menu-dropdown-item {
@@ -567,11 +568,11 @@ span.w-100.h-100 {
 }
 
 @utility menu-dropdown-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+  @apply bg-white/10 text-white;
 }
 
 @utility menu-dropdown-item-inactive {
-  @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+  @apply text-slate-300 hover:bg-white/7 hover:text-white;
 }
 
 @utility menu-dropdown-badge {
@@ -614,6 +615,15 @@ span.w-100.h-100 {
   }
 }
 
+input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="image"]),
+textarea,
+select,
+[data-slot="select-trigger"],
+[data-slot="input-group"] {
+  background-color: #fff !important;
+  /* border-color: #fff !important; */
+}
+
 /* =========================================
    RED GLOW ANIMATION
 ========================================= */
@@ -654,17 +664,17 @@ span.w-100.h-100 {
 }
 
 [data-sidebar="content"]::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   border-radius: 9999px;
 }
 
 [data-sidebar="content"]::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 9999px;
 }
 
 [data-sidebar="content"]::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.38);
 }
 
 /* =========================================
@@ -732,5 +742,19 @@ span.w-100.h-100 {
 
 /* Table row hover */
 .resizable-table tbody tr:hover {
-  background-color: #edf5fc;
+  background-color: transparent !important;
+}
+
+[role="tablist"] {
+  /* background-color: #121f2c !important; */
+}
+
+[role="tab"] {
+  background-color: #121f2c !important;
+  color: #f8fafc !important;
+}
+
+[role="tab"][aria-selected="true"] {
+  /* background-color: #1f3a52 !important; */
+  color: #fff !important;
 }

@@ -649,7 +649,7 @@ export function InvDocumentLayout<T extends FieldValues>({
       <FormProvider {...methods}>
         <FmsKeyboardBridge />
         <FieldNameInspector allowedActions={allowedActions} />
-        <form onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)} className="flex flex-col min-h-screen bg-background overflow-x-hidden">
+        <form onSubmit={handleSubmit(onSubmitValid, onSubmitInvalid)} className="flex flex-col min-h-screen bg-[#f3f4f6]">
 
           <HeaderActionPortal>
             <HeaderActions
@@ -663,9 +663,9 @@ export function InvDocumentLayout<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted">
+          <div className="flex justify-between items-center px-6 py-3 border-b border-zinc-200 text-zinc-800 shrink-0">
             <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold  bg-[#ECF3FF]  text-[#465fff] flex items-center gap-2">
+              <h1 className="font-sans text-xl font-bold flex items-center gap-2">
                 {config.title}
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
@@ -707,7 +707,7 @@ export function InvDocumentLayout<T extends FieldValues>({
             {actions && <div>{actions}</div>}
           </div>
 
-          <div className="flex-1 flex flex-col gap-4 p-6 overflow-y-auto overflow-x-hidden w-full min-w-0">
+          <div className="flex flex-col min-h-0 overflow-hidden px-6 py-4 flex-1">
             {relMapStore.isOpen ? (
               <RelationshipMapView
                 docType={relMapStore.docType || (config.type as number)}
@@ -722,7 +722,7 @@ export function InvDocumentLayout<T extends FieldValues>({
           </div>
 
           {!relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end gap-4 bg-white shadow-md">
+            <div className="border-t px-6 py-4 flex justify-end bg-[#f3f4f6] shadow-md gap-4 shrink-0">
 
             {canCopyFrom && (!DocEntry || DocEntry === 0) && (
               <Select
@@ -733,11 +733,11 @@ export function InvDocumentLayout<T extends FieldValues>({
                 }}
               >
                 <SelectTrigger
-                  className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                  className="w-[180px] h-9 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] !bg-[#E8EEF2] dark:!bg-[#E8EEF2] text-[#1F3A52] data-[placeholder]:!text-[#1F3A52] hover:!bg-[#D8E3EA] dark:hover:!bg-[#D8E3EA] focus:ring-0"
                   disabled={isLoadingCopyFrom || isLoadingCopyTo}
                 >
                   <div className="flex items-center gap-2">
-                    {isLoadingCopyFrom && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                    {isLoadingCopyFrom && <Loader2 className="w-4 h-4 animate-spin text-[#1F3A52]" />}
                     <SelectValue placeholder="Copy From" />
                   </div>
                 </SelectTrigger>
@@ -758,7 +758,7 @@ export function InvDocumentLayout<T extends FieldValues>({
                 disabled={!DocEntry || DocEntry === 0 || isLoadingCopyFrom}
                 onValueChange={handleCopyTo}
               >
-                <SelectTrigger className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0">
+                <SelectTrigger className="w-[180px] h-9 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] !bg-[#294F64] dark:!bg-[#294F64] text-white data-[placeholder]:!text-white hover:!bg-[#1F3A52] dark:hover:!bg-[#1F3A52] focus:ring-0">
                   <div className="flex items-center gap-2">
                     {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
                     <SelectValue placeholder="Copy To" />
@@ -777,7 +777,7 @@ export function InvDocumentLayout<T extends FieldValues>({
             <Button
               type="submit"
               disabled={isSaving || (isEditMode && isClosed)}
-              className="min-w-[100px]"
+              className="min-w-[100px] border border-[#4F738B] border-b-[1px] border-b-[#FACC15] bg-[#1f3a52] text-white hover:bg-[#294F64] hover:border-[#4F738B]"
             >
               {getSubmitButtonText()}
             </Button>

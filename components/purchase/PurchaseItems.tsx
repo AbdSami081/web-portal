@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { useFormContext } from "react-hook-form";
 import { Item } from "@/types/sales/Item.type";
 import { getCustomerPrice } from "@/lib/sap/helpers/masterDataHelper";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AppLabel } from "@/components/Custom/AppLabel";
 import { usePurchaseDocConfig } from "./PurchaseDocumentLayout";
@@ -36,9 +35,11 @@ import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
-import { Card, CardContent } from "../ui/card";
 import { cn } from "@/lib/utils";
 
+
+const TAB_FILL_PATH = "M0 24 L8 3 Q9 1 12 1 L154 1 Q157 1 157.5 4 L159.5 24 Z";
+const TAB_STROKE_PATH = "M0 24 L8 3 Q9 1 12 1 L154 1 Q157 1 157.5 4 L159.5 24";
 
 type TabButtonProps = {
   active: boolean;
@@ -46,6 +47,8 @@ type TabButtonProps = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   count?: number;
+  id: string;
+  controls: string;
 };
 
 function TabButton({
@@ -54,25 +57,55 @@ function TabButton({
   icon: Icon,
   label,
   count,
+  id,
+  controls,
 }: TabButtonProps) {
   return (
     <button
       type="button"
+      role="tab"
+      id={id}
+      aria-selected={active}
+      aria-controls={controls}
       onClick={onClick}
       className={cn(
-        "relative -mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+        "group relative flex min-w-0 max-w-[160px] flex-1 items-center justify-center px-0 outline-none",
+        "!bg-transparent !bg-none !shadow-none",
+        "font-[Arial,Tahoma,sans-serif] text-sm font-medium leading-[18px]",
         active
-          ? "border-[#465fff]   text-[#465fff] "
-          : "border-transparent text-muted-foreground hover:text-foreground"
+          ? "text-white"
+          : "text-slate-300 transition-colors hover:text-white",
+        active ? "z-10 h-6" : "h-[22px] border-b border-slate-300"
       )}
     >
-      <Icon className="h-4 w-4" />
-      {label}
-      {typeof count === "number" && count > 0 && (
-        <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
-          {count}
-        </span>
-      )}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 160 24"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <path
+          d={TAB_FILL_PATH}
+          className={active ? "fill-[#203a55]" : "fill-[#122030]"}
+        />
+        <path
+          d={TAB_STROKE_PATH}
+          fill="none"
+          stroke="#D1D5DB"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      <span className="relative flex h-full min-w-0 items-center justify-center gap-1 px-4 py-[1px]">
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="truncate group-focus-visible:underline">{label}</span>
+        {typeof count === "number" && count > 0 && (
+          <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {count}
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -760,196 +793,185 @@ export function PurchaseItems() {
 
 /////////NEW CODE BELOW//////////
 
-<div className="relative grid w-full min-w-0 overflow-visible pt-2">
+<div className="relative flex w-full min-w-0 flex-col overflow-visible pt-2 font-[Arial,Tahoma,sans-serif] text-[12px] font-normal leading-[18px] text-[#171E26]">
 
   {/* ==================== TABS ==================== */}
-  <div className="flex items-center gap-1 border-b border-border">
+  <div
+    role="tablist"
+    aria-label="Document sections"
+    className="relative z-10 -mb-px flex items-end [&_button]:!h-auto [&_button]:!px-4 [&_button]:!py-1.5"
+  >
+    <div aria-hidden="true" className="w-2 shrink-0 border-b border-slate-300" />
+
     <TabButton
       active={activeTab === "content"}
       onClick={() => setActiveTab("content")}
       icon={FileText}
-      label="CONTENT"
+      label="Contents"
+      id="purchase-content-tab"
+      controls="purchase-content-panel"
     />
 
     <TabButton
       active={activeTab === "attachments"}
       onClick={() => setActiveTab("attachments")}
       icon={Paperclip}
-      label="ATTACHMENTS"
+      label="Attachments"
       count={attachments.length}
+      id="purchase-attachments-tab"
+      controls="purchase-attachments-panel"
     />
-  </div>
-
-  {/* ==================== DOCUMENT TYPE ==================== */}
-  <div className="flex items-center gap-3 mt-3 mb-3">
-    <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
-      Type
-    </AppLabel>
-
-    <Select
-      value={documentMode || "items"}
-      disabled={isEditMode}
-      onValueChange={(value) => {
-        const nextMode = value as "items" | "service";
-
-        if (nextMode !== documentMode && lines.length > 0) {
-          clearLines();
-        }
-
-        setDocumentMode(nextMode);
-      }}
-    >
-      <SelectTrigger className="w-48 !h-7 py-0 text-xs">
-        <SelectValue placeholder="Select type" />
-      </SelectTrigger>
-
-      <SelectContent>
-        <SelectItem value="items">Items</SelectItem>
-        <SelectItem value="service">Service</SelectItem>
-      </SelectContent>
-    </Select>
+    <div aria-hidden="true" className="flex-1 border-b border-slate-300" />
   </div>
 
   {/* ==================== CONTENT TAB ==================== */}
   {activeTab === "content" && (
-    <div className="relative w-full min-w-0 pt-6">
+    <div
+      role="tabpanel"
+      id="purchase-content-panel"
+      aria-labelledby="purchase-content-tab"
+      tabIndex={0}
+      className="h-[270px] w-full min-w-0 max-w-full overflow-x-hidden overflow-y-auto border border-slate-300 bg-transparent p-3"
+    >
+      <div className="w-full min-w-0">
+        {/* ==================== DOCUMENT TYPE ==================== */}
+        <div className="mb-4 flex items-center gap-3">
+          <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            Type
+          </AppLabel>
 
-      {/* ADD ITEM / ADD SERVICE BUTTON */}
-      {!isLineUpdateBlocked && !isTableDisabled && (
-        <div className="absolute -top-1 left-2 z-30">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  onClick={() => {
-                    // Purchase Request does not require CardCode
-                    if (
-                      !selectedCardCode &&
-                      config.type !== DocumentType.PurchaseRequests
-                    ) {
-                      const field =
-                        document.getElementById("card-code-field");
+          <Select
+            value={documentMode || "items"}
+            disabled={isEditMode}
+            onValueChange={(value) => {
+              const nextMode = value as "items" | "service";
 
-                      if (field) {
-                        field.classList.add(
-                          "animate-glow-red-blink"
-                        );
+              if (nextMode !== documentMode && lines.length > 0) {
+                clearLines();
+              }
 
-                        setTimeout(() => {
-                          field.classList.remove(
-                            "animate-glow-red-blink"
-                          );
-                        }, 3000);
-                      }
+              setDocumentMode(nextMode);
+            }}
+          >
+            <SelectTrigger className="w-48 !h-7 py-0 text-xs">
+              <SelectValue placeholder="Select type" />
+            </SelectTrigger>
 
-                      return;
-                    }
-
-                    // ADD SERVICE
-                    if (documentMode === "service") {
-                      const needsRequiredDate =
-                        config.type === DocumentType.PurchaseRequests ||
-                        config.type === DocumentType.PurchaseQuotation;
-
-                      addLine({
-                        ItemCode: "",
-                        AccountCode: "",
-                        AccountName: "",
-                        ItemName: "",
-                        Description: "",
-                        OnHand: 0,
-                        Quantity: 1,
-                        UnitPrice: 0,
-                        DiscountPercent: 0,
-                        TaxCode: "",
-                        TaxRate: 0,
-                        TaxTotal: 0,
-                        TaxAmount: 0,
-                        LineTotal: 0,
-                        PriceAfterVAT: 0,
-                        GrossTotal: 0,
-                        CostingCode: "",
-                        CostingCode2: "",
-                        CostingCode3: "",
-                        CostingCode4: "",
-                        CostingCode5: "",
-                        ProjectCode: "",
-                        TaxOnly: false,
-                        Price: 0,
-
-                        ...(needsRequiredDate && {
-                          RequiredDate: new Date()
-                            .toISOString()
-                            .split("T")[0],
-                        }),
-                      });
-
-                      return;
-                    }
-
-                    // ADD ITEM
-                    setDialogOpen(true);
-                  }}
-                  className="
-                    h-8 w-8
-                    rounded-full
-                    border-2 border-white
-                    bg-emerald-600
-                    text-white
-                    shadow-sm
-                    transition-all
-                    hover:scale-110
-                    hover:bg-emerald-700
-                    active:scale-95
-                  "
-                >
-                  <Plus className="h-4 w-4 stroke-[2.5px]" />
-                </Button>
-              </TooltipTrigger>
-
-              <TooltipContent
-                side="right"
-                className="
-                  border-emerald-500
-                  bg-emerald-600
-                  font-semibold
-                  text-white
-                "
-              >
-                {documentMode === "service"
-                  ? "Add Service"
-                  : "Add Item"}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+            <SelectContent>
+              <SelectItem value="items">Items</SelectItem>
+              <SelectItem value="service">Service</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      )}
 
-      {/* ==================== TABLE ==================== */}
-      <div className="relative w-full min-w-0 overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm">
+        <div className="relative w-full min-w-0">
+          {/* ADD ITEM / ADD SERVICE BUTTON */}
+          {!isLineUpdateBlocked && !isTableDisabled && (
+            <div className="absolute -top-5 left-2 z-30">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon"
+                      onClick={() => {
+                        // Purchase Request does not require CardCode
+                        if (
+                          !selectedCardCode &&
+                          config.type !== DocumentType.PurchaseRequests
+                        ) {
+                          const field =
+                            document.getElementById("card-code-field");
 
-        {/* TABLE SCROLL CONTAINER */}
-        <div
-          className={`
-            w-full min-w-0
-            overflow-auto
-            overscroll-contain
-            ${isTableDisabled ? "opacity-80" : ""}
-          `}
-          style={{
-            height: "220px",
-            scrollbarWidth: "thin",
-            scrollbarColor: "#94a3b8 #f1f5f9",
-          }}
-          onPaste={
-            documentMode !== "service"
-              ? handleExcelPaste
-              : undefined
-          }
-        >
-          <div className="w-full min-w-0">
+                          if (field) {
+                            field.classList.add(
+                              "animate-glow-red-blink"
+                            );
+
+                            setTimeout(() => {
+                              field.classList.remove(
+                                "animate-glow-red-blink"
+                              );
+                            }, 3000);
+                          }
+
+                          return;
+                        }
+
+                        // ADD SERVICE
+                        if (documentMode === "service") {
+                          const needsRequiredDate =
+                            config.type === DocumentType.PurchaseRequests ||
+                            config.type === DocumentType.PurchaseQuotation;
+
+                          addLine({
+                            ItemCode: "",
+                            AccountCode: "",
+                            AccountName: "",
+                            ItemName: "",
+                            Description: "",
+                            OnHand: 0,
+                            Quantity: 1,
+                            UnitPrice: 0,
+                            DiscountPercent: 0,
+                            TaxCode: "",
+                            TaxRate: 0,
+                            TaxTotal: 0,
+                            TaxAmount: 0,
+                            LineTotal: 0,
+                            PriceAfterVAT: 0,
+                            GrossTotal: 0,
+                            CostingCode: "",
+                            CostingCode2: "",
+                            CostingCode3: "",
+                            CostingCode4: "",
+                            CostingCode5: "",
+                            ProjectCode: "",
+                            TaxOnly: false,
+                            Price: 0,
+
+                            ...(needsRequiredDate && {
+                              RequiredDate: new Date()
+                                .toISOString()
+                                .split("T")[0],
+                            }),
+                          });
+
+                          return;
+                        }
+
+                        // ADD ITEM
+                        setDialogOpen(true);
+                      }}
+                      className="h-7 w-7 rounded-full border-2 border-[#FACC15] bg-[#2D4860] text-white shadow-sm transition-all hover:scale-110 hover:bg-[#355570] active:scale-95"
+                    >
+                      <Plus className="h-3.5 w-3.5 stroke-[2.5px]" />
+                    </Button>
+                  </TooltipTrigger>
+
+                  <TooltipContent
+                    side="right"
+                    alignOffset={-6}
+                    className="z-[100] border border-[#FACC15] bg-emerald-600 font-semibold text-white"
+                  >
+                    {documentMode === "service"
+                      ? "Add Service"
+                      : "Add Item"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          )}
+
+          {/* ==================== TABLE ==================== */}
+          <div
+            className="w-full min-w-0"
+            onPaste={
+              documentMode !== "service"
+                ? handleExcelPaste
+                : undefined
+            }
+          >
             <ResizableTable
               columns={
                 documentMode === "service"
@@ -957,6 +979,8 @@ export function PurchaseItems() {
                   : columnsWithUdf
               }
               data={lines}
+              variant="sales"
+              disabled={isTableDisabled}
               emptyMessage={
                 documentMode === "service"
                   ? "No services added yet."
@@ -979,7 +1003,6 @@ export function PurchaseItems() {
               }
             />
           </div>
-        </div>
 
         {/* ==================== CONTEXT MENU ==================== */}
         {contextMenu && (
@@ -1067,23 +1090,28 @@ export function PurchaseItems() {
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   )}
 
   {/* ==================== ATTACHMENTS TAB ==================== */}
   {activeTab === "attachments" && (
-    <Card className="mt-3">
-      <CardContent className="p-4 sm:p-5">
-        <AttachmentsTab
-          attachments={attachments}
-          addAttachment={addAttachment}
-          removeAttachment={removeAttachment}
-          updateAttachment={updateAttachment}
-          isTableDisabled={isTableDisabled}
-        />
-      </CardContent>
-    </Card>
+    <div
+      role="tabpanel"
+      id="purchase-attachments-panel"
+      aria-labelledby="purchase-attachments-tab"
+      tabIndex={0}
+      className="h-[270px] overflow-y-auto border border-slate-300 bg-transparent p-3"
+    >
+      <AttachmentsTab
+        attachments={attachments}
+        addAttachment={addAttachment}
+        removeAttachment={removeAttachment}
+        updateAttachment={updateAttachment}
+        isTableDisabled={isTableDisabled}
+      />
+    </div>
   )}
 
   {/* ==================== ITEM SELECTOR DIALOG ==================== */}

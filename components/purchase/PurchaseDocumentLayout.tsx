@@ -25,7 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FilePlus2, Loader2, Keyboard, ChevronDown } from "lucide-react";
+import { FilePlus2, Loader2, Keyboard, ChevronDown, Send, Copy } from "lucide-react";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -752,7 +752,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
               console.error("Submit Error:", error);
             }
           })}
-          className="flex flex-col min-h-screen bg-background"
+          className="flex flex-col min-h-screen bg-[#f3f4f6]"
         >
           <HeaderActionPortal>
             <HeaderActions
@@ -766,10 +766,10 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
             />
           </HeaderActionPortal>
 
-          <div className="flex justify-between items-center px-6 py-3 border-b bg-muted shrink-0">
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-semibold bg-[#ECF3FF]  text-[#465fff] flex items-center gap-2">
-                {title || config.title} 
+         <div className="flex justify-between items-center px-6 py-3 border-b border-zinc-200 text-zinc-800 shrink-0">
+              <div className="flex items-center gap-3">
+                <h1 className="font-sans text-xl font-bold flex items-center gap-2">
+                  {config.title}
                 {draftBadgeVisible && (
                   <span className="text-[10px] font-bold uppercase tracking-wide text-amber-600 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">
                     Draft
@@ -828,7 +828,7 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
           </div>
 
           {!shouldHideSubmit && !relMapStore.isOpen && (
-            <div className="border-t px-6 py-4 flex justify-end bg-white shadow-md gap-4 shrink-0">
+            <div className="border-t px-6 py-4 flex justify-end bg-[#f3f4f6] shadow-md gap-4 shrink-0">
               <div className="flex items-center gap-3">
                 {getFieldSettings(docType, "headerFieds", "CopyFrom").visible !== false && (
                 <Select
@@ -842,11 +842,11 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                   }}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className="w-[180px] h-9 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] !bg-[#E8EEF2] dark:!bg-[#E8EEF2] text-[#1F3A52] data-[placeholder]:!text-[#1F3A52] hover:!bg-[#D8E3EA] dark:hover:!bg-[#D8E3EA] focus:ring-0"
                     disabled={isLoadingCopyFrom || isLoadingDocument || isLoadingCopyTo}
                   >
                     <div className="flex items-center gap-2">
-                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                      {(isLoadingCopyFrom || isLoadingDocument) && <Loader2 className="w-4 h-4 animate-spin text-[#1F3A52]" />}
                       <SelectValue placeholder="Copy From" />
                     </div>
                   </SelectTrigger>
@@ -877,12 +877,13 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                   }}
                 >
                   <SelectTrigger
-                    className="w-[180px] h-9 bg-black text-white hover:bg-zinc-800 focus:ring-0"
+                    className="w-[180px] h-9 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] !bg-[#294F64] dark:!bg-[#294F64] text-white data-[placeholder]:!text-white hover:!bg-[#1F3A52] dark:hover:!bg-[#1F3A52] focus:ring-0"
                     disabled={isLoadingCopyTo}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-white">
                       {isLoadingCopyTo && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                      <SelectValue placeholder="Copy To" />
+                      <Copy className="h-4 w-4 text-white" />
+                      <SelectValue placeholder="Copy To" className="text-white" />
                     </div>
                   </SelectTrigger>
                   <SelectContent>
@@ -944,8 +945,9 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                       submitModeRef.current = "default";
                     }}
                     disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                    className="min-w-[100px]"
+                    className="min-w-[100px] border border-[#4F738B] border-b-[1px] border-b-[#FACC15] bg-[#1f3a52] text-white hover:bg-[#294F64] hover:border-[#4F738B]"
                   >
+                    <Send className="h-4 w-4" />
                     {getSubmitButtonText()}
                   </Button>
                   <DropdownMenu>
@@ -953,10 +955,10 @@ export function PurchaseDocumentLayout<T extends FieldValues>({
                       <Button
                         type="button"
                         disabled={isSubmitting || isLoadingDocument || (isEditMode && normalizedStatus === "Close")}
-                        className="px-2"
+                        className="px-2 border border-[#4F738B] border-b-[1px] border-b-[#FACC15] bg-[#1f3a52] text-white hover:bg-[#294F64] hover:border-[#4F738B]"
                         aria-label="More submit options"
                       >
-                        <ChevronDown className="size-4" />
+                        <ChevronDown className="size-4 text-white" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">

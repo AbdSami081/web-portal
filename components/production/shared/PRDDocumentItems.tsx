@@ -256,7 +256,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useFormContext } from "react-hook-form";
 import { Item } from "@/types/sales/Item.type";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IFPRDDocumentLineRow } from "./PRDDocumentRow";
 import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
 import { usePRDDocConfig } from "./PRDDocumentLayout";
@@ -271,7 +270,6 @@ import { useUoMStore } from "@/stores/useUoMStore";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
-import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 
@@ -282,7 +280,12 @@ type TabButtonProps = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   count?: number;
+  id: string;
+  controls: string;
 };
+
+const TAB_FILL_PATH = "M0 24 L8 3 Q9 1 12 1 L154 1 Q157 1 157.5 4 L159.5 24 Z";
+const TAB_STROKE_PATH = "M0 24 L8 3 Q9 1 12 1 L154 1 Q157 1 157.5 4 L159.5 24";
 
 function TabButton({
   active,
@@ -290,25 +293,55 @@ function TabButton({
   icon: Icon,
   label,
   count,
+  id,
+  controls,
 }: TabButtonProps) {
   return (
     <button
       type="button"
+      role="tab"
+      id={id}
+      aria-selected={active}
+      aria-controls={controls}
       onClick={onClick}
       className={cn(
-        "relative -mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+        "group relative flex min-w-0 max-w-[160px] flex-1 items-center justify-center px-0 outline-none",
+        "!bg-transparent !bg-none !shadow-none",
+        "font-[Arial,Tahoma,sans-serif] text-sm font-medium leading-[18px]",
         active
-          ? "border-[#465fff]   text-[#465fff] "
-          : "border-transparent text-muted-foreground hover:text-foreground"
+          ? "text-white"
+          : "text-slate-300 transition-colors hover:text-white",
+        active ? "z-10 h-6" : "h-[22px] border-b border-slate-300"
       )}
     >
-      <Icon className="h-4 w-4" />
-      {label}
-      {typeof count === "number" && count > 0 && (
-        <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
-          {count}
-        </span>
-      )}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 160 24"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        <path
+          d={TAB_FILL_PATH}
+          className={active ? "fill-[#203a55]" : "fill-[#122030]"}
+        />
+        <path
+          d={TAB_STROKE_PATH}
+          fill="none"
+          stroke="#D1D5DB"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      <span className="relative flex h-full min-w-0 items-center justify-center gap-1 px-4 py-[1px]">
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="truncate group-focus-visible:underline">{label}</span>
+        {typeof count === "number" && count > 0 && (
+          <span className="shrink-0 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            {count}
+          </span>
+        )}
+      </span>
     </button>
   );
 }
@@ -448,140 +481,95 @@ export function PRDDocumentItems() {
 
 
 
-return (
-  <div className="relative grid w-full min-w-0 overflow-visible pt-2">
-
-    {/* ==================== TABS ==================== */}
-    <div className="flex items-center gap-1 border-b border-border">
-      <TabButton
-        active={activeTab === "content"}
-        onClick={() => setActiveTab("content")}
-        icon={FileText}
-        label="CONTENT"
-      />
-
-      <TabButton
-        active={activeTab === "attachments"}
-        onClick={() => setActiveTab("attachments")}
-        icon={Paperclip}
-        label="ATTACHMENTS"
-        count={attachments.length}
-      />
-    </div>
-
-    {/* ==================== CONTENT TAB ==================== */}
-    {activeTab === "content" && (
-      <div className="relative w-full min-w-0 pt-6">
-
-        {/* ==================== ADD ITEM BUTTON ==================== */}
-        {(config.type === DocumentType.ProductionOrder
-          ? initialStatus !== "boposClosed"
-          : ![
-              DocumentType.IssueForProduction,
-              DocumentType.ReceiptFromProduction,
-            ].includes(config.type)) && (
-          <div className="absolute -top-1 left-2 z-30">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    size="icon"
-                    onClick={() => {
-                      if (!itemNo) {
-                        const field =
-                          document.getElementById("item-no-field");
-
-                        if (field) {
-                          field.classList.add(
-                            "animate-glow-red-blink"
-                          );
-
-                          setTimeout(() => {
-                            field.classList.remove(
-                              "animate-glow-red-blink"
-                            );
-                          }, 3000);
-                        }
-
-                        return;
-                      }
-
-                      setDialogOpen(true);
-                    }}
-                    className="
-                      h-8 w-8
-                      rounded-full
-                      border-2 border-white
-                      bg-emerald-600
-                      text-white
-                      shadow-sm
-                      transition-all
-                      hover:scale-110
-                      hover:bg-emerald-700
-                      active:scale-95
-                    "
-                  >
-                    <Plus className="h-4 w-4 stroke-[2.5px]" />
-                  </Button>
-                </TooltipTrigger>
-
-                <TooltipContent
-                  side="right"
-                  className="
-                    border-emerald-500
-                    bg-emerald-600
-                    font-semibold
-                    text-white
-                    shadow-[0_0_20px_rgba(16,185,129,0.3)]
-                  "
-                >
-                  Add Item
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        )}
-
-        {/* ==================== INVENTORY TABLE ==================== */}
+  return (
+    <div className="relative flex w-full min-w-0 flex-col overflow-visible pt-2 font-[Arial,Tahoma,sans-serif] text-[12px] font-normal leading-[18px] text-[#171E26]">
+      <div className="w-full">
         <div
-          className={`
-            relative
-            w-full
-            min-w-0
-            rounded-md
-            border
-            border-slate-300
-            bg-white
-            shadow-sm
-            ${
-              [
-                DocumentType.IssueForProduction,
-                DocumentType.ReceiptFromProduction,
-              ].includes(config.type)
-                ? "overflow-hidden"
-                : "overflow-hidden"
-            }
-          `}
+          role="tablist"
+          aria-label="Document sections"
+          className="relative z-10 -mb-px flex items-end [&_button]:!h-auto [&_button]:!px-4 [&_button]:!py-1.5"
         >
-          {/* TABLE SCROLL CONTAINER */}
+          <div aria-hidden="true" className="w-2 shrink-0 border-b border-slate-300" />
+          <TabButton
+            active={activeTab === "content"}
+            onClick={() => setActiveTab("content")}
+            icon={FileText}
+            label="Contents"
+            id="production-content-tab"
+            controls="production-content-panel"
+          />
+          <TabButton
+            active={activeTab === "attachments"}
+            onClick={() => setActiveTab("attachments")}
+            icon={Paperclip}
+            label="Attachments"
+            count={attachments.length}
+            id="production-attachments-tab"
+            controls="production-attachments-panel"
+          />
+          <div aria-hidden="true" className="flex-1 border-b border-slate-300" />
+        </div>
+
+        {activeTab === "content" && (
           <div
-            className="
-              w-full
-              min-w-0
-              overflow-auto
-              overscroll-contain
-            "
-            style={{
-              height: "220px",
-              scrollbarWidth: "thin",
-              scrollbarColor: "#94a3b8 #f1f5f9",
-            }}
+            role="tabpanel"
+            id="production-content-panel"
+            aria-labelledby="production-content-tab"
+            tabIndex={0}
+            className="h-[270px] w-full min-w-0 max-w-full overflow-x-hidden overflow-y-auto border border-slate-300 bg-transparent p-3"
           >
-            <div className="w-full min-w-0 pb-2">
+            <div className="relative w-full min-w-0">
+              {(config.type === DocumentType.ProductionOrder
+                ? initialStatus !== "boposClosed"
+                : ![
+                    DocumentType.IssueForProduction,
+                    DocumentType.ReceiptFromProduction,
+                  ].includes(config.type)) && (
+                <div className="absolute -top-5 left-2 z-50">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          size="icon"
+                          onClick={() => {
+                            if (!itemNo) {
+                              const field = document.getElementById("item-no-field");
+
+                              if (field) {
+                                field.classList.add("animate-glow-red-blink");
+                                setTimeout(() => {
+                                  field.classList.remove("animate-glow-red-blink");
+                                }, 3000);
+                              }
+
+                              return;
+                            }
+
+                            setDialogOpen(true);
+                          }}
+                          className="h-7 w-7 rounded-full border-2 border-[#FACC15] bg-[#2D4860] text-white shadow-sm transition-all hover:scale-110 hover:bg-[#355570] active:scale-95"
+                        >
+                          <Plus className="h-3.5 w-3.5 stroke-[2.5px]" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="right"
+                        alignOffset={-6}
+                        className="z-[100] border border-[#FACC15] bg-emerald-600 font-semibold text-white"
+                      >
+                        Add Item
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              )}
+
               <ResizableTable
                 columns={columnsWithUdf}
                 data={lines}
+                variant="sales"
+                disabled={initialStatus === "boposClosed"}
                 emptyMessage="No items added yet."
                 renderRow={(line, idx) => (
                   <IFPRDDocumentLineRow
@@ -593,38 +581,36 @@ return (
               />
             </div>
           </div>
-        </div>
+        )}
+
+        {activeTab === "attachments" && (
+          <div
+            role="tabpanel"
+            id="production-attachments-panel"
+            aria-labelledby="production-attachments-tab"
+            tabIndex={0}
+            className="h-[270px] overflow-y-auto border border-slate-300 bg-transparent p-3"
+          >
+            <AttachmentsTab
+              attachments={attachments}
+              addAttachment={addAttachment}
+              removeAttachment={removeAttachment}
+              updateAttachment={updateAttachment}
+              isTableDisabled={initialStatus === "boposClosed"}
+            />
+          </div>
+        )}
       </div>
-    )}
 
-    {/* ==================== ATTACHMENTS TAB ==================== */}
-    {activeTab === "attachments" && (
-      <Card className="mt-3">
-        <CardContent className="p-4 sm:p-5">
-          <AttachmentsTab
-            attachments={attachments}
-            addAttachment={addAttachment}
-            removeAttachment={removeAttachment}
-            updateAttachment={updateAttachment}
-            isTableDisabled={initialStatus === "boposClosed"}
-          />
-        </CardContent>
-      </Card>
-    )}
-
-    {/* ==================== ITEM SELECTOR DIALOG ==================== */}
-    <ItemSelectorDialog
-      open={dialogOpen}
-      onClose={() => setDialogOpen(false)}
-      onSelectItems={handleOnSelectItems}
-      itemUsage="inventory"
-      showTypeToggle={
-        config.type === DocumentType.ProductionOrder
-      }
-    />
-
-  </div>
-);
+      <ItemSelectorDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onSelectItems={handleOnSelectItems}
+        itemUsage="inventory"
+        showTypeToggle={config.type === DocumentType.ProductionOrder}
+      />
+    </div>
+  );
 
 
 

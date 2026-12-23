@@ -61,16 +61,16 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "relative -mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+        "relative flex h-6 items-center gap-2 rounded-md border border-transparent px-4 text-sm font-medium transition-colors",
         active
-          ? "border-primary text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground"
+          ? "border-[#54718b] bg-[#1f3a52] text-white shadow-sm"
+          : "bg-transparent text-slate-300 hover:bg-[#1a2c3c] hover:text-white"
       )}
     >
       <Icon className="h-4 w-4" />
       {label}
       {typeof count === "number" && count > 0 && (
-        <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+        <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
           {count}
         </span>
       )}
@@ -276,206 +276,124 @@ export default function DummyDocumentItems() {
   return (
     <div className="relative grid w-full overflow-visible mt-6 ">
       {/* Tabs */}
-      <div className=" flex items-center gap-1 border-b border-border">
+      <div className="inline-flex w-fit items-center gap-1 rounded-lg border border-[#24384a] bg-[#121f2c] p-1">
         <TabButton
           active={activeTab === "content"}
           onClick={() => setActiveTab("content")}
           icon={FileText}
-          label="CONTENT"
+          label="Content"
         />
         <TabButton
           active={activeTab === "attachments"}
           onClick={() => setActiveTab("attachments")}
           icon={Paperclip}
-          label="ATTACHMENTS"
+          label="Attachments"
           count={attachments.length}
         />
       </div>
 
-
-
-      <div className="flex items-center gap-3 mt-3 mb-3">
-        <AppLabel className=" w-28 shrink-0 text-xs  font-semibold text-slate-700  ">Type</AppLabel>
-
-        <Select
-        // value={documentMode || "items"}
-        // disabled={isEditMode}
-        // onValueChange={(value) => {
-        //   const nextMode = value as "items" | "service";
-        //   if (nextMode !== documentMode && lines.length > 0) {
-        //     clearLines();
-        //   }
-        //   setDocumentMode(nextMode);
-        // }}
-        >
-          <SelectTrigger className="w-48 !h-7 py-0 text-xs">
-            <SelectValue placeholder="Select type" />
-          </SelectTrigger>
-
-          <SelectContent>
-            <SelectItem value="items">Items</SelectItem>
-
-            <SelectItem value="service">Service</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-
-
-
-
-
-
-
-
-
       {activeTab === "content" ? (
-<>
+        <div className="mt-2 w-full min-w-0 rounded-md border border-[#24384a] p-3">
+          <div className="mb-3 flex items-center gap-3">
+            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+              Type
+            </AppLabel>
 
-  
+            <Select>
+              <SelectTrigger className="w-48 !h-7 py-0 text-xs">
+                <SelectValue placeholder="Select type" />
+              </SelectTrigger>
 
+              <SelectContent>
+                <SelectItem value="items">Items</SelectItem>
+                <SelectItem value="service">Service</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-<div className="relative w-full min-w-0 overflow-hidden rounded-md border border-slate-300 bg-white shadow-sm">
+          <div className="relative w-full min-w-0">
+            {!isTableDisabled && (
+              <div className="absolute -top-6 left-2 z-50">
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon"
+                        onClick={handleAddItemClick}
+                        className="h-8 w-8 rounded-full border-2 border-white bg-emerald-600 text-white shadow-sm transition-all hover:scale-110 hover:bg-emerald-700 active:scale-95"
+                      >
+                        <Plus className="h-4 w-4 stroke-[2.5px]" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="right"
+                      className="z-[100] border-emerald-500 bg-emerald-600 font-semibold text-white"
+                    >
+                      Add Item
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            )}
 
-  {/* TABLE SCROLL CONTAINER */}
-  <div
-    className={`
-      w-full min-w-0
-      overflow-auto
-      overscroll-contain
-      ${isTableDisabled ? "opacity-80" : ""}
-    `}
-    style={{
-      height: "220px",
-      scrollbarWidth: "thin",
-      scrollbarColor: "#94a3b8 #f1f5f9",
-    }}
-  >
-    <div
-      className="
-        w-max
-        min-w-full
+            <ResizableTable
+              columns={columns}
+              data={lines}
+              variant="sales"
+              disabled={isTableDisabled}
+              emptyMessage="No items added yet."
+              onRowContextMenu={handleRowContextMenu}
+              renderRow={(line, idx) => (
+                <DocumentLineRow index={idx} line={line} />
+              )}
+              rowClassName={(line) =>
+                hasInvalidPrice(line)
+                  ? "bg-amber-50 hover:bg-amber-100"
+                  : ""
+              }
+            />
+          </div>
 
-        [&_table]:!w-max
-        [&_table]:!min-w-full
-        [&_table]:border-collapse
-        [&_table]:text-xs
-        [&_table]:text-slate-700
+          {contextMenu && (
+            <div
+              className="fixed z-[100] w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-md border border-slate-200 bg-white p-1 shadow-xl"
+              style={{ top: contextMenu.y, left: contextMenu.x }}
+              onMouseLeave={() => setContextMenu(null)}
+            >
+              <button
+                type="button"
+                className="flex w-full items-start gap-2.5 rounded-sm px-3 py-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-[#EDF5FC] hover:text-[#0070B1]"
+                onClick={() => {
+                  const isBatch = ["y", "tyes"].includes(
+                    String(contextMenu.line.ManBtchNum).toLowerCase()
+                  );
 
-        [&_thead]:sticky
-        [&_thead]:top-0
-        [&_thead]:z-20
+                  setSelectedLineForModal(contextMenu.line);
 
-        [&_thead_th]:sticky
-        [&_thead_th]:top-0
-        [&_thead_th]:whitespace-nowrap
-        [&_thead_th]:border
-        [&_thead_th]:border-slate-200
-        [&_thead_th]:bg-[#ECF3FF]  
-        [&_thead_th]:px-3
-        [&_thead_th]:py-3
-        [&_thead_th]:text-left
-        [&_thead_th]:text-[11px]
-        [&_thead_th]:font-bold
-        [&_thead_th]:text-[#465fff]
+                  if (isBatch) {
+                    setBatchModalOpen(true);
+                  } else {
+                    setSerialModalOpen(true);
+                  }
 
-        [&_tbody_td]:h-9
-        [&_tbody_td]:whitespace-nowrap
-        [&_tbody_td]:border-b
-        [&_tbody_td]:border-r
-        [&_tbody_td]:border-slate-200
-        [&_tbody_td]:px-3
-        [&_tbody_td]:py-1.5
-        [&_tbody_td]:align-middle
-
-        [&_tbody_tr:hover]:bg-[#EDF5FC]
-        [&_tbody_tr:last-child_td]:border-b-0
-        [&_tbody_td:last-child]:border-r-0
-      "
-    >
-      <ResizableTable
-        columns={columns}
-        data={lines}
-        emptyMessage="No items added yet."
-        onRowContextMenu={(e, line) =>
-          handleRowContextMenu(e, line)
-        }
-        renderRow={(line, idx) => (
-          <DocumentLineRow
-            index={idx}
-            line={line}
-          />
-        )}
-        rowClassName={(line) =>
-          hasInvalidPrice(line)
-            ? "bg-amber-50 hover:bg-amber-100"
-            : ""
-        }
-      />
-    </div>
-  </div>
-
-  {/* CONTEXT MENU */}
-  {contextMenu && (
-    <div
-      className="
-        fixed z-[100]
-        w-[min(18rem,calc(100vw-1.5rem))]
-        overflow-hidden
-        rounded-md border border-slate-200
-        bg-white p-1 shadow-xl
-      "
-      style={{
-        top: contextMenu.y,
-        left: contextMenu.x,
-      }}
-      onMouseLeave={() => setContextMenu(null)}
-    >
-      <button
-        type="button"
-        className="
-          flex w-full items-start gap-2.5
-          rounded-sm px-3 py-2.5
-          text-left text-xs font-medium
-          text-slate-700 transition-colors
-          hover:bg-[#EDF5FC]
-          hover:text-[#0070B1]
-        "
-        onClick={() => {
-          const isBatch = ["y", "tyes"].includes(
-            String(contextMenu.line.ManBtchNum).toLowerCase()
-          );
-
-          setSelectedLineForModal(contextMenu.line);
-
-          if (isBatch) {
-            setBatchModalOpen(true);
-          } else {
-            setSerialModalOpen(true);
-          }
-
-          setContextMenu(null);
-        }}
-      >
-        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#0070B1]" />
-
-        <span className="leading-5">
-          {["y", "tyes"].includes(
-            String(contextMenu.line.ManBtchNum).toLowerCase()
-          )
-            ? "Batch Number Transactions Report"
-            : "Serial Number Transactions Report"}
-        </span>
-      </button>
-    </div>
-  )}
-</div>
-
-
-</>
-
+                  setContextMenu(null);
+                }}
+              >
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#0070B1]" />
+                <span className="leading-5">
+                  {["y", "tyes"].includes(
+                    String(contextMenu.line.ManBtchNum).toLowerCase()
+                  )
+                    ? "Batch Number Transactions Report"
+                    : "Serial Number Transactions Report"}
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
-        <Card>
+        <Card className="mt-2">
           <CardContent className="p-4 sm:p-5">
             <AttachmentsTab
               attachments={attachments}

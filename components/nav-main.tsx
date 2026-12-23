@@ -935,7 +935,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:p-0">
 
-      <SidebarGroupLabel className="text-gray-500 dark:text-gray-500 font-semibold tracking-wider text-[11px] uppercase mb-2 px-4 group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel className="text-slate-400 font-semibold tracking-[0.14em] text-[10px] uppercase mb-2 px-4 group-data-[collapsible=icon]:hidden">
         Core Applications
       </SidebarGroupLabel>
 

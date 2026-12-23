@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/authContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { SERVER_MENUS } from "@/lib/menu-data"
+import { HEADER_ICON_BUTTON_CLASS } from "@/components/header-icon-button";
 
 const ICON_MAP: Record<string, any> = {
   "LayoutDashboardIcon": LayoutDashboardIcon,
@@ -86,16 +87,16 @@ const HeaderNav = () => {
 
   return (
     <>
-      <header className="fixed w-full flex h-14 shrink-0 items-center gap-2 border-b border-b-slate-200 bg-white/80 backdrop-blur-md top-0 z-50">
+      <header className="fixed w-full flex h-14 shrink-0 items-center gap-2 border-b-2 border-b-[#D9A521] bg-[#1f3a52] text-white top-0 z-50 shadow-sm">
         <div className="flex items-center gap-4 px-4 w-full">
           <div className="flex items-center gap-2">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="h-4" />
+            <SidebarTrigger className={`-ml-1 ${HEADER_ICON_BUTTON_CLASS}`} />
+            <Separator orientation="vertical" className="h-4 bg-white/15" />
           </div>
 
           <div className="flex items-center gap-2 flex-1 relative" ref={containerRef}>
             <div className="relative w-full max-w-sm group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CBFD3] transition-colors" />
               <Input
                 placeholder="Search documents..."
                 value={search}
@@ -104,7 +105,7 @@ const HeaderNav = () => {
                   setShowSuggestions(true);
                 }}
                 onFocus={() => setShowSuggestions(true)}
-                className="pl-9 h-9 w-full bg-zinc-100/50 border-zinc-200 focus:bg-white focus:ring-blue-500/20 focus:border-blue-500/50 rounded-md transition-all placeholder:text-zinc-400"
+                className="pl-9 h-9 w-full border border-[#4F738B] !bg-[#294F64] dark:!bg-[#294F64] text-[#E9FFFF] rounded-md transition-all hover:border-[#4F738B] focus:!bg-[#294F64] focus:border-[#4F738B] focus:ring-0 focus-visible:border-[#4F738B] focus-visible:ring-0 placeholder:text-[#8CB1C4]"
               />
               {showSuggestions && search.length > 0 && (
                 <div className="absolute top-full left-0 w-full mt-1 bg-white border border-zinc-200 rounded-md shadow-lg z-50 animate-in fade-in zoom-in-95 duration-200">
@@ -136,7 +137,7 @@ const HeaderNav = () => {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" asChild className="relative h-9 w-9 text-slate-600 hover:text-slate-950 rounded-lg hover:bg-slate-100 transition-colors">
+                    <Button variant="ghost" size="icon" asChild className={`relative h-9 w-9 rounded-lg transition-colors ${HEADER_ICON_BUTTON_CLASS}`}>
                       <Link href="/dashboard/messages">
                         <Bell className="h-5 w-5" />
                         {unreadCount > 0 && (

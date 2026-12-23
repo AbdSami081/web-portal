@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { HEADER_ICON_BUTTON_CLASS } from "@/components/header-icon-button";
 
 interface HeaderModalActionProps {
   triggerIcon: React.ComponentType<any>;
@@ -41,7 +42,7 @@ export const HeaderModalAction: React.FC<HeaderModalActionProps> = ({
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 h-8 w-8 transition-all active:scale-95 shadow-xs hover:border-slate-300",
+                  HEADER_ICON_BUTTON_CLASS,
                   buttonClassName
                 )}
               >

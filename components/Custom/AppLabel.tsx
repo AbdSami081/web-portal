@@ -11,7 +11,7 @@ const AppLabel = React.forwardRef<
     <LabelPrimitive.Root
         ref={ref}
         className={cn(
-            "text-[12px] font-semibold text-zinc-500 tracking-wider mb-1 px-1 flex items-center gap-1",
+            "shrink-0 whitespace-nowrap text-[12px] leading-[20px] text-[#1f2937]",
             className
         )}
         {...props}

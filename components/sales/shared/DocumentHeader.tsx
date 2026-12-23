@@ -1183,8 +1183,8 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Customer */}
         {hasFieldAccess("CardCode") &&
           getFieldSettings(config.type, "headerFieds", "CardCode").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3">
-              <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            <div className="flex w-full min-w-0 items-center gap-0">
+              <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
                 Customer
               </AppLabel>
     
@@ -1193,8 +1193,7 @@ const hasFieldAccess = (fieldName: string) =>
                   id="card-code-field"
                   type="text"
                   {...register("CardCode")}
-                  className="h-7 w-48 min-w-0 rounded-md border-slate-200  text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-                  placeholder="Card code"
+                  className="h-7 w-48 min-w-0 rounded-sm border  bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                   disabled
                 />
     
@@ -1218,16 +1217,15 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Customer Name */}
         {hasFieldAccess("CardName") &&
           getFieldSettings(config.type, "headerFieds", "CardName").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3">
-              <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+            <div className="flex w-full min-w-0 items-center gap-0">
+              <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
                 Name
               </AppLabel>
     
               <Input
                 type="text"
                 {...register("CardName")}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
-                placeholder="Card name"
+                className="h-7 w-48 min-w-0 rounded-sm border  bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 disabled
               />
             </div>
@@ -1235,8 +1233,8 @@ const hasFieldAccess = (fieldName: string) =>
     
         {/* Branch */}
         {multiBranchEnabled && hasFieldAccess("BPLid") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-24 shrink-0 px-0 text-xs font-semibold text-slate-700">
               Branch
             </AppLabel>
     
@@ -1251,9 +1249,9 @@ const hasFieldAccess = (fieldName: string) =>
               }
             >
               <SelectTrigger
-                className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
               >
-                <SelectValue placeholder="Select branch" />
+                <SelectValue />
               </SelectTrigger>
     
               <SelectContent>
@@ -1278,17 +1276,16 @@ const hasFieldAccess = (fieldName: string) =>
       <div className="flex min-w-0 w-full flex-col gap-1 lg:items-end">
     
         {/* Document Search */}
-        <div className="flex w-full min-w-0 items-center gap-1 lg:justify-end">
+        <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
           {/* <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
             Search
           </AppLabel> */}
     
-          <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-2 lg:w-48 lg:flex-none">
             <Input
               ref={searchInputRef}
               type="text"
-              placeholder="Search document..."
-              className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+              className="h-7 flex-1 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none lg:w-auto"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               onKeyDown={(e) => {
@@ -1337,7 +1334,7 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Status */}
         {hasFieldAccess("DocStatus") &&
           getFieldSettings(config.type, "headerFieds", "DocStatus").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+            <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
               <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
                 Status
               </AppLabel>
@@ -1357,10 +1354,10 @@ const hasFieldAccess = (fieldName: string) =>
                 }
               >
                 <SelectTrigger
-                  className="!h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                  className="!h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                   data-fms-field="DocStatus"
                 >
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue />
                 </SelectTrigger>
     
                 <SelectContent>
@@ -1381,7 +1378,7 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Posting Date */}
         {hasFieldAccess("DocDate") &&
           getFieldSettings(config.type, "headerFieds", "DocDate").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+            <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
               <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
                 Posting Date
               </AppLabel>
@@ -1389,7 +1386,7 @@ const hasFieldAccess = (fieldName: string) =>
               <Input
                 type="date"
                 {...register("DocDate")}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                className="h-7 w-48 min-w-0 rounded-sm border  bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 disabled={
                   isHeaderDisabled ||
                   !getFieldSettings(config.type, "headerFieds", "DocDate").enable
@@ -1405,7 +1402,7 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Due Date */}
         {hasFieldAccess("DocDueDate") &&
           getFieldSettings(config.type, "headerFieds", "DocDueDate").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+            <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
               <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
                 {getDateLabel(config.type)}
               </AppLabel>
@@ -1413,7 +1410,7 @@ const hasFieldAccess = (fieldName: string) =>
               <Input
                 type="date"
                 {...register("DocDueDate")}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                className="h-7 w-48 min-w-0 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 disabled={
                   isHeaderDisabled ||
                   !getFieldSettings(config.type, "headerFieds", "DocDueDate").enable
@@ -1429,7 +1426,7 @@ const hasFieldAccess = (fieldName: string) =>
         {/* Document Date */}
         {hasFieldAccess("TaxDate") &&
           getFieldSettings(config.type, "headerFieds", "TaxDate").visible !== false && (
-            <div className="flex w-full min-w-0 items-center gap-3 lg:justify-end">
+            <div className="flex w-full min-w-0 items-center gap-0 lg:justify-end">
               <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
                 Document Date
               </AppLabel>
@@ -1437,7 +1434,7 @@ const hasFieldAccess = (fieldName: string) =>
               <Input
                 type="date"
                 {...register("TaxDate")}
-                className="h-7 w-48 min-w-0 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
+                className="h-7 w-48 min-w-0 rounded-sm border  bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                 disabled={
                   isHeaderDisabled ||
                   !getFieldSettings(config.type, "headerFieds", "TaxDate").enable
@@ -1511,24 +1508,68 @@ const hasFieldAccess = (fieldName: string) =>
           searchValue={listSearch}
         />
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         </>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

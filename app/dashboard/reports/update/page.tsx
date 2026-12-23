@@ -247,7 +247,7 @@ export default function ReportManagementPage() {
             onClick={() => setActiveTab("layout")}
             className={cn(
               "pb-3 text-sm font-medium transition-all relative px-1 flex items-center gap-2 border-b-2",
-              activeTab === "layout" ? "text-zinc-900 border-zinc-900 font-semibold" : "text-zinc-500 border-transparent hover:text-zinc-900"
+              activeTab === "layout" ? "text-white bg-[#1f3a52] border-[#1f3a52] font-semibold" : "text-slate-200 bg-[#121f2c] border-transparent hover:bg-[#121f2c]"
             )}
           >
             <File size={16} /> Imported Layouts
@@ -256,7 +256,7 @@ export default function ReportManagementPage() {
             onClick={() => setActiveTab("report")}
             className={cn(
               "pb-3 text-sm font-medium transition-all relative px-1 flex items-center gap-2 border-b-2",
-              activeTab === "report" ? "text-zinc-900 border-zinc-900 font-semibold" : "text-zinc-500 border-transparent hover:text-zinc-900"
+              activeTab === "report" ? "text-white bg-[#1f3a52] border-[#1f3a52] font-semibold" : "text-slate-200 bg-[#121f2c] border-transparent hover:bg-[#121f2c]"
             )}
           >
             <FileText size={16} /> Imported Reports

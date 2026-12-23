@@ -18,7 +18,7 @@ const DashboardLayout = ({
     <SidebarProvider>
       <RelationshipMapRouteWatcher />
       <AppSidebar />
-      <SidebarInset className="flex flex-col min-h-0 overflow-hidden">
+      <SidebarInset className="flex flex-col min-h-0 overflow-hidden bg-[#f3f4f6]">
         <NotificationProvider>
           <HeaderNav />
           <div className="flex-1 flex flex-col min-h-0 !mt-14  overflow-hidden">
@@ -26,7 +26,7 @@ const DashboardLayout = ({
               {children}
             </RouteGuard>
           </div>
-          <footer className="shrink-0 border-t border-zinc-200/60 bg-white px-4 py-1.5 text-[13px] font-medium tracking-wide text-zinc-400">
+          <footer className="shrink-0 border-t border-zinc-200/60 bg-transparent px-4 py-1.5 text-[13px] font-medium tracking-wide text-zinc-400">
             <div className="flex items-center justify-end gap-1.5">
               <VersionBadge className="mr-1" />
               <span>Powered by</span>

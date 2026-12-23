@@ -94,7 +94,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
 
 <Sidebar collapsible="icon" variant="sidebar" {...props}>
-  <SidebarHeader className="h-14 justify-center border-b p-0 px-2 group-data-[collapsible=icon]:px-0">
+  <SidebarHeader className="h-14 justify-center border-b border-white/10 p-0 px-2 group-data-[collapsible=icon]:px-0">
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
@@ -103,14 +103,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           className="h-12 gap-2.5 group-data-[collapsible=icon]:!size-12 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:!p-0"
         >
           <Link href="/dashboard">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-slate-800 text-sm font-bold text-white">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-white/12 text-sm font-bold text-white ring-1 ring-white/10">
               {companyName.charAt(0).toUpperCase()}
             </div>
             <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate text-sm font-semibold text-sidebar-foreground">
+              <span className="truncate text-[14px] font-semibold tracking-wide text-white">
                 {companyName}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-[11px] font-medium tracking-wide text-slate-400">
                 Company database
               </span>
             </div>
@@ -123,7 +123,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   <SidebarContent>
     <NavMain items={menuItems} />
   </SidebarContent>
-  <SidebarFooter>
+  <SidebarFooter className="border-t border-white/10 px-2 pt-2">
     <NavUser />
   </SidebarFooter>
 </Sidebar>

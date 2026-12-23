@@ -21,6 +21,7 @@ import LayoutPreviewModal from "@/modals/LayoutPreviewModal";
 import FMSSetupModal from "@/modals/FMSSetupModal";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
 import { getMenuUrlsByObjectCode } from "@/lib/menu-lookup";
+import { HEADER_ICON_BUTTON_CLASS } from "@/components/header-icon-button";
 
 interface Props {
   DocEntry: number;
@@ -127,9 +128,9 @@ const HeaderActions: React.FC<Props> = ({
                 variant="outline"
                 size="icon"
                 onClick={handleNewDocument}
-                className="h-8 w-8 border-slate-200 hover:bg-slate-100 hover:border-slate-300 transition-all"
+                className={HEADER_ICON_BUTTON_CLASS}
               >
-                <FilePlus2 className="w-4 h-4 text-slate-600" />
+                <FilePlus2 className="w-4 h-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">New Document</TooltipContent>
@@ -145,7 +146,7 @@ const HeaderActions: React.FC<Props> = ({
                   size="icon"
                   onClick={handlePrintClick}
                   disabled={!DocEntry || DocEntry === 0}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all disabled:opacity-40"
+                  className={HEADER_ICON_BUTTON_CLASS}
                 >
                   <Printer className="w-4 h-4" />
                 </Button>
@@ -171,11 +172,7 @@ const HeaderActions: React.FC<Props> = ({
                     }
                   }}
                   disabled={!DocEntry || DocEntry === 0}
-                  className={`h-8 w-8 transition-all disabled:opacity-40 ${
-                    isRelMapOpen
-                      ? "bg-sky-100 border-sky-400 text-sky-700 shadow-inner"
-                      : "border-slate-200 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-600"
-                  }`}
+                  className={HEADER_ICON_BUTTON_CLASS}
                 >
                   <GitFork className="w-4 h-4" />
                 </Button>
@@ -198,9 +195,9 @@ const HeaderActions: React.FC<Props> = ({
                     if (!FMS_FEATURE_ENABLED || !canUse("FMS")) return;
                     setFmsModalOpen(true);
                   }}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all"
+                  className={HEADER_ICON_BUTTON_CLASS}
                 >
-                  <SearchCode className="w-4 h-4 text-slate-600 hover:text-blue-600" />
+                  <SearchCode className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">FMS Setup (Alt+Shift+F2)</TooltipContent>
@@ -219,9 +216,9 @@ const HeaderActions: React.FC<Props> = ({
                     if (!canUse("FieldInspector")) return;
                     window.dispatchEvent(new CustomEvent("fms:toggle-inspector"));
                   }}
-                  className="h-8 w-8 border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 transition-all"
+                  className={HEADER_ICON_BUTTON_CLASS}
                 >
-                  <TextCursorInput className="w-4 h-4 text-slate-600 hover:text-blue-600" />
+                  <TextCursorInput className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Inspect field names (Alt+Shift+I)</TooltipContent>

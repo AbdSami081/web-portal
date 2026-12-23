@@ -2,7 +2,7 @@
 
 import DocumentFooter from "@/components/sales/shared/DocumentFooter";
 import { DocumentHeader } from "@/components/sales/shared/DocumentHeader";
-import { DocumentItems } from "@/components/sales/shared/DocumentItems";
+// import { DocumentItems } from "@/components/sales/shared/DocumentItems";
 import { SalesDocumentLayout } from "@/components/sales/shared/SalesDocumentLayout";
 import { QuotationFormData, quotationSchema } from "@/lib/schemas/quotationSchema";
 import { useSalesDocument } from "@/stores/sales/useSalesDocument";
@@ -19,6 +19,8 @@ import { useAuth } from "@/context/authContext";
 import { getAllFields } from "@/api+/sap/administration/administrationService";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { ReplicaDocumentItems } from "@/components/sales/shared/ReplicaDocumentItem";
+import { DocumentItems } from "@/components/sales/shared/DocumentItems";
 
 export default function NewQuotationPage() {
   const loadFromDocument = useSalesDocument((state) => state.loadFromDocument);
@@ -180,6 +182,7 @@ export default function NewQuotationPage() {
       docType={DocumentType.Quotation}
     >
       <DocumentHeader />
+  
       <DocumentItems />
       <DocumentFooter />
     </SalesDocumentLayout>

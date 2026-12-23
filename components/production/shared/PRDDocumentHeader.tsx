@@ -1718,12 +1718,12 @@ export function PRDDocumentHeader() {
       <div className="grid w-full min-w-0 grid-cols-1 items-start gap-x-8 gap-y-1 lg:grid-cols-2">
 
         {config.headerFields.reference && hasFieldAccess("Ref2") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Reference</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Reference</AppLabel>
             <Input
               type="text"
               {...register("Ref2")}
-              className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+              className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none"
               placeholder="Enter Reference"
               disabled={initialStatus === "boposClosed"}
             />
@@ -1731,23 +1731,23 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.docDate && hasFieldAccess("TaxDate") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">
               {docType === SAPDocumentType.ProductionOrder ? "Document Date" : "Posting Date"}
             </AppLabel>
-            <Input type="date" {...register("TaxDate")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none" disabled={initialStatus === "boposClosed"} />
+            <Input type="date" {...register("TaxDate")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100" disabled={initialStatus === "boposClosed"} />
           </div>
         )}
 
         {config.headerFields.type && hasFieldAccess("ProductionOrderType") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Type</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Type</AppLabel>
             <Select
               onValueChange={handleTypeChange}
               value={watch("ProductionOrderType") || "bopotStandard"}
               disabled={!!watch("AbsoluteEntry")}
             >
-              <SelectTrigger className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none">
+              <SelectTrigger className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
                 <SelectValue placeholder="Select Type" />
               </SelectTrigger>
               <SelectContent>
@@ -1764,8 +1764,8 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.productNo && hasFieldAccess("ItemNo") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Product No.</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Product No.</AppLabel>
             <div className="flex items-center gap-2 flex-1 relative">
               <Input id="item-no-field" type="text" {...register("ItemNo")} className="h-7 min-w-[180px] max-w-[220px] bg-gray-100 text-gray-500 cursor-not-allowed" readOnly />
               <div className="flex w-full min-w-0 items-center gap-3">
@@ -1800,12 +1800,12 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.search && (
-          <div className="flex w-full min-w-0 items-center gap-3">
+          <div className="flex w-full min-w-0 items-center gap-0">
             <div className="w-28 shrink-0 text-xs font-semibold text-slate-700" /> 
             <div className="flex items-center gap-2 flex-1">
               <Input
                 type="text"
-                className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+                className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 onKeyDown={(e) => {
@@ -1852,15 +1852,15 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.productDescription && hasFieldAccess("ProductDescription") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Description</AppLabel>
-            <Input type="text" {...register("ProductDescription")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none cursor-not-allowed" readOnly />
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Description</AppLabel>
+            <Input type="text" {...register("ProductDescription")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none cursor-not-allowed" readOnly />
           </div>
         )}
 
         {config.headerFields.status && hasFieldAccess("ProductionOrderStatus") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Status</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Status</AppLabel>
             <Controller
               name="ProductionOrderStatus"
               control={control}
@@ -1877,7 +1877,7 @@ export function PRDDocumentHeader() {
                   value={field.value || "boposPlanned"}
                   disabled={initialStatus === "boposClosed"}
                 >
-                  <SelectTrigger className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none">
+                  <SelectTrigger className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
                     <SelectValue placeholder="Select Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1910,8 +1910,8 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.plannedQuantity && hasFieldAccess("PlannedQuantity") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Planned Qty</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Planned Qty</AppLabel>
             <Controller
               name="PlannedQuantity"
               control={control}
@@ -1922,7 +1922,7 @@ export function PRDDocumentHeader() {
                   onChange={onChange}
                   onBlur={onBlur}
                   disabled={initialStatus === "boposClosed"}
-                  className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none"
+                  className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100"
                   placeholder="Enter Planned Qty"
                 />
               )}
@@ -1931,12 +1931,12 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.warehouse && hasFieldAccess("Warehouse") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Warehouse</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Warehouse</AppLabel>
             <div className="flex items-center gap-2 flex-1">
               <Input
                 type="text"
-                className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none cursor-not-allowed"
+                className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none cursor-not-allowed"
                 value={watch("Warehouse") || ""}
                 disabled={initialStatus === "boposClosed"}
                 readOnly
@@ -1956,19 +1956,19 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.priority && hasFieldAccess("Priority") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Priority</AppLabel>
-            <Input type="number" {...register("Priority")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none cursor-not-allowed" readOnly />
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Priority</AppLabel>
+            <Input type="number" {...register("Priority")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none cursor-not-allowed" readOnly />
           </div>
         )}
 
         {config.headerFields.project && hasFieldAccess("HeaderProject") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Project</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Project</AppLabel>
             <div className="flex items-center gap-2 flex-1">
               <Input
                 type="text"
-                className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none cursor-not-allowed"
+                className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none cursor-not-allowed"
                 value={watch("Project") || ""}
                 disabled
                 readOnly
@@ -1991,29 +1991,29 @@ export function PRDDocumentHeader() {
         )}
 
         {config.headerFields.orderDate && hasFieldAccess("CreationDate") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Order Date</AppLabel>
-            <Input type="date" {...register("CreationDate")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none" disabled={!!docNum} />
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Order Date</AppLabel>
+            <Input type="date" {...register("CreationDate")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100" disabled={!!docNum} />
           </div>
         )}
 
         {config.headerFields.startDate && hasFieldAccess("StartDate") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Start Date</AppLabel>
-            <Input type="date" {...register("StartDate")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none" disabled={!!docNum} />
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Start Date</AppLabel>
+            <Input type="date" {...register("StartDate")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100" disabled={!!docNum} />
           </div>
         )}
 
         {config.headerFields.dueDate && hasFieldAccess("DueDate") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Due Date</AppLabel>
-            <Input type="date" {...register("DueDate")} className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none" />
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Due Date</AppLabel>
+            <Input type="date" {...register("DueDate")} className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] text-sm font-medium text-slate-700 shadow-none" />
           </div>
         )}
 
         {config.headerFields.branch && multiBranchEnabled && hasFieldAccess("BPL_IDAssignedToInvoice") && (
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <AppLabel className="w-28 shrink-0 text-xs font-semibold text-slate-700">Branch</AppLabel>
+          <div className="flex w-full min-w-0 items-center gap-0">
+            <AppLabel className="w-28 shrink-0 px-0 text-xs font-semibold text-slate-700">Branch</AppLabel>
             <Select
               value={watchedBranch ? String(watchedBranch) : ""}
               onValueChange={(val) => {
@@ -2022,7 +2022,7 @@ export function PRDDocumentHeader() {
               }}
               disabled={initialStatus === "boposClosed"}
             >
-              <SelectTrigger className="h-7 min-w-0 flex-1 rounded-md border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 shadow-none">
+              <SelectTrigger className="h-7 min-w-0 flex-1 rounded-sm border bg-[#D0D3D6] px-3 py-0 text-sm font-medium text-slate-700 shadow-none disabled:cursor-default disabled:opacity-100">
                 <SelectValue placeholder="Select branch" />
               </SelectTrigger>
               <SelectContent>

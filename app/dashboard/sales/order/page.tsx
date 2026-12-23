@@ -1,10 +1,9 @@
 "use client"
 import DocumentFooter from "@/components/sales/shared/DocumentFooter";
 import { DocumentHeader } from "@/components/sales/shared/DocumentHeader";
-import { DocumentItems } from "@/components/sales/shared/DocumentItems";
+import {DocumentItems} from "@/components/sales/shared/DocumentItems";
 import { SalesDocumentLayout } from "@/components/sales/shared/SalesDocumentLayout";
 
-import { useRouter } from "next/navigation";
 import {
   QuotationFormData,
   quotationSchema,
@@ -19,9 +18,9 @@ import { DocumentType } from "@/types/master/DocumentType";
 import DummyDocumentItems from "@/components/sales/shared/DummyDocumentItem";
 import DummyDocumentFooter from "@/components/sales/shared/DummyDocumentFooter";
 import { DummyDocumentHeader } from "@/components/sales/shared/DummyDocumentHeader";
+import { ReplicaDocumentItems } from "@/components/sales/shared/ReplicaDocumentItem";
 
 export default function OrderPage() {
-  const router = useRouter();
   const fieldAccess = useSalesDocument((s) => s.fieldAccess);
 
   const defaultValues: QuotationFormData = {
@@ -130,7 +129,9 @@ export default function OrderPage() {
         docType={DocumentType.Order}
       >
         <DocumentHeader />
-        <DocumentItems />
+        {/* <DocumentItems /> */}
+        {/* <DummyDocumentItems /> */}
+        <ReplicaDocumentItems/>
         <DocumentFooter />
       </SalesDocumentLayout>
     </div>

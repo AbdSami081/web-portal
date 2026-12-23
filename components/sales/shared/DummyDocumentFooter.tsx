@@ -574,7 +574,8 @@ export default function DummyDocumentFooter() {
                                     </span>
 
                                     <span className="text-[11px] font-medium text-slate-500">
-                                        {commentsField.value?.length ?? 0} characters
+                                        {/* {commentsField.value?.length ?? 0} characters */}
+                                             {watch("Comments")?.length ?? 0}
                                     </span>
                                 </div>
                             </div>
