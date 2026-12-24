@@ -818,7 +818,7 @@ export function InvDocumentHeader() {
             <Input
               type="text"
               placeholder="Search document..."
-              className="h-7 w-32"
+              className="h-7 w-40"
               value={docNumSearch}
               onChange={(e) => setDocNumSearch(e.target.value)}
               disabled={isLoading}

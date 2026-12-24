@@ -783,7 +783,7 @@ console.log("UOM DEBUG", {
         </TabsList>
 
         <div className={ui.card}>
-        <div className="flex items-center gap-3 mb-1">
+        <div className="flex items-center gap-3">
           <AppLabel className="w-16 shrink-0">Type</AppLabel>
 
           <Select
@@ -818,12 +818,12 @@ console.log("UOM DEBUG", {
         </div>
         <TabsContent
           value="content"
-          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-4 min-w-0"
+          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-5 min-w-0"
         >
           {documentMode !== "service" ? (
             <div className="relative min-w-0 overflow-visible">
               {!isLineUpdateBlocked && !isTableDisabled && (
-                <div className="absolute -top-6 left-3 z-50">
+                <div className="absolute -top-5 left-3 z-50">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -941,7 +941,7 @@ console.log("UOM DEBUG", {
           ) : (
             <div className="relative min-w-0 overflow-visible">
               {!isLineUpdateBlocked && !isTableDisabled && (
-                <div className="absolute -top-6 left-3 z-50">
+                <div className="absolute -top-5 left-3 z-50">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>

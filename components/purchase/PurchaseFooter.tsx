@@ -106,7 +106,7 @@ export function PurchaseFooter() {
           </div>
           <Textarea
             id="Comments"
-            className="h-24 mt-4 max-w-95"
+            className="h-24 min-h-24 max-h-24 field-sizing-fixed resize-none overflow-y-auto mt-4 max-w-95"
             {...register("Comments")}
             onChange={(e) => {
               setValue("Comments", e.target.value);
@@ -118,196 +118,192 @@ export function PurchaseFooter() {
           />
         </div>
 
-        <div className={`${ui.panel} space-y-1`}>
+        <div className={`${ui.panel} flex flex-col [&>*]:border-b [&>*]:border-slate-200 [&>*]:pb-1 [&>*]:pt-1 [&>*:first-child]:pt-0 [&>*:last-child]:border-b-0 [&>*:last-child]:pb-0`}>
           {hasFieldAccess("TotalBeforeDiscount") && (
-          <div className="grid grid-cols-2 gap-2 items-center">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <AppLabel>Total Before Discount</AppLabel>
-            <div className="relative">
+            <div className="flex items-center gap-2">
               <Input
-                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
+                className="h-8 flex-1 text-right bg-slate-100 border-slate-200"
                 value={formatCurrency(TotalBeforeDiscount).replace(/[^\d.-]/g, '')}
                 disabled={true}
                 readOnly
               />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
             </div>
           </div>
           )}
 
           {hasFieldAccess("DiscountPercent") && (
-          <div className="grid grid-cols-2 gap-2 items-center">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <AppLabel>{config.isDownPayment ? "DPM" : "Discount"}</AppLabel>
             <div className="flex gap-2 items-center">
-              <div className="relative flex-[1.5]">
+              <div className="relative flex-[1.2]">
                 <Input
                   data-fms-field={config.isDownPayment ? "DownPaymentPercentage" : "DiscountPercent"}
                   type="number"
                   step="any"
                   min={0}
                   max={100}
-                  className="h-6 text-right pr-6"
+                  className="h-7 text-right pr-5 bg-white border-slate-200"
                   value={discountPercent}
                   onChange={(e) => setDiscountPercent(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
                   disabled={isFooterDisabled || isDiscountLocked}
                 />
-                <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">%</span>
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-500">%</span>
               </div>
-              <div className="relative flex-[2.5]">
-                <Input
-                  data-fms-field={config.isDownPayment ? "DownPaymentAmount" : "DiscountSum"}
-                  type="number"
-                  step="any"
-                  className="h-6 text-right pr-10"
-                  value={
-                    config.isDownPayment
-                      ? ((Number(TotalBeforeDiscount) * Number(discountPercent)) / 100).toFixed(2)
-                      : discSum.toFixed(2)
-                  }
-                  onChange={(e) => setDiscountSum(Number(e.target.value))}
-                  readOnly={config.isDownPayment}
-                  disabled={isFooterDisabled || isDiscountLocked || config.isDownPayment}
-                />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
-              </div>
+              <Input
+                data-fms-field={config.isDownPayment ? "DownPaymentAmount" : "DiscountSum"}
+                type="number"
+                step="any"
+                className="h-7 flex-[2] text-right bg-white border-slate-200"
+                value={
+                  config.isDownPayment
+                    ? ((Number(TotalBeforeDiscount) * Number(discountPercent)) / 100).toFixed(2)
+                    : discSum.toFixed(2)
+                }
+                onChange={(e) => setDiscountSum(Number(e.target.value))}
+                readOnly={config.isDownPayment}
+                disabled={isFooterDisabled || isDiscountLocked || config.isDownPayment}
+              />
+              <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
             </div>
           </div>
           )}
 
           {hasFieldAccess("TotalFreight") && (
-          <div className="grid grid-cols-2 gap-2 items-center">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <div className="flex items-center gap-1">
               <AppLabel>Freight</AppLabel>
             </div>
-            <div className="relative">
+            <div className="flex items-center gap-2">
               <Input
-                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
+                className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                 value={formatCurrency(TotalFreight)}
                 disabled={true}
                 readOnly
               />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
             </div>
           </div>
           )}
 
           {hasFieldAccess("Rounding") && (
-          <div className="grid grid-cols-2 gap-2 items-center">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <div className="flex items-center gap-2">
               <input type="checkbox" className="h-3 w-3" disabled={isFooterDisabled} />
               <AppLabel className="cursor-pointer">Rounding</AppLabel>
             </div>
-            <div className="relative">
+            <div className="flex items-center gap-2">
               <Input
                 type="number"
                 step="any"
-                className="h-6 text-right pr-10"
+                className="h-7 flex-1 text-right bg-white border-slate-200"
                 value={rounding}
                 onChange={(e) => setRounding(Number(e.target.value))}
                 disabled={isFooterDisabled}
               />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
             </div>
           </div>
           )}
 
           {hasFieldAccess("TaxTotal") && (
-          <div className="grid grid-cols-2 gap-2 items-center">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <AppLabel>Tax</AppLabel>
-            <div className="relative">
+            <div className="flex items-center gap-2">
               <Input
-                className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
+                className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                 value={TaxTotal.toFixed(2)}
                 disabled={true}
                 readOnly
               />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+              <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
             </div>
           </div>
           )}
 
           {hasFieldAccess("DocTotal") && (
-          <div className="grid grid-cols-2 gap-2 items-center border-t border-slate-300 pt-1">
+          <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
             <AppLabel className="font-bold text-sm">Total</AppLabel>
-            <div className="relative">
+            <div className="flex items-center gap-2">
               <Input
-                className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                className="h-8 flex-1 text-right bg-white font-bold text-slate-900 border-slate-300"
                 value={DocTotal.toFixed(2)}
                 disabled={true}
                 readOnly
               />
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
+              <span className="w-7 shrink-0 text-[10px] text-slate-900 font-black">{currency}</span>
             </div>
           </div>
           )}
 
           {isWTaxUiEnabled && (!isInvoiceOrDownPaymentInvoice || hasFieldAccess("WTaxAmount")) && (
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>WTax Amount</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={wtaxFooterAmount.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
           )}
 
           {isAPInvoice && hasFieldAccess("TotalDownPayment") && (
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Total Down Payment</AppLabel>
-              <div className="flex gap-2 items-center">
-                <div className="relative flex-1">
-                  <Input
-                    className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
-                    value={totalDownPayment.toFixed(2)}
-                    disabled
-                    readOnly
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
-                </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
+                  value={totalDownPayment.toFixed(2)}
+                  disabled
+                  readOnly
+                />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-6 w-8 px-0"
+                  className="h-7 w-7 px-0 shrink-0"
                   disabled={isFooterDisabled}
                   onClick={() => setIsDownPaymentPickerOpen(true)}
                 >
                   ...
                 </Button>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
           )}
 
           {isInvoiceOrDownPaymentInvoice && hasFieldAccess("AppliedAmount") && (
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Applied Amount</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-7 text-right bg-slate-100 border-slate-200 pr-10"
+                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
                   value={paidToDate.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-gray-500 font-bold">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-gray-500 font-bold">{currency}</span>
               </div>
             </div>
           )}
 
           {isInvoiceOrDownPaymentInvoice && hasFieldAccess("BalanceDue") && (
-            <div className="grid grid-cols-2 gap-2 items-center border-t border-slate-300 pt-1">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel className="font-bold text-sm">Balance Due</AppLabel>
-              <div className="relative">
+              <div className="flex items-center gap-2">
                 <Input
-                  className="h-7 text-right bg-white font-bold pr-10 border-slate-400"
+                  className="h-8 flex-1 text-right bg-white font-bold text-slate-900 border-slate-300"
                   value={balanceDue.toFixed(2)}
                   disabled
                   readOnly
                 />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-900 font-black">{currency}</span>
+                <span className="w-7 shrink-0 text-[10px] text-slate-900 font-black">{currency}</span>
               </div>
             </div>
           )}
