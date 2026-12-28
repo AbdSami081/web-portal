@@ -531,29 +531,36 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
 
           const cardCodeForWTax = String(resolvedDocument.CardCode || "");
           if (cardCodeForWTax) {
-            getBusinessPartnerFull(cardCodeForWTax).then(async (full) => {
-              setBpWTaxInfo(
-                full?.SubjectToWithholdingTax,
-                (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
-                full?.AccrualCriteria
-              );
+            const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
+              | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
+              | undefined;
+            const savedWTaxCodes = Array.from(new Set((savedWTax || []).map((r) => r.WTCode)));
 
-              const savedWTax = (resolvedDocument as any).WithholdingTaxDataCollection as
-                | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
-                | undefined;
-              if (savedWTax && savedWTax.length > 0) {
-                const codes = Array.from(new Set(savedWTax.map((r) => r.WTCode)));
-                const defs = await getWithholdingTaxCodes(codes);
-                const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
-                useWithholdingTaxStore.getState().hydrateFromSaved(
-                  savedWTax,
-                  defsByCode,
-                  String(resolvedDocument.DocDate || "").split("T")[0],
-                  usePurchaseDocument.getState().lines,
-                  (resolvedDocument as any).DocCurrency
+            Promise.all([
+              getBusinessPartnerFull(cardCodeForWTax),
+              savedWTaxCodes.length > 0 ? getWithholdingTaxCodes(savedWTaxCodes) : Promise.resolve([]),
+            ])
+              .then(([full, defs]) => {
+                setBpWTaxInfo(
+                  full?.SubjectToWithholdingTax,
+                  (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+                  full?.AccrualCriteria
                 );
-              }
-            });
+
+                if (savedWTax && savedWTax.length > 0) {
+                  const defsByCode = Object.fromEntries(defs.map((d) => [d.WTCode, d]));
+                  useWithholdingTaxStore.getState().hydrateFromSaved(
+                    savedWTax,
+                    defsByCode,
+                    String(resolvedDocument.DocDate || "").split("T")[0],
+                    usePurchaseDocument.getState().lines,
+                    (resolvedDocument as any).DocCurrency
+                  );
+                }
+              })
+              .catch((error) => {
+                console.error("Could not load withholding tax details for the document", error);
+              });
           }
         }
 
