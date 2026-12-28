@@ -485,7 +485,6 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
         return [
           DocumentType.PurchaseQuotation,
           DocumentType.PurchaseOrder,
-          DocumentType.APInvoice,
         ];
       case DocumentType.PurchaseQuotation:
         return [
