@@ -6,9 +6,6 @@ export interface ReportParameterValue {
   Description?: string;
 }
 
-// Shape of a parameter as PERSISTED by SAP_BUSINESS_ONE_WEB_API (the
-// @REPORTS_PARAMETERS UDT) and returned by GetReports/GetAuthorizedReports — used for
-// ReportData.Parameters below and by ReportParameterModal.tsx.
 export interface ReportParameter {
   U_ParamName: string;
   U_ComponentType: string;
@@ -97,11 +94,6 @@ export interface ReportAccessPayload {
   reportCodes: string[];
 }
 
-
-
-
-
-
 export const isEmbeddedQueryParam = (paramName: string): boolean =>
   /^@?\s*select\s+/i.test(paramName || "");
 
@@ -120,7 +112,6 @@ export const isSystemReportParameter = (paramName: string): boolean =>
 export const isSapInternalReportParameter = (paramName: string): boolean =>
   /^pm-/i.test((paramName || "").trim());
 
-/** Parameters the portal should show or persist (excludes system + internal Pm-*). */
 export const isUserPromptReportParameter = (paramName: string): boolean =>
   !isSystemReportParameter(paramName) && !isSapInternalReportParameter(paramName);
 
@@ -161,11 +152,6 @@ export const searchParameterValues = async (
   const response = await reportingApiClient.get(
     `api/reports/SearchParameterValues?${params.toString()}`
   );
-  // CrystalReportingAPI serializes this as lowercase ("value"/"description" -
-  // ReportParameterValueInfo's own JsonProperty names), not the PascalCase
-  // Value/Description every other consumer of ReportParameterValue expects (the
-  // persisted/live-refresh path already converts this correctly in generate/page.tsx) -
-  // map it here too so a live search/"Next" page doesn't render blank rows.
   const raw = response.data as { values?: { value: string; description?: string }[]; hasMore: boolean };
   return {
     values: (raw.values || []).map((v) => ({ Value: v.value, Description: v.description })),
@@ -261,25 +247,60 @@ export const getLayouts = async (objectCode: string | number): Promise<ReportDat
   }
 };
 
-export const downloadReport = async (payload: any) => {
+export type ReportOutputFormat = "pdf" | "excel" | "xlsx" | "xls";
+
+export interface RenderedReport {
+  blob: Blob;
+  url: string;
+  format: ReportOutputFormat;
+  extension: string;
+  contentType: string;
+}
+
+const REPORT_FORMAT_META: Record<ReportOutputFormat, { extension: string; contentType: string }> = {
+  pdf: { extension: ".pdf", contentType: "application/pdf" },
+  excel: {
+    extension: ".xlsx",
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  },
+  xlsx: {
+    extension: ".xlsx",
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  },
+  xls: { extension: ".xls", contentType: "application/vnd.ms-excel" },
+};
+
+export const renderReport = async (payload: any): Promise<RenderedReport> => {
+  const format = ((payload?.format || "pdf") as string).toLowerCase() as ReportOutputFormat;
+  const meta = REPORT_FORMAT_META[format] ?? REPORT_FORMAT_META.pdf;
+
   const normalized = {
     FilePath: payload?.FilePath,
     database: payload?.database ?? "",
-    format: payload?.format || "pdf",
+    format,
     parameters: payload?.parameters ?? payload?.Parameters ?? {},
   };
 
-  
   const response = await reportingApiClient.post(
     "api/reports/render",
     normalized,
     { responseType: "blob" }
   );
 
-  const blob = new Blob([response.data], { type: "application/pdf" });
-  const url = window.URL.createObjectURL(blob);
+  const blob = new Blob([response.data], { type: meta.contentType });
 
-  return url;
+  return {
+    blob,
+    url: window.URL.createObjectURL(blob),
+    format,
+    extension: meta.extension,
+    contentType: meta.contentType,
+  };
+};
+
+export const downloadReport = async (payload: any) => {
+  const rendered = await renderReport(payload);
+  return rendered.url;
 };
 
 export const updateComponent = async (payload: any) => {
@@ -298,6 +319,3 @@ export const deleteComponent = async (code: string, type: string, companyDB?: st
   const response = await apiClient.delete(`api/ReportingAPI/DeleteReportLayout?${params.toString()}`);
   return response.data;
 };
-
-
-

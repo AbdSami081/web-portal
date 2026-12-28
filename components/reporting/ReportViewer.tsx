@@ -2,19 +2,31 @@
 
 import React, { useState, useEffect } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  ZoomIn, 
-  ZoomOut, 
-  Download, 
-  Printer, 
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ZoomOut,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Printer,
   Loader2,
   Maximize,
   RotateCw,
+  Settings2,
   X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -25,9 +37,19 @@ interface ReportViewerProps {
   url: string;
   title?: string;
   onClose: () => void;
+  onRegenerate?: () => void;
+  onDownloadExcel?: () => void;
+  downloadingExcel?: boolean;
 }
 
-export default function ReportViewer({ url, title, onClose }: ReportViewerProps) {
+export default function ReportViewer({
+  url,
+  title,
+  onClose,
+  onRegenerate,
+  onDownloadExcel,
+  downloadingExcel,
+}: ReportViewerProps) {
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.2);
@@ -103,11 +125,56 @@ export default function ReportViewer({ url, title, onClose }: ReportViewerProps)
             <Button variant="ghost" size="icon" onClick={handlePrint} className="h-8 w-8 text-slate-400">
               <Printer className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={handleDownload} className="h-8 w-8 text-blue-600 hover:bg-blue-50">
-              <Download className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  disabled={downloadingExcel}
+                  className="h-8 gap-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-600 hover:bg-blue-50"
+                >
+                  {downloadingExcel ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
+                  Save As
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Save As
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleDownload} className="gap-2 text-xs font-semibold">
+                  <FileText className="h-4 w-4 text-red-500" />
+                  PDF
+                </DropdownMenuItem>
+                {onDownloadExcel && (
+                  <DropdownMenuItem
+                    onClick={onDownloadExcel}
+                    disabled={downloadingExcel}
+                    className="gap-2 text-xs font-semibold"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                    Excel
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
+
+        {onRegenerate && (
+          <Button
+            variant="outline"
+            onClick={onRegenerate}
+            className="h-9 gap-2 text-[10px] font-bold uppercase tracking-wider"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            Regenerate
+          </Button>
+        )}
 
         <Button 
           variant="ghost" 

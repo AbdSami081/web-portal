@@ -1,7 +1,7 @@
 "use client";
 
 import { ui } from "@/lib/ui/classes";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FilePlus2, Keyboard, Loader2, Printer, GitFork, SearchCode, TextCursorInput, ArrowLeftToLine, ArrowLeft, ArrowRight, ArrowRightToLine } from "lucide-react";
@@ -18,7 +18,7 @@ import { HeaderModalAction } from "../header-modal-action";
 import { KeyboardShortcutsContent } from "../keyboard-shortcuts-content";
 import { useAuth } from "@/context/authContext";
 import { clearDocNavParams } from "@/lib/docNavParams";
-import { getDocumentsList } from "@/api+/sap/common/documentService";
+import { navigateDocument } from "@/api+/sap/common/documentService";
 import LayoutPreviewModal from "@/modals/LayoutPreviewModal";
 import FMSSetupModal from "@/modals/FMSSetupModal";
 import { useRelationshipMapStore } from "@/stores/useRelationshipMapStore";
@@ -73,6 +73,11 @@ const HeaderActions: React.FC<Props> = ({
   const [fmsModalOpen, setFmsModalOpen] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
   const { isOpen: isRelMapOpen, openMap, closeMap } = useRelationshipMapStore();
+
+  const pathnameRef = useRef(pathname);
+  const objectCodeRef = useRef(objectCode);
+  pathnameRef.current = pathname;
+  objectCodeRef.current = objectCode;
 
   const activeSchema = schemaName || user?.companyDB || "";
   const isProduction =
@@ -194,103 +199,33 @@ const HeaderActions: React.FC<Props> = ({
     trackActivity("BUTTON_CLICK", pathname ?? undefined, { button: `Navigate: ${type}` });
     setIsNavigating(true);
     setActiveArrow(type);
+
+    // The user can switch module while this request is in flight. Anything resolved
+    // after that belongs to the page they left, so it must not be applied here.
+    const startedOnPath = pathname;
+    const startedObjectCode = objectCode;
+    const isStale = () =>
+      pathnameRef.current !== startedOnPath || objectCodeRef.current !== startedObjectCode;
+
     try {
-      const pageSize = 20;
-      const documents: {
-        DocEntry?: number;
-        DocNum?: number;
-        CardCode?: string;
-        [key: string]: unknown;
-      }[] = [];
-      let skip = 0;
-      let hasMore = true;
+      const navigated = await navigateDocument(resourceName, type, {
+        docEntry: isBusinessPartner ? undefined : DocEntry,
+        cardCode: isBusinessPartner ? currentDocumentKey ?? undefined : undefined,
+      });
 
-      while (hasMore) {
-        let page: {
-          DocEntry?: number;
-          DocNum?: number;
-          CardCode?: string;
-          [key: string]: unknown;
-        }[];
-        page = await getDocumentsList(resourceName, skip, pageSize) as typeof page;
-        hasMore = page.length === pageSize;
-        if (page.length === 0) break;
-        documents.push(...page);
-        skip += page.length;
+      if (isStale()) {
+        setIsNavigating(false);
+        setActiveArrow(null);
+        return;
       }
 
-      const normalizedDocuments = documents.map((document) => ({
-        ...document,
-        DocEntry: Number(
-          document.DocEntry ??
-            document.docEntry ??
-            document.AbsoluteEntry ??
-            document.absoluteEntry
-        ),
-        DocNum: Number(
-          document.DocNum ??
-            document.DocumentNumber ??
-            document.docNum ??
-            document.DocNumber
-        ),
-      }));
-
-      const orderedDocuments = isBusinessPartner
-        ? normalizedDocuments
-            .filter((document) => Boolean(document.CardCode?.trim()))
-            .sort((left, right) =>
-              String(left.CardCode).localeCompare(String(right.CardCode), undefined, {
-                numeric: true,
-                sensitivity: "base",
-              })
-            )
-        : normalizedDocuments
-            .filter(
-              (document) =>
-                Number.isFinite(Number(document.DocEntry)) && Number(document.DocNum) > 0
-            )
-            .sort((left, right) => Number(left.DocEntry) - Number(right.DocEntry));
-
-      let target: (typeof orderedDocuments)[number] | undefined;
-      if (isBusinessPartner) {
-        const currentIndex = orderedDocuments.findIndex(
-          (document) => document.CardCode === currentDocumentKey
-        );
-        switch (type) {
-          case "first":
-            target = orderedDocuments[0];
-            break;
-          case "last":
-            target = orderedDocuments[orderedDocuments.length - 1];
-            break;
-          case "previous":
-            target = currentIndex > 0 ? orderedDocuments[currentIndex - 1] : undefined;
-            break;
-          case "next":
-            target =
-              currentIndex >= 0 ? orderedDocuments[currentIndex + 1] : undefined;
-            break;
-        }
-      } else {
-        switch (type) {
-          case "first":
-            target = orderedDocuments[0];
-            break;
-          case "last":
-            target = orderedDocuments[orderedDocuments.length - 1];
-            break;
-          case "previous":
-            target = orderedDocuments.filter(
-              (document) => Number(document.DocEntry) < DocEntry
-            ).pop();
-            break;
-          case "next":
-            target = orderedDocuments.find(
-              (document) => Number(document.DocEntry) > DocEntry
-            );
-            break;
-        }
-      }
+      const target = navigated
+        ? {
+            ...navigated,
+            DocEntry: Number(navigated.DocEntry ?? navigated.AbsoluteEntry),
+            DocNum: Number(navigated.DocNum ?? navigated.DocumentNumber),
+          }
+        : undefined;
 
       if (isBusinessPartner ? !target?.CardCode : !target?.DocNum) {
         toast.info("No document found in that direction.");

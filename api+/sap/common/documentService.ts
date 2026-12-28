@@ -32,3 +32,33 @@ export const getDocumentsList = async (
     throw error;
   }
 };
+export type DocumentNavigationDirection = "first" | "previous" | "next" | "last";
+
+export interface NavigatedDocument {
+  DocEntry?: number;
+  DocNum?: number;
+  AbsoluteEntry?: number;
+  DocumentNumber?: number;
+  CardCode?: string;
+  CardName?: string;
+  [key: string]: unknown;
+}
+
+export const navigateDocument = async (
+  resourceName: string,
+  direction: DocumentNavigationDirection,
+  current: { docEntry?: number; cardCode?: string } = {}
+): Promise<NavigatedDocument | null> => {
+  const res = await apiClient.get(`api/Documents/navigate/${resourceName}`, {
+    params: {
+      direction,
+      docEntry: current.docEntry ?? undefined,
+      cardCode: current.cardCode || undefined,
+    },
+    timeout: 30000,
+  });
+
+  const raw = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  if (!raw?.found || !raw?.document) return null;
+  return raw.document as NavigatedDocument;
+};

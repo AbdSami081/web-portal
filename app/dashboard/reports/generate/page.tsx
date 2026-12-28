@@ -14,10 +14,11 @@ import {
   X
 } from "lucide-react";
 import { useAuth } from "@/context/authContext";
-import { getAuthorizedReports, getReports, downloadReport, getReportParameters, isEmbeddedQueryParam, isSapInternalReportParameter, ReportData, ReportParameter } from "@/api+/sap/reporting/reportingService";
+import { getAuthorizedReports, getReports, renderReport, getReportParameters, isEmbeddedQueryParam, isSapInternalReportParameter, ReportData, ReportParameter } from "@/api+/sap/reporting/reportingService";
 import ReportViewer from "@/components/reporting/ReportViewer";
 import { cn } from "@/lib/utils";
 import ReportParameterModal from "@/modals/ReportParameterModal";
+import { formatReportWorkbook } from "@/lib/reporting/excelFormatting";
 
 type SortOrder = "asc" | "desc";
 
@@ -38,6 +39,14 @@ export default function ReportGeneratePage() {
   const [selectedReport, setSelectedReport] = useState<ReportData | null>(null);
   const [paramValues, setParamValues] = useState<Record<string, string>>({});
   const [generating, setGenerating] = useState(false);
+
+  const [paramCache, setParamCache] = useState<Record<string, Record<string, string>>>({});
+  const [activeReport, setActiveReport] = useState<ReportData | null>(null);
+  const [activeParams, setActiveParams] = useState<Record<string, string>>({});
+  const [downloadingExcel, setDownloadingExcel] = useState(false);
+
+  const cacheKeyFor = (report: ReportData | null) =>
+    String(report?.Code ?? report?.U_ReportCode ?? "");
 
   useEffect(() => {
     if (user?.empId) {
@@ -129,9 +138,10 @@ export default function ReportGeneratePage() {
 
       setSelectedReport({ ...report, Parameters: resolvedParams });
 
+      const remembered = paramCache[cacheKeyFor(report)] || {};
       const initialValues: Record<string, string> = {};
       resolvedParams.forEach(p => {
-        initialValues[p.U_ParamName] = "";
+        initialValues[p.U_ParamName] = remembered[p.U_ParamName] ?? "";
       });
       setParamValues(initialValues);
       setShowParamModal(true);
@@ -145,7 +155,7 @@ export default function ReportGeneratePage() {
       report: ReportData,
       parameters: Record<string, string> = {}
     ) => {
-      setPrintingId(selectedReport?.U_ReportCode!);
+      setPrintingId(report.U_ReportCode!);
       setSelectedReportName(report.U_FileName || "Report");
 
       try {
@@ -158,9 +168,14 @@ export default function ReportGeneratePage() {
           parameters,
         };
 
-        const pdfUrl = await downloadReport(payload);
+        const rendered = await renderReport(payload);
 
-        setViewerUrl(pdfUrl);
+        setViewerUrl(prev => {
+          if (prev) URL.revokeObjectURL(prev);
+          return rendered.url;
+        });
+        setActiveReport(report);
+        setActiveParams(parameters);
       } catch (error) {
         toast.error("Generation Failed", {
           description: "Check reporting service logs",
@@ -195,6 +210,7 @@ export default function ReportGeneratePage() {
     setGenerating(true);
     setPrintingId(selectedReport.U_ReportCode!);
     setShowParamModal(false);
+    setParamCache(prev => ({ ...prev, [cacheKeyFor(selectedReport)]: paramValues }));
 
     try {
       setSelectedReportName(selectedReport.U_FileName || "Report");
@@ -207,26 +223,76 @@ export default function ReportGeneratePage() {
         format: "pdf",
         parameters: parametersObject,
       };
-      
-      const pdfUrl = await downloadReport(payload);
 
-      setViewerUrl(pdfUrl);
+      const rendered = await renderReport(payload);
+
+      setViewerUrl(prev => {
+        if (prev) URL.revokeObjectURL(prev);
+        return rendered.url;
+      });
+      setActiveReport(selectedReport);
+      setActiveParams(parametersObject);
     } catch (error) {
       toast.error("Generation Failed", {
         description: "Check reporting service logs",
       });
     } finally {
       setGenerating(false);
-      setSelectedReport(null);
-      setParamValues({});
       setPrintingId(null);
     }
   };
 
     const closeParamModal = () => {
+      if (selectedReport) {
+        setParamCache(prev => ({ ...prev, [cacheKeyFor(selectedReport)]: paramValues }));
+      }
       setShowParamModal(false);
-      setSelectedReport(null);
-      setParamValues({});
+    };
+
+    const handleRegenerate = () => {
+      if (!activeReport) return;
+      const remembered = paramCache[cacheKeyFor(activeReport)] || activeParams;
+      setSelectedReport(activeReport);
+      setParamValues({ ...remembered });
+      setShowParamModal(true);
+    };
+
+    const handleDownloadExcel = async () => {
+      if (!activeReport) return;
+      setDownloadingExcel(true);
+      try {
+        const fullPath = `${activeReport.U_FilePath}\\${activeReport.U_ActualFileName}`;
+        const rendered = await renderReport({
+          FilePath: fullPath,
+          database: user?.companyDB,
+          format: "xlsx",
+          parameters: activeParams,
+        });
+
+        URL.revokeObjectURL(rendered.url);
+
+        let outputBlob = rendered.blob;
+        try {
+          outputBlob = await formatReportWorkbook(rendered.blob);
+        } catch (formatError) {
+          console.error("Excel formatting failed, saving unformatted file", formatError);
+        }
+
+        const downloadUrl = URL.createObjectURL(outputBlob);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = `${activeReport.U_FileName || "Report"}${rendered.extension}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+      } catch (error) {
+        toast.error("Excel export failed", {
+          description: "Check reporting service logs",
+        });
+      } finally {
+        setDownloadingExcel(false);
+      }
     };
 
   const toggleSort = () => setSortOrder(prev => prev === "asc" ? "desc" : "asc");
@@ -269,13 +335,18 @@ export default function ReportGeneratePage() {
       <main className="flex-1 flex flex-col min-h-0 min-w-0 w-full max-w-[1600px] mx-auto overflow-hidden">
         {viewerUrl ? (
           <div className="flex-1 m-6 bg-white border rounded-xl overflow-hidden shadow-sm flex flex-col">
-            <ReportViewer 
-              url={viewerUrl} 
+            <ReportViewer
+              url={viewerUrl}
               title={selectedReportName}
+              onRegenerate={activeReport ? handleRegenerate : undefined}
+              onDownloadExcel={activeReport ? handleDownloadExcel : undefined}
+              downloadingExcel={downloadingExcel}
               onClose={() => {
                 setViewerUrl(null);
                 URL.revokeObjectURL(viewerUrl);
-              }} 
+                setActiveReport(null);
+                setActiveParams({});
+              }}
             />
           </div>
         ) : (
