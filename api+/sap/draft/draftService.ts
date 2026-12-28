@@ -44,7 +44,7 @@ export interface DraftRow {
 }
 
 
-const normalizeDraftObjectCode = (code: string): string =>
+export const normalizeDraftObjectCode = (code: string): string =>
   (code || "")
     .trim()
     .toLowerCase()
@@ -182,6 +182,7 @@ export const getAllDrafts = async (
   if (docType) params.set("docType", docType);
 
   const res = await apiClient.get(`api/Documents/getAll/draftsdocs?${params.toString()}`);
+  console.log(res,"response")
 
   return (res.data?.value ?? []).map((d: any) => ({
     id: d.DocEntry,

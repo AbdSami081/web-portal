@@ -24,6 +24,8 @@ export interface InventoryDocumentLine {
     FisrtBin?: string;
     Quantity: number;
     OnHand?: number;
+    CommittedQty?: number;
+    OrderedQty?: number;
     ItemCost?: number;
     UoMCode?: string;
     UgpEntry?: number;
@@ -41,6 +43,10 @@ export interface InventoryDocumentLine {
     BaseType?: number;
     BaseEntry?: number;
     BaseLine?: number;
+    // Base Order Qty (new column): the quantity on the base document this line
+    // was drawn from (Goods Issue/Good Receipt/Inventory Transfer); blank when
+    // manually created.
+    BaseQuantity?: number;
     LineTotal?: number;
     SerialNumbers?: any[];
     BatchNumbers?: any[];

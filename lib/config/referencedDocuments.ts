@@ -28,6 +28,7 @@ const CONFIRMED_URLS = new Set([
   "/dashboard/inventory/transfer-request",
   "/dashboard/inventory/transfer",
   "/dashboard/inventory/Good_Issue",
+  "/dashboard/inventory/good_receipt",
   "/dashboard/production/production-order",
 ]);
 
@@ -49,6 +50,7 @@ const RESOURCE_BY_URL: Record<string, { resource: string; sapCode: string; hasBu
   "/dashboard/inventory/transfer-request": { resource: "InventoryTransferRequests", sapCode: "1250000001", hasBusinessPartner: true },
   "/dashboard/inventory/transfer": { resource: "StockTransfers", sapCode: "67", hasBusinessPartner: true },
   "/dashboard/inventory/Good_Issue": { resource: "InventoryGenExits", sapCode: "60", hasBusinessPartner: false },
+  "/dashboard/inventory/good_receipt": { resource: "InventoryGenEntries", sapCode: "59", hasBusinessPartner: false },
   "/dashboard/production/production-order": { resource: "ProductionOrders", sapCode: "202", hasBusinessPartner: false },
 };
 

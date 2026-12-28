@@ -34,7 +34,10 @@ import { hasInvalidPrice } from "@/lib/sap/helpers/priceValidationHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { resolveBranchForWarehouse } from "@/lib/sap/helpers/branchHelper";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
-import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
+import {
+  fetchItemsByCodesBulk,
+  expandChildItemCodes,
+} from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { BulkResultModal, type BulkResultRow } from "@/components/shared/BulkResultModal";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
@@ -180,12 +183,22 @@ export function PurchaseItems() {
       const initialOnHand = whRecord
         ? (whRecord.Qty ?? whRecord.qty ?? 0)
         : 0;
+      // Committed Qty / Ordered Qty (new columns): same per-warehouse source as
+      // OnHand above. Backend doesn't send a per-warehouse breakdown, so this
+      // falls back to the item's total across all warehouses.
+      const initialCommittedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any).IsCommited ?? 0) : 0;
+      const initialOrderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any).OnOrder ?? 0) : 0;
 
       addLine({
         ItemCode: item.ItemCode,
         ItemName: item.ItemName || item.ItemDescription || "",
-        Quantity: 1,
+        // BOM child items (added by ItemSelectorDialog) carry their component
+        // quantity on item.Quantity; a normally picked item has none, so it
+        // falls back to 1 as before.
+        Quantity: (item as any).Quantity || 1,
         OnHand: initialOnHand,
+        CommittedQty: initialCommittedQty,
+        OrderedQty: initialOrderedQty,
         Price: price,
         TaxCode: targetTaxCode,
         TaxRate: taxRate,
@@ -253,34 +266,41 @@ export function PurchaseItems() {
       (done, total) => toast.loading(`Looking up items... ${done}/${total}`, { id: toastId })
     );
 
-    const newLines: typeof lines = [];
-    const resultRows: BulkResultRow[] = [];
+    // BOM items pasted from Excel also need their components added as extra
+    // rows (same behavior as picking a BOM item from ItemSelectorDialog).
+    // ChildItems only carries ItemCode/ItemName/BOM-Quantity, so fetch their
+    // full item-master details the same way a normally pasted item gets them.
+    const childDetailsByCode = await expandChildItemCodes(itemsByCode.values());
 
-    for (const row of parsedRows) {
-      const item = itemsByCode.get(row.itemCode);
-      if (!item) {
-        resultRows.push({ label: row.itemCode, status: "error", detail: "Item not found" });
-        continue;
-      }
-
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
+    const buildLine = (
+      item: Item,
+      quantity: number,
+      opts: { pastedPrice?: number; discountPercent?: number; pastedWarehouse?: string } = {}
+    ) => {
+      const price = opts.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || defaultPurchaseItemTaxCode || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
-      const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
+      const defaultWhsLine = opts.pastedWarehouse || item.DefaultWhse || firstWhs;
       const qtyInWhs = item.QtyInWhs || [];
       const whRecord = qtyInWhs.find(
         (w: any) => (w.WarehouseCode || w.warehouseCode) === defaultWhsLine
       );
       const initialOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
+      // Backend doesn't send per-warehouse Committed/Ordered - fall back to the
+      // item's total across all warehouses so the column isn't always 0.
+      const initialCommittedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any).IsCommited ?? 0) : 0;
+      const initialOrderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any).OnOrder ?? 0) : 0;
 
-      newLines.push({
+      return {
         ItemCode: item.ItemCode,
         ItemName: item.ItemName || item.ItemDescription || "",
-        Quantity: row.quantity,
+        Quantity: quantity,
         OnHand: initialOnHand,
+        CommittedQty: initialCommittedQty,
+        OrderedQty: initialOrderedQty,
         Price: price,
-        DiscountPercent: row.discountPercent,
+        DiscountPercent: opts.discountPercent || 0,
         TaxCode: targetTaxCode,
         TaxRate: taxRate,
         WarehouseCode: defaultWhsLine,
@@ -292,8 +312,41 @@ export function PurchaseItems() {
         ManBtchNum: item.ManBtchNum,
         QtyInWhs: qtyInWhs,
         ...(needsRequiredDate && { RequiredDate: lineRequiredDate }),
-      } as (typeof lines)[number]);
+      } as (typeof lines)[number];
+    };
+
+    const newLines: typeof lines = [];
+    const resultRows: BulkResultRow[] = [];
+
+    for (const row of parsedRows) {
+      const item = itemsByCode.get(row.itemCode);
+      if (!item) {
+        resultRows.push({ label: row.itemCode, status: "error", detail: "Item not found" });
+        continue;
+      }
+
+      newLines.push(
+        buildLine(item, row.quantity, {
+          pastedPrice: row.pastedPrice,
+          discountPercent: row.discountPercent,
+          pastedWarehouse: row.pastedWarehouse,
+        })
+      );
       resultRows.push({ label: `${item.ItemCode} — qty ${row.quantity}`, status: "success", detail: "Added" });
+
+      const children = Array.isArray((item as any).ChildItems) ? (item as any).ChildItems : [];
+      children.forEach((child: any) => {
+        const childQty = (child.Quantity || 1) * row.quantity;
+        const childItem = childDetailsByCode.get(child.ItemCode) ||
+          ({ ItemCode: child.ItemCode, ItemName: child.ItemName } as Item);
+
+        newLines.push(buildLine(childItem, childQty));
+        resultRows.push({
+          label: `${child.ItemCode} — qty ${childQty} (BOM child of ${item.ItemCode})`,
+          status: "success",
+          detail: "Added",
+        });
+      });
     }
 
     if (newLines.length > 0) {
@@ -351,6 +404,8 @@ export function PurchaseItems() {
     ...(isPurchaseRequestDocType ? [{ key: "LineVendor", title: "Vendor", width: 160 }] : []),
     { key: "Quantity", title: "Qty", width: 100 },
     { key: "OnHand", title: "Qty In Whs", width: 100 },
+    { key: "CommittedQty", title: "Committed Qty in Whs", width: 160 }, // wider than default 100 - header text was getting cramped/truncated
+    { key: "OrderedQty", title: "Ordered Qty in Whs", width: 160 }, // wider than default 100 - header text was getting cramped/truncated
     { key: "RemainingOpenQuantity", title: "Open Qty", width: 100 },
     { key: "Price", title: "Unit Price", width: 120 },
     { key: "OpenAmount", title: "Open Amount", width: 150 },

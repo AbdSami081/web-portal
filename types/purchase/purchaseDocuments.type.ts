@@ -176,6 +176,9 @@ export interface PurchaseDocumentLine {
   BaseType?: number;
   BaseEntry?: number;
   BaseLine?: number;
+  // Base Order Qty (new column): the quantity on the base document this line was
+  // drawn from (GRPO/Invoice/Credit Memo/Return); blank when manually created.
+  BaseQuantity?: number;
   WTLiable?: boolean;
 }
 

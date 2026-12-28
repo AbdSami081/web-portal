@@ -73,6 +73,11 @@ function buildDocumentLines(
     }
 
     if (line.Project) baseFields.ProjectCode = line.Project;
+    // Bin Location: frontend-only field (see InvDocumentItemRow), but it must still be
+    // sent so a draft (and the created document) round-trips it back on reload instead
+    // of losing it - same fields the direct/simple form captures must survive the
+    // draft-link flow too.
+    if (line.FromBinLoc) baseFields.FromBinLoc = line.FromBinLoc;
 
     if (isPatch) {
       // Existing lines carry their SAP LineNum - the backend sends
@@ -204,6 +209,11 @@ function buildGoodIssueLines(
       baseFields.AccountName = line.AccountName || "";
     }
     applyDistributionFields(line, baseFields);
+    // Bin Location: frontend-only field (see InvDocumentItemRow), but it must still be
+    // sent so a draft (and the created document) round-trips it back on reload instead
+    // of losing it - same fields the direct/simple form captures must survive the
+    // draft-link flow too.
+    if (line.FromBinLoc) baseFields.FromBinLoc = line.FromBinLoc;
 
     if (isPatch) {
       if (line.LineNum !== undefined && line.LineNum !== null && Number(line.LineNum) >= 0) {

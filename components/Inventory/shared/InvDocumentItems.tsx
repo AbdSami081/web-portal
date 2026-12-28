@@ -27,7 +27,10 @@ import { BatchNumberSelectionDialog } from "@/modals/BatchNumberSelectionDialog"
 import { toast } from "sonner";
 import { linesNeedBatchAllocation } from "@/lib/sap/helpers/serialBatchHelper";
 import { useApprovalSettings } from "@/hooks/useApprovalSettings";
-import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
+import {
+  fetchItemsByCodesBulk,
+  expandChildItemCodes,
+} from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
@@ -50,6 +53,7 @@ export function InvDocumentItems() {
   const isTransferRequest = config.type === DocumentType.InvTransferReq;
   const { multiBranchEnabled } = useApprovalSettings();
   const uoms = useUoMStore((state) => state.uoms);
+  const loadUoMGroups = useUoMStore((state) => state.loadUoMGroups);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("content");
 
@@ -69,6 +73,10 @@ export function InvDocumentItems() {
     window.addEventListener("click", handleClickOutside);
     return () => window.removeEventListener("click", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    loadUoMGroups();
+  }, [loadUoMGroups]);
 
   const handleRowContextMenu = (e: React.MouseEvent, line: any) => {
     e.preventDefault();
@@ -111,6 +119,7 @@ export function InvDocumentItems() {
         { key: "ItemCode",  title: "Item",        width: 180 },
         { key: "Dscription",title: "Description", width: 300 },
         { key: "WhsCode",   title: "Warehouse",   width: 180 },
+        { key: "FromBinLoc",title: "Bin Location",width: 140 },
         { key: "BPLid",     title: "Branch",      width: 90  },
         { key: "Quantity",  title: "Quantity",    width: 140 },
         { key: "OnHand",    title: "Qty In Whs",  width: 120 },
@@ -131,12 +140,18 @@ export function InvDocumentItems() {
         { key: "Dscription",title: "Description",  width: 300 },
         { key: "FromWhsCode",title: "From Whs",     width: 180 },
         { key: "WhsCode",   title: "To Whs",       width: 180 },
+        { key: "FromBinLoc",title: "Bin Location", width: 140 },
         { key: "BPLid",     title: "Branch",       width: 90  },
         { key: "Quantity",  title: "Quantity",     width: 140 },
         { key: "OnHand",    title: "Qty In Whs",   width: 120 },
-        ...(isTransferRequest ? [{ key: "OpenQty", title: "Open Qty", width: 120 }] : []),
+        ...(isTransferRequest ? [
+          { key: "CommittedQty", title: "Committed Qty in Whs", width: 130 },
+          { key: "OrderedQty", title: "Ordered Qty in Whs", width: 130 },
+          { key: "OpenQty", title: "Open Qty", width: 120 },
+        ] : []),
         { key: "UoMCode",   title: "UoM Code",     width: 140 },
         { key: "UoMName",   title: "UoM Name",     width: 140 },
+        { key: "UoMGroupName", title: "UoM Group", width: 140 },
         { key: "Project",   title: "Project",      width: 140 },
         ...(isGoodReceipt
           ? [
@@ -159,7 +174,10 @@ export function InvDocumentItems() {
     items.forEach((item: Item) => {
       const price = item.Prices?.[0]?.PriceAmount || 0.0;
       const defaultWhsLine = item.DefaultWhse || firstWhs;
-      const quantity = 1;
+      // BOM child items (added by ItemSelectorDialog) carry their component
+      // quantity on item.Quantity; a normally picked item has none, so it
+      // falls back to 1 as before.
+      const quantity = (item as any).Quantity || 1;
       const uomCode = resolveUoMPreferModuleName(
         item.CntUnitMsr,
         uoms,
@@ -176,6 +194,10 @@ export function InvDocumentItems() {
         (w: any) => (w.WarehouseCode || w.warehouseCode) === whsCode
       );
       const initialOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
+      // Backend doesn't send per-warehouse Committed/Ordered - fall back to the
+      // item's total across all warehouses so the column isn't always 0.
+      const initialCommittedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any).IsCommited ?? 0) : 0;
+      const initialOrderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any).OnOrder ?? 0) : 0;
       const branchId = warehouses.find((w: any) => w.WhsCode === whsCode)?.BPLid;
 
       addLine({
@@ -189,6 +211,8 @@ export function InvDocumentItems() {
         BPLid: branchId,
         Quantity: quantity,
         OnHand: initialOnHand,
+        CommittedQty: initialCommittedQty,
+        OrderedQty: initialOrderedQty,
         ItemCost: price,
         LineTotal: quantity * price,
         UoMCode: uomCode,
@@ -238,17 +262,14 @@ export function InvDocumentItems() {
       (done, total) => toast.loading(`Looking up items... ${done}/${total}`, { id: toastId })
     );
 
-    const newLines: typeof lines = [];
-    const notFoundItems: string[] = [];
+    // BOM items pasted from Excel also need their components added as extra
+    // rows (same behavior as picking a BOM item from ItemSelectorDialog).
+    // ChildItems only carries ItemCode/ItemName/BOM-Quantity, so fetch their
+    // full item-master details the same way a normally pasted item gets them.
+    const childDetailsByCode = await expandChildItemCodes(itemsByCode.values());
 
-    for (const row of parsedRows) {
-      const item = itemsByCode.get(row.itemCode);
-      if (!item) {
-        notFoundItems.push(row.itemCode);
-        continue;
-      }
-
-      const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
+    const buildLine = (item: Item, quantity: number, pastedWarehouse?: string) => {
+      const defaultWhsLine = pastedWarehouse || item.DefaultWhse || firstWhs;
       const uomCode = resolveUoMPreferModuleName(
         item.CntUnitMsr,
         uoms,
@@ -262,10 +283,14 @@ export function InvDocumentItems() {
       const whsCode = isGoodIssue ? (toWarehouse || defaultWhsLine) : (fromWarehouse || defaultWhsLine);
       const whRecord = qtyInWhs.find((w: any) => (w.WarehouseCode || w.warehouseCode) === whsCode);
       const initialOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
+      // Backend doesn't send per-warehouse Committed/Ordered - fall back to the
+      // item's total across all warehouses so the column isn't always 0.
+      const initialCommittedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any).IsCommited ?? 0) : 0;
+      const initialOrderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any).OnOrder ?? 0) : 0;
       const branchId = warehouses.find((w: any) => w.WhsCode === whsCode)?.BPLid;
       const price = item.Prices?.[0]?.PriceAmount || 0.0;
 
-      newLines.push({
+      return {
         ItemCode: item.ItemCode,
         Dscription: item.ItemName || item.ItemDescription || "",
         ...(isGoodIssue ? {} : { FromWhsCode: fromWhs }),
@@ -274,10 +299,12 @@ export function InvDocumentItems() {
         FisrtBin: "",
         WhsCode: whsCode,
         BPLid: branchId,
-        Quantity: row.quantity,
+        Quantity: quantity,
         OnHand: initialOnHand,
+        CommittedQty: initialCommittedQty,
+        OrderedQty: initialOrderedQty,
         ItemCost: price,
-        LineTotal: row.quantity * price,
+        LineTotal: quantity * price,
         UoMCode: uomCode,
         UgpEntry: item.UgpEntry,
         unitMsr: uomCode,
@@ -285,7 +312,29 @@ export function InvDocumentItems() {
         QtyInWhs: qtyInWhs,
         ManSerNum: item.ManSerNum,
         ManBtchNum: item.ManBtchNum,
-      } as (typeof lines)[number]);
+      } as (typeof lines)[number];
+    };
+
+    const newLines: typeof lines = [];
+    const notFoundItems: string[] = [];
+
+    for (const row of parsedRows) {
+      const item = itemsByCode.get(row.itemCode);
+      if (!item) {
+        notFoundItems.push(row.itemCode);
+        continue;
+      }
+
+      newLines.push(buildLine(item, row.quantity, row.pastedWarehouse));
+
+      const children = Array.isArray((item as any).ChildItems) ? (item as any).ChildItems : [];
+      children.forEach((child: any) => {
+        const childQty = (child.Quantity || 1) * row.quantity;
+        const childItem = childDetailsByCode.get(child.ItemCode) ||
+          ({ ItemCode: child.ItemCode, ItemName: child.ItemName } as Item);
+
+        newLines.push(buildLine(childItem, childQty, row.pastedWarehouse));
+      });
     }
 
     if (newLines.length > 0) {
