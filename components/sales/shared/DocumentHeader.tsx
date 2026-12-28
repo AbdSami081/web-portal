@@ -639,12 +639,12 @@ const hasFieldAccess = (fieldName: string) =>
             </div>
           </div>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full items-center justify-end gap-1">
         <Input
           ref={searchInputRef}
           type="text"
           placeholder="Search document..."
-          className="h-7 w-32"
+          className="h-7 w-32 min-w-0"
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}
           disabled={isLoading}

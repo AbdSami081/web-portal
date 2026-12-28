@@ -814,11 +814,11 @@ export function InvDocumentHeader() {
 
       <div className="flex flex-col gap-1 w-full lg:w-1/2">
         <div className="flex flex-col gap-2 items-end">
-          <div className="flex items-center gap-1">
+          <div className="flex max-w-full items-center justify-end gap-1">
             <Input
               type="text"
               placeholder="Search document..."
-              className="h-7 w-32"
+              className="h-7 w-32 min-w-0"
               value={docNumSearch}
               onChange={(e) => setDocNumSearch(e.target.value)}
               disabled={isLoading}

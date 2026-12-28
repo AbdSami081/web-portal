@@ -145,7 +145,7 @@ export default function DocumentFooter() {
           </div>
           <Textarea
             id="Comments"
-            className="h-24 mt-4 max-w-95"
+            className="h-24 min-h-24 max-h-24 field-sizing-fixed resize-none overflow-y-auto mt-4 max-w-95"
             {...commentsField}
             onChange={(e) => {
               setValue("Comments", e.target.value, { shouldDirty: true });
@@ -166,12 +166,12 @@ export default function DocumentFooter() {
         >
           {isFieldVisible("TotalBeforeDiscount") && (
             <UicFieldSlot fieldKey="TotalBeforeDiscount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalBeforeDiscount}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Total Before Discounts</AppLabel>
               <div className="flex items-center gap-2">
                  <Input
                   data-fms-field="TotalBeforeDiscount"
-                  className="h-7 flex-1 text-right bg-slate-100 border-slate-200"
+                  className="h-8 flex-1 text-right bg-slate-100 border-slate-200"
                   value={formatCurrency(TotalBeforeDiscount).replace(/[^\d.-]/g, '')}
                   disabled={true}
                   readOnly
@@ -184,7 +184,7 @@ export default function DocumentFooter() {
 
           {isFieldVisible("DiscountPercent") && (
             <UicFieldSlot fieldKey="DiscountPercent" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DiscountPercent}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>{config.isDownPayment ? "DPM" : "Discount"}</AppLabel>
               <div className="flex gap-2 items-center">
                 <div className="relative flex-[1.2]">
@@ -223,7 +223,7 @@ export default function DocumentFooter() {
 
           {isFieldVisible("TotalFreight") && (
             <UicFieldSlot fieldKey="TotalFreight" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalFreight}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <div className="flex items-center gap-1">
                 <AppLabel>Freight</AppLabel>
               </div>
@@ -243,7 +243,7 @@ export default function DocumentFooter() {
 
           {isFieldVisible("Rounding") && (
             <UicFieldSlot fieldKey="Rounding" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.Rounding}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <div className="flex items-center gap-2">
                 <input type="checkbox" className="h-3 w-3" disabled={isFooterDisabled || !isFieldEnabled("Rounding")} />
                 <AppLabel className="cursor-pointer">Rounding</AppLabel>
@@ -268,7 +268,7 @@ export default function DocumentFooter() {
 
           {isFieldVisible("TaxTotal") && (
             <UicFieldSlot fieldKey="TaxTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TaxTotal}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Tax</AppLabel>
               <div className="flex items-center gap-2">
                 <Input
@@ -286,7 +286,7 @@ export default function DocumentFooter() {
 
           {isFieldVisible("DocTotal") && (
             <UicFieldSlot fieldKey="DocTotal" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.DocTotal}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel className="font-semibold text-slate-900">Total</AppLabel>
               <div className="flex items-center gap-2">
                 <Input
@@ -303,7 +303,7 @@ export default function DocumentFooter() {
           )}
 
           {isWTaxUiEnabled && (!isInvoiceOrDownPaymentInvoice || isFieldVisible("WTaxAmount")) && (
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>WTax Amount</AppLabel>
               <div className="flex items-center gap-2">
                 <Input
@@ -319,7 +319,7 @@ export default function DocumentFooter() {
 
           {isARInvoice && isFieldVisible("TotalDownPayment") && (
             <UicFieldSlot fieldKey="TotalDownPayment" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.TotalDownPayment}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Total Down Payment</AppLabel>
               <div className="flex gap-2 items-center">
                 <Input
@@ -346,7 +346,7 @@ export default function DocumentFooter() {
 
           {isInvoiceOrDownPaymentInvoice && isFieldVisible("AppliedAmount") && (
             <UicFieldSlot fieldKey="AppliedAmount" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.AppliedAmount}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel>Applied Amount</AppLabel>
               <div className="flex items-center gap-2">
                 <Input
@@ -363,7 +363,7 @@ export default function DocumentFooter() {
 
           {isInvoiceOrDownPaymentInvoice && isFieldVisible("BalanceDue") && (
             <UicFieldSlot fieldKey="BalanceDue" defaultOrder={UIC_SALES_HEADER_DEFAULT_ORDER.BalanceDue}>
-            <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="grid grid-cols-[0.8fr_1.2fr] gap-2 items-center">
               <AppLabel className="font-semibold text-slate-900">Balance Due</AppLabel>
               <div className="flex items-center gap-2">
                 <Input

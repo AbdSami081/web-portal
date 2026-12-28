@@ -44,6 +44,7 @@ interface IFPRDDocumentStore {
   setCustomer: (customer: BusinessPartner) => void;
   setDocType: (docType: DocumentType) => void;
   addLine: (line: PRDDocumentLine) => void;
+  addLines: (lines: PRDDocumentLine[]) => void;
   removeLine: (index: number) => void;
   loadFromDocument: (doc: any, type?: number, isCopy?: boolean) => void;
   updateLine: (index: number, updated: Partial<PRDDocumentLine>) => void;
@@ -82,6 +83,10 @@ export const useIFPRDDocument = create<IFPRDDocumentStore>()(
 
     addLine: (line) => {
       set((s) => ({ lines: [...s.lines, line] }), false, "addLine");
+    },
+
+    addLines: (newLines) => {
+      set((s) => ({ lines: [...s.lines, ...newLines] }), false, "addLines");
     },
 
     removeLine: (index) => {

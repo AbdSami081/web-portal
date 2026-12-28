@@ -22,6 +22,9 @@ import { useUoMStore } from "@/stores/useUoMStore";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
+import { toast } from "sonner";
+import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
+import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 
 export function PRDDocumentItems() {
   const pathname = usePathname();
@@ -31,7 +34,7 @@ export function PRDDocumentItems() {
   const productionOrderType = watch("ProductionOrderType");
   const headerWarehouse = watch("Warehouse");
   const itemNo = watch("ItemNo");
-  const { lines, addLine, customer, warehouses, attachments, addAttachment, removeAttachment, updateAttachment, initialStatus } = useIFPRDDocument();
+  const { lines, addLine, addLines, customer, warehouses, attachments, addAttachment, removeAttachment, updateAttachment, initialStatus } = useIFPRDDocument();
   const fieldAccess = useIFPRDDocument((s) => s.fieldAccess);
   const showReferenceField = showReferencedDocument && (editingLayout || fieldAccess.includes("ReferencedDocument"));
   const config = usePRDDocConfig();
@@ -64,6 +67,87 @@ export function PRDDocumentItems() {
         ProductionOrderIssueType: isResource ? issueType : "im_Manual"
       });
     });
+  };
+
+  const handleExcelPaste = async (e: React.ClipboardEvent) => {
+    const text = e.clipboardData.getData("text");
+    if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
+
+    e.preventDefault();
+
+    let rawRows = text.trim().split(/\r?\n/).map((row) => row.split("\t"));
+    if (rawRows.length > MAX_EXCEL_PASTE_ROWS) {
+      toast.error(
+        `Pasted ${rawRows.length} rows — only the first ${MAX_EXCEL_PASTE_ROWS} were processed. Paste the rest separately.`
+      );
+      rawRows = rawRows.slice(0, MAX_EXCEL_PASTE_ROWS);
+    }
+
+    const parsedRows = rawRows
+      .map((cols) => ({
+        itemCode: cols[0]?.trim() || "",
+        quantity: Number(cols[1]?.trim()) || 1,
+        pastedWarehouse: cols[2]?.trim() || "",
+      }))
+      .filter((r) => r.itemCode);
+
+    if (parsedRows.length === 0) return;
+
+    const toastId = toast.loading(`Looking up ${parsedRows.length} item(s)...`);
+    const itemsByCode = await fetchItemsByCodesBulk(
+      parsedRows.map((r) => r.itemCode),
+      (done, total) => toast.loading(`Looking up items... ${done}/${total}`, { id: toastId })
+    );
+
+    const newLines: typeof lines = [];
+    const notFoundItems: string[] = [];
+
+    for (const row of parsedRows) {
+      const item = itemsByCode.get(row.itemCode);
+      if (!item) {
+        notFoundItems.push(row.itemCode);
+        continue;
+      }
+
+      const uomCode =
+        resolveUoMFromCandidates(uoms, item.UoM, item.UoMCode, item.UgpEntry, item.UnitsOfMeasurment) ||
+        item.UoM ||
+        "";
+
+      newLines.push({
+        ItemNo: item.ItemCode,
+        ItemName: item.ItemName || item.ItemDescription || "",
+        PlannedQuantity: row.quantity,
+        Warehouse:
+          row.pastedWarehouse ||
+          headerWarehouse ||
+          item.DefaultWhse ||
+          (warehouses.length > 0 ? warehouses[0].WhsCode : ""),
+        ItemType: "pit_Item",
+        BaseQuantity: 1,
+        BaseRatio: 0,
+        IssuedQuantity: 0,
+        UoMCode: uomCode,
+        MeasureUnit: item.MeasureUnit || getUoMName(uomCode),
+        UgpEntry: item.UgpEntry,
+        ProductionOrderIssueType: "im_Manual",
+      } as (typeof lines)[number]);
+    }
+
+    if (newLines.length > 0) {
+      addLines(newLines);
+    }
+
+    toast.dismiss(toastId);
+    if (newLines.length > 0) {
+      toast.success(`${newLines.length} item(s) added successfully.`);
+    }
+    if (notFoundItems.length > 0) {
+      const preview = notFoundItems.slice(0, 20).join(", ");
+      toast.error(
+        `${notFoundItems.length} item(s) not found: ${preview}${notFoundItems.length > 20 ? "…" : ""}`
+      );
+    }
   };
 
   const columns = [
@@ -228,7 +312,7 @@ export function PRDDocumentItems() {
                 </TooltipProvider>
               )}
             </div>
-            <div className={`${ui.tableShell}`}>
+            <div className={`${ui.tableShell}`} onPaste={handleExcelPaste}>
               <div className={`w-full pb-2 ${[DocumentType.IssueForProduction, DocumentType.ReceiptFromProduction].includes(config.type) ? '' : 'overflow-x-auto'}`}>
                 <ResizableTable
                   columns={columnsWithUdf}

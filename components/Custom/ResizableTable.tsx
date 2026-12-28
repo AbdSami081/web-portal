@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import {
@@ -35,6 +36,7 @@ type Props<T> = {
   rowClassName?: (row: T, index: number) => string;
 
   maxHeight?: number | string;
+  emptyHeight?: number | string;
 };
 
 export function ResizableTable<T>({
@@ -44,7 +46,8 @@ export function ResizableTable<T>({
   emptyMessage = "No data found",
   onRowContextMenu,
   rowClassName,
-  maxHeight = 320,
+  maxHeight = 260,
+  emptyHeight,
 }: Props<T>) {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(
     () =>
@@ -110,19 +113,43 @@ export function ResizableTable<T>({
     document.addEventListener("mouseup", onMouseUp);
   };
 
+  const isEmpty = data.length === 0;
+
   return (
     <div
-      className="resizable-table w-full max-w-full min-w-0 [&_td]:border-r [&_td]:border-b [&_td]:border-gray-200 [&_td]:h-6 [&_td]:py-0 [&_td]:leading-tight [&>[data-slot=table-container]]:overflow-auto [&>[data-slot=table-container]]:max-h-[var(--rt-max-h)]"
+      className={cn(
+        "resizable-table w-full max-w-full min-w-0",
+        "[&_td]:border-r [&_td]:border-b [&_td]:border-gray-200",
+        "[&_td]:h-5 [&_td]:py-0 [&_td]:leading-tight",
+        "[&>[data-slot=table-container]]:overflow-x-auto",
+        "[&>[data-slot=table-container]]:min-h-[var(--rt-empty-h)]",
+        isEmpty
+          ? [
+              "[&>[data-slot=table-container]]:overflow-y-hidden",
+              "[&>[data-slot=table-container]]:max-h-none",
+            ]
+          : [
+              "[&>[data-slot=table-container]]:overflow-y-auto",
+              "[&>[data-slot=table-container]]:max-h-[var(--rt-max-h)]",
+            ]
+      )}
       style={
         {
           "--rt-max-h":
             typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight,
+          "--rt-empty-h":
+            typeof (emptyHeight ?? maxHeight) === "number"
+              ? `${emptyHeight ?? maxHeight}px`
+              : emptyHeight ?? maxHeight,
         } as React.CSSProperties
       }
     >
       <Table
         className="table-fixed text-xs border-separate border-spacing-0"
-        style={{ minWidth: tableWidth }}
+        style={{
+          minWidth: tableWidth,
+          ...(isEmpty ? { height: "var(--rt-empty-h)" } : {}),
+        }}
       >
         <colgroup>
           {columns.map((col) => (
@@ -155,13 +182,17 @@ export function ResizableTable<T>({
         </TableHeader>
 
         <TableBody>
-          {data.length === 0 ? (
-            <TableRow>
+          {isEmpty ? (
+            <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={columns.length}
-                className="py-4 text-left text-gray-500 bg-white"
+                className="bg-white py-4 text-left text-gray-500"
+                style={{ height: "calc(var(--rt-empty-h) - 2rem)" }}
               >
-                {emptyMessage}
+                <div className="flex items-center justify-start gap-2 text-gray-400">
+                  <Inbox className="h-5 w-5 shrink-0" strokeWidth={1.25} />
+                  <span className="text-xs">{emptyMessage}</span>
+                </div>
               </TableCell>
             </TableRow>
           ) : (

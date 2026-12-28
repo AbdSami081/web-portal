@@ -18,10 +18,21 @@ function fieldName(el: HTMLElement): string {
   );
 }
 
-/**
- * Makes FMS work from any field: focus a field and press Shift+F2, or click
- * the magnifier that sits on a field which has a saved formatted search.
- */
+function clippingRect(el: HTMLElement): DOMRect | null {
+  let parent = el.parentElement;
+  while (parent && parent !== document.body) {
+    const { overflow, overflowX, overflowY } = getComputedStyle(parent);
+    const clips = /(auto|scroll|hidden|clip)/.test(`${overflow} ${overflowX} ${overflowY}`);
+    const scrolls =
+      parent.scrollWidth > parent.clientWidth || parent.scrollHeight > parent.clientHeight;
+    if (clips && scrolls) {
+      return parent.getBoundingClientRect();
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
 export function FmsKeyboardBridge() {
   const { hasFMS, runFmsForTarget, fmsConfigs } = useFmsContext();
   const { setValue } = useFormContext();
@@ -76,6 +87,19 @@ export function FmsKeyboardBridge() {
           const rect = el.getBoundingClientRect();
           if (rect.width < 24 || rect.height < 16) return;
           if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+          if (rect.right < 0 || rect.left > window.innerWidth) return;
+
+          const clip = clippingRect(el);
+          if (
+            clip &&
+            (rect.right <= clip.left ||
+              rect.left >= clip.right ||
+              rect.bottom <= clip.top ||
+              rect.top >= clip.bottom)
+          ) {
+            return;
+          }
+
           seen.add(name);
           next.push({
             field: name,

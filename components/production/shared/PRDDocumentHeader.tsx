@@ -679,10 +679,10 @@ export function PRDDocumentHeader() {
     <div className="flex flex-col gap-4">
         {config.headerFields.search && (
           <div className="flex items-center justify-end gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex max-w-full items-center justify-end gap-1">
               <Input
                 type="text"
-                className="h-7 w-32"
+                className="h-7 w-32 min-w-0"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 disabled={isLoading}

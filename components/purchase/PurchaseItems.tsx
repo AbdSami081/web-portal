@@ -425,11 +425,11 @@ export function PurchaseItems() {
   const isLineUpdateBlocked = isFinancialPurchaseDoc && isEditMode;
 
   return (
-    <div className="grid w-full relative pt-2 overflow-visible">
+    <div className="grid w-full min-w-0 relative pt-2 overflow-visible">
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
-        className="w-full pt-1 overflow-x-auto"
+        className="w-full min-w-0 gap-0 overflow-visible"
       >
         <TabsList className={ui.tabList}>
           <TabsTrigger
@@ -492,9 +492,10 @@ export function PurchaseItems() {
 
         <TabsContent
           value="content"
-          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 overflow-x-auto"
+          className="mt-0 animate-in fade-in zoom-in-95 duration-500 pt-6 min-w-0"
+          style={{ overflowY: lines.length === 0 ? "hidden" : undefined }}
         >
-          <div className="relative overflow-visible">
+          <div className="relative min-w-0 overflow-visible">
             {!isLineUpdateBlocked && !isTableDisabled && (
               <div className="absolute -top-6 left-2 z-50">
                 <TooltipProvider>

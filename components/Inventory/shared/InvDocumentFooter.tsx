@@ -67,7 +67,7 @@ export default function InvDocumentFooter() {
               setJournalMemo(e.target.value);
               setValue("JournalMemo", e.target.value, { shouldDirty: true });
             }}
-            className="h-24 mt-2 w-full"
+            className="field-sizing-fixed h-24 mt-2 w-full resize-none overflow-y-auto"
             placeholder="Enter journal remarks..."
           />
         </div>
@@ -87,7 +87,7 @@ export default function InvDocumentFooter() {
               setValue("Comments", e.target.value, { shouldDirty: true });
             }}
             onKeyDown={fmsKeyDown("Comments", triggerFMS)}
-            className="h-24 mt-2 w-full"
+            className="field-sizing-fixed h-24 mt-2 w-full resize-none overflow-y-auto"
             placeholder="Enter remarks or comments..."
           />
         </div>
