@@ -578,7 +578,7 @@ export default function DashboardPage() {
       ) : (
         visibleSummaryGroups.map((group) => (
           <section key={group.category} className={`space-y-3 transition-opacity duration-300 ${isRefreshing ? "opacity-60" : "opacity-100"}`}>
-            <h2 className="text-lg font-semibold text-zinc-900">{group.category}</h2>
+            <h2 className="text-lg font-semibold text-zinc-900">{group.category} hjhvhj</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
               {group.cards.map((card) => (
                 <DashboardCard

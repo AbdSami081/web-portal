@@ -21,7 +21,22 @@ import { getCustomerPrice } from "@/lib/sap/helpers/masterDataHelper";
 import { DocumentType } from "@/types/master/DocumentType";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSalesDocConfig } from "./SalesDocumentLayout";
-import { Plus, FileText, Search, Paperclip, Calculator } from "lucide-react";
+import {
+  Plus,
+  FileText,
+  Search,
+  Paperclip,
+  Calculator,
+  ClipboardCopy,
+  ClipboardPaste,
+  MoreHorizontal,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -306,18 +321,11 @@ console.log("UOM DEBUG", {
   setDialogOpen(false);
 };
 
-  const handleExcelPaste = async (e: React.ClipboardEvent) => {
-    if (documentMode === "service") return;
+  const pasteItemTable = async (text: string) => {
     if (!customer?.CardCode) {
-      e.preventDefault();
       toast.error("Please select a customer first.");
       return;
     }
-
-    const text = e.clipboardData.getData("text");
-    if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
-
-    e.preventDefault();
 
     let rawRows = text.trim().split(/\r?\n/).map((row) => row.split("\t"));
     if (rawRows.length > MAX_EXCEL_PASTE_ROWS) {
@@ -396,6 +404,62 @@ console.log("UOM DEBUG", {
     toast.dismiss(toastId);
     setExcelPasteResultRows(resultRows);
     setExcelPasteResultOpen(true);
+  };
+
+  const handleExcelPaste = async (e: React.ClipboardEvent) => {
+    if (documentMode === "service") return;
+
+    const text = e.clipboardData.getData("text");
+    if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
+
+    e.preventDefault();
+    await pasteItemTable(text);
+  };
+
+  const handleCopyTable = async () => {
+    const copiedLines = lines.filter((line) => line.ItemCode);
+    if (copiedLines.length === 0) {
+      toast.error("There are no item rows to copy.");
+      return;
+    }
+
+    const text = copiedLines
+      .map((line) =>
+        [
+          line.ItemCode,
+          line.Quantity ?? "",
+          line.Price ?? "",
+          line.DiscountPercent ?? "",
+          line.WarehouseCode ?? "",
+        ].join("\t"),
+      )
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${copiedLines.length} item row(s) copied.`);
+    } catch {
+      toast.error("Could not copy the table. Check your browser clipboard permissions.");
+    }
+  };
+
+  const handlePasteTable = async () => {
+    if (documentMode === "service") return;
+
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      toast.error("Could not read the clipboard. Check your browser clipboard permissions.");
+      return;
+    }
+
+    if (!text.trim()) {
+      toast.error("The clipboard is empty.");
+      return;
+    }
+
+    await pasteItemTable(text);
   };
 
   const handleRowContextMenu = (e: React.MouseEvent, line: any) => {
@@ -783,7 +847,8 @@ console.log("UOM DEBUG", {
         </TabsList>
 
         <div className={ui.card}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 justify-between">
+          <div>
           <AppLabel className="w-16 shrink-0">Type</AppLabel>
 
           <Select
@@ -815,6 +880,42 @@ console.log("UOM DEBUG", {
               )}
             </SelectContent>
           </Select>
+          </div>
+
+<div className="">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      className="bg-white"
+                      aria-label="Table actions"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={lines.length === 0}
+                      onSelect={handleCopyTable}
+                    >
+                      <ClipboardCopy />
+                      Copy Table
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={isLineUpdateBlocked || isTableDisabled}
+                      onSelect={handlePasteTable}
+                    >
+                      <ClipboardPaste />
+                      Paste Table
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
+
+
         </div>
         <TabsContent
           value="content"
@@ -822,8 +923,8 @@ console.log("UOM DEBUG", {
         >
           {documentMode !== "service" ? (
             <div className="relative min-w-0 overflow-visible">
-              {!isLineUpdateBlocked && !isTableDisabled && (
-                <div className="absolute -top-5 left-3 z-50">
+              <div className="absolute -top-5 left-3 z-50 flex items-center gap-2">
+                {!isLineUpdateBlocked && !isTableDisabled && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -864,8 +965,44 @@ console.log("UOM DEBUG", {
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
-                </div>
-              )}
+                )}
+              </div>
+
+{/* copy paste wala kam start */}
+
+              {/* <div className="absolute -top-5 right-3 z-50 flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="outline"
+                      className="bg-white"
+                      aria-label="Table actions"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={lines.length === 0}
+                      onSelect={handleCopyTable}
+                    >
+                      <ClipboardCopy />
+                      Copy Table
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={isLineUpdateBlocked || isTableDisabled}
+                      onSelect={handlePasteTable}
+                    >
+                      <ClipboardPaste />
+                      Paste Table
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div> */}
+
+              {/* copy paste wala kam end */}
 
               <div className={`${ui.tableShell}`} onPaste={handleExcelPaste}>
                 <div
