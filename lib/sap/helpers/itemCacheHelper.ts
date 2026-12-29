@@ -87,3 +87,31 @@ export async function fetchItemsByCodesBulk(
 
   return result;
 }
+
+/**
+ * BOM items carry a `ChildItems` array (ItemCode/ItemName/Quantity only,
+ * from the backend's ITT1 lookup) attached by GetItems/GetItemsByCodes.
+ * Excel paste looks up items by code too, so a pasted BOM item's children
+ * need the same expansion the item picker does: collect every child code
+ * across the given items, then bulk-fetch their full item-master details
+ * (price, warehouse, UoM, tax) the same way a normally pasted item would get
+ * them. Returns an empty map when nothing in `items` is a BOM item.
+ */
+export async function expandChildItemCodes(
+  items: Iterable<Item>
+): Promise<Map<string, Item>> {
+  const childCodes = Array.from(
+    new Set(
+      Array.from(items)
+        .flatMap((item: any) =>
+          Array.isArray(item.ChildItems) ? item.ChildItems : []
+        )
+        .map((child: any) => child.ItemCode)
+        .filter(Boolean)
+    )
+  );
+
+  if (childCodes.length === 0) return new Map();
+
+  return fetchItemsByCodesBulk(childCodes);
+}

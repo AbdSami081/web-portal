@@ -1,10 +1,15 @@
 import { create } from "zustand";
-import { getUOMs, getUOMsByGroup } from "@/api+/sap/master-data/uom/index";
+import { getUOMs, getUOMsByGroup, getUoMGroups } from "@/api+/sap/master-data/uom/index";
 
 export interface UoM {
   AbsEntry: number;
   Code: string;
   Name: string;
+}
+
+export interface UoMGroup {
+  AbsEntry: number;
+  GroupName: string;
 }
 
 interface UoMStore {
@@ -14,9 +19,14 @@ interface UoMStore {
   error: string | null;
   uomsByGroup: Record<number, UoM[]>;
   loadingGroups: Record<number, boolean>;
+  groups: UoMGroup[];
+  isGroupsLoading: boolean;
+  isGroupsLoaded: boolean;
   loadUoMs: () => Promise<void>;
   loadUoMsByGroup: (ugpEntry: number) => Promise<UoM[]>;
+  loadUoMGroups: () => Promise<void>;
   getUoMName: (code: string | number | null | undefined) => string;
+  getUoMGroupName: (ugpEntry: number | null | undefined) => string;
   reset: () => void;
 }
 
@@ -27,6 +37,9 @@ export const useUoMStore = create<UoMStore>((set, get) => ({
   error: null,
   uomsByGroup: {},
   loadingGroups: {},
+  groups: [],
+  isGroupsLoading: false,
+  isGroupsLoaded: false,
 
   loadUoMs: async () => {
     const state = get();
@@ -70,6 +83,25 @@ export const useUoMStore = create<UoMStore>((set, get) => ({
     }
   },
 
+  loadUoMGroups: async () => {
+    const state = get();
+    if (state.isGroupsLoaded || state.isGroupsLoading) return;
+
+    set({ isGroupsLoading: true });
+    try {
+      const data = await getUoMGroups();
+      set({ groups: data, isGroupsLoaded: true, isGroupsLoading: false });
+    } catch (error) {
+      set({ isGroupsLoading: false });
+    }
+  },
+
+  getUoMGroupName: (ugpEntry: number | null | undefined) => {
+    if (ugpEntry === null || ugpEntry === undefined || ugpEntry < 0) return "";
+    const group = get().groups.find((g) => g.AbsEntry === ugpEntry);
+    return group?.GroupName || "";
+  },
+
   getUoMName: (code: string | number | null | undefined) => {
     if (code === undefined || code === null) return "";
 
@@ -94,6 +126,6 @@ export const useUoMStore = create<UoMStore>((set, get) => ({
 
   reset: () => {
     console.log("[UoM] Resetting UoM store");
-    set({ uoms: [], isLoaded: false, isLoading: false, error: null });
+    set({ uoms: [], isLoaded: false, isLoading: false, error: null, groups: [], isGroupsLoaded: false, isGroupsLoading: false });
   },
 }));

@@ -14,6 +14,7 @@ import { DocumentType } from "@/types/master/DocumentType";
 import { getDraftDocument, SaveDraftToDocument, buildSaveDraftToDocumentPayload } from "@/api+/sap/draft/draftService";
 import { Loader2 } from "lucide-react";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { hydrateLineOnHand } from "@/lib/sap/helpers/onHandHelper";
 
 const draftSchema = z.object({
   CardCode: z.string().optional(),
@@ -91,6 +92,22 @@ export default function InventoryDraftPage() {
 
           setTargetDocType(inferredDocType);
           loadFromDocument(documentData, inferredDocType, true);
+
+          // SAP's document data never carries current warehouse stock on a line - the
+          // normal "open existing document" flow already re-runs this lookup
+          // (InvDocumentHeader), but loading via the draft link never did, so Qty In
+          // Whs / Committed / Ordered stayed blank for every line coming from a draft.
+          void hydrateLineOnHand(
+            useInventoryDocument.getState().lines,
+            (patch) => {
+              useInventoryDocument.setState((s) => ({
+                lines: s.lines.map((line, idx) =>
+                  patch.has(idx) ? { ...line, ...patch.get(idx) } : line
+                ),
+              }));
+            },
+            (line: any) => line.WhsCode || line.FromWhsCode
+          );
 
           setDefaultValues((prev) => ({
             ...prev,

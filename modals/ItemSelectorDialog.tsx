@@ -19,7 +19,11 @@ import { Maximize2, Minimize2 } from "lucide-react";
 
 import { Item } from "@/types/sales/Item.type";
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
-import { getItemsList, type ItemUsage } from "@/api+/sap/master-data/items";
+import {
+  getItemsList,
+  getItemsByCodes,
+  type ItemUsage,
+} from "@/api+/sap/master-data/items";
 import { getResourcesList } from "@/api+/sap/master-data/resources";
 
 type SelectorType = "item" | "service";
@@ -190,6 +194,60 @@ export function ItemSelectorDialog({
     fetchItems("", 1, false, value);
   };
 
+  // BOM items (jin par backend ne ChildItems attach kiye hain) ke components
+  // ko bhi selection ke sath add karna hai - SAP jaisa behavior. ChildItems
+  // mein sirf ItemCode/ItemName/Quantity aate hain, isliye unki poori
+  // item-master details (price, warehouse, UoM, tax) yahan GetItemsByCodes se
+  // la kar merge karte hain, taake child row bhi utni hi complete bane jitni
+  // normal item select karne par banti hai - sirf Quantity BOM wali rehti hai.
+  const expandWithChildItems = async (selected: Item[]): Promise<Item[]> => {
+    const childCodes = Array.from(
+      new Set(
+        selected
+          .flatMap((item: any) =>
+            Array.isArray(item.ChildItems) ? item.ChildItems : [],
+          )
+          .map((child: any) => child.ItemCode)
+          .filter(Boolean),
+      ),
+    );
+
+    let childDetailsByCode = new Map<string, Item>();
+
+    if (childCodes.length > 0) {
+      try {
+        const childDetails = await getItemsByCodes(childCodes);
+        childDetailsByCode = new Map(
+          childDetails.map((d) => [d.ItemCode, d]),
+        );
+      } catch (err) {
+        console.error("Failed to fetch BOM child item details", err);
+      }
+    }
+
+    const result: Item[] = [];
+
+    selected.forEach((item: any) => {
+      result.push(item);
+
+      const children = Array.isArray(item.ChildItems) ? item.ChildItems : [];
+
+      children.forEach((child: any) => {
+        const fullDetails = childDetailsByCode.get(child.ItemCode);
+
+        result.push({
+          ...(fullDetails || {
+            ItemCode: child.ItemCode,
+            ItemName: child.ItemName,
+          }),
+          Quantity: child.Quantity || 1,
+        } as Item);
+      });
+    });
+
+    return result;
+  };
+
   const handleConfirm = () => {
     const selectedItems = selectedCodes
       .map((code) => selectedItemsRef.current.get(code))
@@ -197,8 +255,10 @@ export function ItemSelectorDialog({
 
     setSubmitting(true);
 
-    setTimeout(() => {
-      onSelectItems(selectedItems);
+    setTimeout(async () => {
+      const itemsWithChildren = await expandWithChildItems(selectedItems);
+
+      onSelectItems(itemsWithChildren);
 
       handleClose();
 

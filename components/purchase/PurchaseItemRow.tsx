@@ -34,6 +34,7 @@ import { useChartOfAccountsStore } from "@/stores/useChartOfAccountsStore";
 import { DocumentType } from "@/types/master/DocumentType";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { fetchItemByCode } from "@/lib/sap/helpers/itemCacheHelper";
 
 interface Props {
   index: number;
@@ -827,12 +828,66 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
         </td>
       )}
 
+      {isFieldVisible("CommittedQty") && (
+        <td className="w-[90px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.CommittedQty ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {isFieldVisible("OrderedQty") && (
+        <td className="w-[90px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.OrderedQty ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {/* Order Qty: read-only reference column mirroring Quantity as originally
+          ordered (Order/Request/Quotation/Return Request docs only - see
+          documentFieldsConfig.ts). */}
+      {isFieldVisible("OrderQuantity") && (
+        <td className="w-[90px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
       {isFieldVisible("RemainingOpenQuantity") && (
         <td className="w-[100px]">
           <Input
             className="h-6 w-full text-right bg-neutral-100"
             type="number"
             value={draftLine.RemainingOpenQuantity ?? draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {/* Base Order Qty: read-only reference to the base document's quantity
+          when this line was drawn from one (GRPO/Invoice/Credit Memo/Return docs
+          only - see documentFieldsConfig.ts). Blank if manually created. */}
+      {isFieldVisible("BaseQuantity") && (
+        <td className="w-[100px]">
+          <Input
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.BaseQuantity ?? ""}
             disabled
             readOnly
           />
@@ -1313,17 +1368,24 @@ export function PurchaseItemRow({ index, line, documentMode = "items" }: Props) 
       <WarehouseSelectorDialog
         open={whDialogOpen}
         onClose={() => setWhDialogOpen(false)}
-        onSelect={(wh: any) => {
+        onSelect={async (wh: any) => {
           const qtyInWhs = line.QtyInWhs || [];
           const whRecord = qtyInWhs.find(
             (w: any) => (w.WarehouseCode || w.warehouseCode) === wh.WhsCode
           );
+          // Backend doesn't send per-warehouse Committed/Ordered - fall back to
+          // the item's total across all warehouses so the column isn't always 0.
+          const item = whRecord && whRecord.Committed === undefined && whRecord.Ordered === undefined
+            ? await fetchItemByCode(line.ItemCode)
+            : undefined;
 
           const updated = {
             ...draftLine,
             WarehouseCode: wh.WhsCode,
             BPLid: wh.BPLid,
             OnHand: whRecord ? whRecord.Qty ?? 0 : 0,
+            CommittedQty: whRecord ? whRecord.Committed ?? (item as any)?.IsCommited ?? 0 : 0,
+            OrderedQty: whRecord ? whRecord.Ordered ?? (item as any)?.OnOrder ?? 0 : 0,
           };
 
           setDraftLine(updated);

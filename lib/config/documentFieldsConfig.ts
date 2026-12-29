@@ -11,6 +11,13 @@ function withTitle(fields: FieldDef[], key: string, title: string): FieldDef[] {
   return fields.map((f) => (f.key === key ? { ...f, title } : f));
 }
 
+// Per-doctype override for a field's default enabled state (e.g. Order Qty / Open
+// Qty should only show on "Order"-type docs, Base Order Qty only on docs drawn
+// from a base document) without forking the shared *_LINE_FIELDS arrays below.
+function withEnabled(fields: FieldDef[], key: string, enabled: boolean): FieldDef[] {
+  return fields.map((f) => (f.key === key ? { ...f, enabled } : f));
+}
+
 export const PURCHASE_HEADER_FIELDS: FieldDef[] = [
   { key: "Requester", title: "Requester", enabled: true },
   { key: "CardCode", title: "Vendor Code", enabled: true },
@@ -66,8 +73,19 @@ export const PURCHASE_LINE_FIELDS: FieldDef[] = [
   { key: "LineVendor", title: "Vendor", enabled: true },
   { key: "RequiredDate", title: "Required Date", enabled: true },
   { key: "Quantity", title: "Qty", enabled: true },
+  // Order Qty / Open Qty / Base Order Qty: default off here, explicitly enabled
+  // per-doctype below (withEnabled) since this array is shared by both "Order"-type
+  // docs (Request/Quotation/Order/Return Request - want Order+Open Qty) and
+  // "drawn-from-base" docs (GRPO/Invoice/Credit Memo/Return - want Base Order Qty).
+  { key: "OrderQuantity", title: "Order Qty", enabled: false },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
-  { key: "RemainingOpenQuantity", title: "Open Qty", enabled: true },
+  // Committed Qty / Ordered Qty (SAP's "Committed Qty in Whse" / "Ordered Qty in
+  // Whse"): same per-warehouse source as OnHand above; backend doesn't send these
+  // values yet, so both read 0 until it does.
+  { key: "CommittedQty", title: "Committed Qty in Whs", enabled: true },
+  { key: "OrderedQty", title: "Ordered Qty in Whs", enabled: true },
+  { key: "RemainingOpenQuantity", title: "Open Qty", enabled: false },
+  { key: "BaseQuantity", title: "Base Order Qty", enabled: false },
   { key: "Price", title: "Unit Price", enabled: true },
   { key: "DiscountPercent", title: "Disc %", enabled: true },
   { key: "TaxCode", title: "Tax Code", enabled: true },
@@ -155,8 +173,19 @@ export const SALES_LINE_FIELDS: FieldDef[] = [
   { key: "ItemCode", title: "Item Code", enabled: true },
   { key: "ItemName", title: "Item Description", enabled: true },
   { key: "Quantity", title: "Qty", enabled: true },
+  // Order Qty / Open Qty / Base Order Qty: default off here, explicitly enabled
+  // per-doctype below (withEnabled) since this array is shared by both "Order"-type
+  // docs (Quotation/Order/Return Request - want Order+Open Qty) and "drawn-from-base"
+  // docs (Delivery/Invoice/Credit Memo/Return - want Base Order Qty).
+  { key: "OrderQuantity", title: "Order Qty", enabled: false },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
-  { key: "RemainingOpenQuantity", title: "Open Qty", enabled: true },
+  // Committed Qty / Ordered Qty (SAP's "Committed Qty in Whse" / "Ordered Qty in
+  // Whse"): same per-warehouse source as OnHand above; backend doesn't send these
+  // values yet, so both read 0 until it does.
+  { key: "CommittedQty", title: "Committed Qty in Whs", enabled: true },
+  { key: "OrderedQty", title: "Ordered Qty in Whs", enabled: true },
+  { key: "RemainingOpenQuantity", title: "Open Qty", enabled: false },
+  { key: "BaseQuantity", title: "Base Order Qty", enabled: false },
   { key: "Price", title: "Unit Price", enabled: true },
   { key: "DiscountPercent", title: "Disc %", enabled: true },
   { key: "TaxCode", title: "Tax Code", enabled: true },
@@ -234,6 +263,7 @@ export const INVENTORY_GOOD_RECEIPT_HEADER_FIELDS : FieldDef[] = [
   { key:"DocDate", title:"Posting Date", enabled:true },
   { key:"TaxDate", title:"Document Date", enabled:true },
   { key:"BPLid", title:"Branch", enabled: true },
+  { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
   { key:"Series", title:"Series", enabled: true },
 ]
 
@@ -241,8 +271,14 @@ export const INVENTORY_GOOD_RECEIPT_LINE_FIELDS: FieldDef[] = [
   { key: "ItemCode", title: "Item", enabled: true },
   { key: "Dscription", title: "Description", enabled: true },
   { key: "WhsCode", title: "Warehouse", enabled: true },
+  // Bin Location: simple manual bin-code text field, available across the whole
+  // Inventory module (same frontend-only field as Good Issue's).
+  { key: "FromBinLoc", title: "Bin Location", enabled: true },
   { key: "BPLid", title: "Branch", enabled: true },
   { key: "Quantity", title: "Quantity", enabled: true },
+  // Base Order Qty (new column): quantity from the base document this line was
+  // drawn from; blank when manually created.
+  { key: "BaseQuantity", title: "Base Order Qty", enabled: true },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
   { key: "UoMCode", title: "UoM Code", enabled: true },
   { key: "UoMName", title: "UoM Name", enabled: true },
@@ -255,11 +291,22 @@ export const INVENTORY_GOOD_ISSUE_LINE_FIELDS: FieldDef[] = [
   { key: "ItemCode", title: "Item", enabled: true },
   { key: "Dscription", title: "Description", enabled: true },
   { key: "WhsCode", title: "Warehouse", enabled: true },
+  // Bin Location (Good Issue only): simple manual bin-code text field. SAP's full
+  // bin allocation (fetching a warehouse's available bins, splitting qty across
+  // bins) needs a new backend endpoint that doesn't exist yet, so this just
+  // captures a bin code as typed, same pattern as the other frontend-only fields.
+  { key: "FromBinLoc", title: "Bin Location", enabled: true },
   { key: "BPLid", title: "Branch", enabled: true },
   { key: "Quantity", title: "Quantity", enabled: true },
+  // Base Order Qty (new column): quantity from the base document this line was
+  // drawn from; blank when manually created.
+  { key: "BaseQuantity", title: "Base Order Qty", enabled: true },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
   { key: "UoMCode", title: "UoM Code", enabled: true },
   { key: "UoMName", title: "UoM Name", enabled: true },
+  // UoM Group: shown by name like SAP's own UI, available across the whole
+  // Inventory module (see useUoMStore.loadUoMGroups).
+  { key: "UoMGroupName", title: "UoM Group", enabled: true },
   { key: "Project", title: "Project", enabled: true },
   { key: "AccountCode", title: "Account Code", enabled: true },
   { key: "AccountName", title: "Account Name", enabled: true },
@@ -270,11 +317,20 @@ export const INVENTORY_TRANSFER_LINE_FIELDS: FieldDef[] = [
   { key: "Dscription", title: "Description", enabled: true },
   { key: "FromWhsCode", title: "From Whs", enabled: true },
   { key: "WhsCode", title: "To Whs", enabled: true },
+  // Bin Location: simple manual bin-code text field, available across the whole
+  // Inventory module (same frontend-only field as Good Issue's).
+  { key: "FromBinLoc", title: "Bin Location", enabled: true },
   { key: "BPLid", title: "Branch", enabled: true },
   { key: "Quantity", title: "Quantity", enabled: true },
+  // Base Order Qty (new column): quantity from the base document this line was
+  // drawn from; blank when manually created.
+  { key: "BaseQuantity", title: "Base Order Qty", enabled: true },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
   { key: "UoMCode", title: "UoM Code", enabled: true },
   { key: "UoMName", title: "UoM Name", enabled: true },
+  // UoM Group: shown by name like SAP's own UI, available across the whole
+  // Inventory module (see useUoMStore.loadUoMGroups).
+  { key: "UoMGroupName", title: "UoM Group", enabled: true },
   { key: "Project", title: "Project", enabled: true },
 ];
 
@@ -283,12 +339,25 @@ export const INVENTORY_TRANSFER_REQUEST_LINE_FIELDS: FieldDef[] = [
   { key: "Dscription", title: "Description", enabled: true },
   { key: "FromWhsCode", title: "From Whs", enabled: true },
   { key: "WhsCode", title: "To Whs", enabled: true },
+  // Bin Location: simple manual bin-code text field, available across the whole
+  // Inventory module (same frontend-only field as Good Issue's).
+  { key: "FromBinLoc", title: "Bin Location", enabled: true },
   { key: "BPLid", title: "Branch", enabled: true },
   { key: "Quantity", title: "Quantity", enabled: true },
+  { key: "OrderQuantity", title: "Order Qty", enabled: true },
   { key: "OnHand", title: "Qty In Whs", enabled: true },
+  // Committed Qty / Ordered Qty (SAP's "Committed Qty in Whse" / "Ordered Qty in
+  // Whse"): same per-warehouse source as OnHand above (FromWhsCode); backend
+  // doesn't send these values yet, so both read 0 until it does.
+  { key: "CommittedQty", title: "Committed Qty in Whs", enabled: true },
+  { key: "OrderedQty", title: "Ordered Qty in Whs", enabled: true },
   { key: "OpenQty", title: "Open Qty", enabled: true },
   { key: "UoMCode", title: "UoM Code", enabled: true },
   { key: "UoMName", title: "UoM Name", enabled: true },
+  // UoM Group: shown by name, like SAP's own UI, resolved from the item's
+  // UgpEntry via a UoM-groups lookup (see useUoMStore.loadUoMGroups). Backend
+  // doesn't expose a groups-list endpoint yet, so this reads blank until it does.
+  { key: "UoMGroupName", title: "UoM Group", enabled: true },
   { key: "Project", title: "Project", enabled: true },
 ];
 
@@ -406,24 +475,34 @@ const HEADER_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
   [DocumentType.JournalVoucher]: FINANCIAL_JOURNAL_HEADER_FIELDS,
 };
 
-const LINE_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
-  [DocumentType.PurchaseRequests]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.PurchaseQuotation]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.PurchaseOrder]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.GoodsReceiptPO]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.APInvoice]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.APCreditMemo]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.GoodsReturn]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.GoodsReturnRequest]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS],
-  [DocumentType.APDownPaymentInvoice]: [...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS, ...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
+// Order Qty + Open Qty belong on "Order"-type docs (Request/Quotation/Order and
+// Return Requests); Base Order Qty belongs on docs drawn from a base document
+// (GRPO/Invoice/Credit Memo/Return, Delivery). See the *_LINE_FIELDS comments above.
+const withOrderOpenQty = (fields: FieldDef[]): FieldDef[] =>
+  withEnabled(withEnabled(fields, "OrderQuantity", true), "RemainingOpenQuantity", true);
+const withBaseOrderQty = (fields: FieldDef[]): FieldDef[] =>
+  withEnabled(fields, "BaseQuantity", true);
 
-  [DocumentType.Quotation]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.Order]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.Delivery]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.ARInvoice]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.SalesReturn]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.SalesReturnRequest]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
-  [DocumentType.ARCreditMemo]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
+const LINE_FIELDS_BY_OBJTYPE: Record<number, FieldDef[]> = {
+  [DocumentType.PurchaseRequests]: withOrderOpenQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.PurchaseQuotation]: withOrderOpenQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.PurchaseOrder]: withOrderOpenQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.GoodsReceiptPO]: withBaseOrderQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.APInvoice]: withBaseOrderQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.APCreditMemo]: withBaseOrderQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.GoodsReturn]: withBaseOrderQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  [DocumentType.GoodsReturnRequest]: withOrderOpenQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS]),
+  // 204 is shared by APDownPaymentInvoice and ARDownPaymentRequest (see DocumentType) -
+  // the latter needs Order Qty/Open Qty, so this combined entry enables them.
+  [DocumentType.APDownPaymentInvoice]: withOrderOpenQty([...PURCHASE_LINE_FIELDS, ...PURCHASE_SERVICE_LINE_FIELDS, ...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+
+  [DocumentType.Quotation]: withOrderOpenQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.Order]: withOrderOpenQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.Delivery]: withBaseOrderQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.ARInvoice]: withBaseOrderQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.SalesReturn]: withBaseOrderQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.SalesReturnRequest]: withOrderOpenQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
+  [DocumentType.ARCreditMemo]: withBaseOrderQty([...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS]),
   [DocumentType.ARDownPaymentInvoice]: [...SALES_LINE_FIELDS, ...SALES_SERVICE_LINE_FIELDS],
 
   [DocumentType.GoodIssue]: INVENTORY_GOOD_ISSUE_LINE_FIELDS,

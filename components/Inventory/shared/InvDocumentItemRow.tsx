@@ -8,11 +8,14 @@ import { useFormContext } from "react-hook-form";
 import { InventoryDocumentLine } from "@/types/inventory/inventory.type";
 import { useInventoryDocument } from "@/stores/inventory/useInventoryDocument";
 import { WarehouseSelectorDialog } from "@/modals/WarehouseSelectorDialog";
+import { BinLocationSelectorDialog } from "@/modals/BinLocationSelectorDialog";
 import { UoMSelectorDialog } from "@/modals/UoMSelectorDialog";
+import { UoMGroupSelectorDialog } from "@/modals/UoMGroupSelectorDialog";
 import { Warehouse } from "@/types/warehouse/warehouse";
 import { fetchItemByCode } from "@/lib/sap/helpers/itemCacheHelper";
 import { normalizeInventoryUom, isManualUom } from "@/utils/inventoryUom";
 import { getUoMName } from "@/lib/sap/helpers/uomHelper";
+import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveBranchForWarehouse, resolveBranchName } from "@/lib/sap/helpers/branchHelper";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { useBranchStore } from "@/stores/useBranchStore";
@@ -49,6 +52,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const copyFieldToLinesBelow = useInventoryDocument((s) => s.copyFieldToLinesBelow);
   const fieldAccess = useInventoryDocument((s) => s.fieldAccess);
   const isFieldVisible = (f: string) => fieldAccess.includes(f);
+  const getUoMGroupName = useUoMStore((s) => s.getUoMGroupName);
   const warehouses = useMasterDataStore((s) => s.warehouses);
   const allBranches = useBranchStore((s) => s.allBranches);
   const invConfig = useInvDocConfig();
@@ -56,8 +60,10 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
   const { multiBranchEnabled } = useApprovalSettings();
   const qtyGuard = usePositiveField("Quantity", line.Quantity);
   const [isWhsModalOpen, setIsWhsModalOpen] = useState(false);
+  const [isBinModalOpen, setIsBinModalOpen] = useState(false);
   const [whsMode, setWhsMode] = useState<"from" | "to">("from");
   const [uomDialogOpen, setUomDialogOpen] = useState(false);
+  const [uomGroupDialogOpen, setUomGroupDialogOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
@@ -128,9 +134,15 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           (w: any) => (w.WarehouseCode || w.warehouseCode || w.WhsCode) === fromWhs
         );
         const onHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
+        // Backend doesn't send per-warehouse Committed/Ordered - fall back to the
+        // item's total across all warehouses so the column isn't always 0.
+        const committedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any).IsCommited ?? 0) : 0;
+        const orderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any).OnOrder ?? 0) : 0;
         updateLineByIndex(index, {
           QtyInWhs: qtyInWhs,
           OnHand: onHand,
+          CommittedQty: committedQty,
+          OrderedQty: orderedQty,
           ManSerNum: item.ManSerNum,
           ManBtchNum: item.ManBtchNum,
         });
@@ -148,6 +160,8 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
     line.WhsCode,
     line.BPLid,
     line.OnHand,
+    line.CommittedQty,
+    line.OrderedQty,
     line.UoMCode,
     line.MeasureUnit,
   ]);
@@ -170,7 +184,7 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
     }
   };
 
-  const handleWhsSelect = (wh: Warehouse) => {
+  const handleWhsSelect = async (wh: Warehouse) => {
     let updated: InventoryDocumentLine;
     if (whsMode === "from") {
       const qtyInWhs = line.QtyInWhs || [];
@@ -178,7 +192,20 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         (w: any) => (w.WarehouseCode || w.warehouseCode || w.WhsCode) === wh.WhsCode
       );
       const whOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
-      updated = { ...draftLine, FromWhsCode: wh.WhsCode, OnHand: whOnHand };
+      // Backend doesn't send per-warehouse Committed/Ordered - fall back to the
+      // item's total across all warehouses so the column isn't always 0.
+      const item = whRecord && (whRecord.Committed === undefined && whRecord.Ordered === undefined)
+        ? await fetchItemByCode(line.ItemCode)
+        : undefined;
+      const whCommittedQty = whRecord ? (whRecord.Committed ?? whRecord.committed ?? (item as any)?.IsCommited ?? 0) : 0;
+      const whOrderedQty = whRecord ? (whRecord.Ordered ?? whRecord.ordered ?? (item as any)?.OnOrder ?? 0) : 0;
+      updated = {
+        ...draftLine,
+        FromWhsCode: wh.WhsCode,
+        OnHand: whOnHand,
+        CommittedQty: whCommittedQty,
+        OrderedQty: whOrderedQty,
+      };
     } else {
       updated = { ...draftLine, WhsCode: wh.WhsCode, BPLid: wh.BPLid };
     }
@@ -296,6 +323,33 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
       </td>
       )}
 
+      {/* Bin Location: simple manual text field, available across the whole
+          Inventory module. SAP's full bin allocation (bin-list lookup, splitting
+          qty across bins) needs a new backend endpoint that doesn't exist yet,
+          so this just captures a bin code as typed. The search icon opens a
+          locally-maintained bin list (no SAP bin-master endpoint exists) so
+          previously used bin codes can be picked instead of retyped. */}
+      {isFieldVisible("FromBinLoc") && (
+      <td className="py-2 px-4">
+        <div className="flex items-center gap-1 w-full">
+          <Input
+            className="h-6 w-full"
+            value={draftLine.FromBinLoc || ""}
+            onChange={(e) => setDraftLine({ ...draftLine, FromBinLoc: e.target.value })}
+            onKeyDown={stopEnterSubmit}
+            onBlur={() => saveRow()}
+            disabled={isRowLocked}
+          />
+          <FieldLookupButton
+            hasValue={Boolean(draftLine.FromBinLoc)}
+            onSearch={() => setIsBinModalOpen(true)}
+            onClear={() => patchLine({ FromBinLoc: "" })}
+            disabled={isRowLocked}
+          />
+        </div>
+      </td>
+      )}
+
       {/* Branch (derived from Warehouse) */}
       {multiBranchEnabled && isFieldVisible("BPLid") && (
       <td className="py-2 px-4">
@@ -339,6 +393,21 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
       </td>
       )}
 
+      {/* Order Qty (Transfer Request only): read-only reference mirroring Quantity
+          as originally requested. */}
+      {invConfig.type === DocumentType.InvTransferReq && isFieldVisible("OrderQuantity") && (
+      <td className="py-2 px-4">
+        <Input
+          className="h-6 w-full text-right bg-slate-50 cursor-not-allowed"
+          type="number"
+          step="any"
+          value={draftLine.Quantity ?? 0}
+          disabled
+          readOnly
+        />
+      </td>
+      )}
+
       {/* Qty In Whs */}
       {isFieldVisible("OnHand") && (
       <td className="py-2 px-4">
@@ -347,6 +416,50 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           type="number"
           step="any"
           value={draftLine.OnHand ?? 0}
+          disabled
+          readOnly
+        />
+      </td>
+      )}
+
+      {/* Committed Qty / Ordered Qty (Transfer Request only - see
+          documentFieldsConfig.ts): same per-warehouse source as Qty In Whs above. */}
+      {isFieldVisible("CommittedQty") && (
+      <td className="py-2 px-4">
+        <Input
+          className="h-6 w-full text-right bg-slate-50 cursor-not-allowed"
+          type="number"
+          step="any"
+          value={draftLine.CommittedQty ?? 0}
+          disabled
+          readOnly
+        />
+      </td>
+      )}
+
+      {isFieldVisible("OrderedQty") && (
+      <td className="py-2 px-4">
+        <Input
+          className="h-6 w-full text-right bg-slate-50 cursor-not-allowed"
+          type="number"
+          step="any"
+          value={draftLine.OrderedQty ?? 0}
+          disabled
+          readOnly
+        />
+      </td>
+      )}
+
+      {/* Base Order Qty (Good Issue / Good Receipt / Transfer only): read-only
+          reference to the base document's quantity when this line was drawn from
+          one. Blank if manually created. */}
+      {invConfig.type !== DocumentType.InvTransferReq && isFieldVisible("BaseQuantity") && (
+      <td className="py-2 px-4">
+        <Input
+          className="h-6 w-full text-right bg-slate-50 cursor-not-allowed"
+          type="number"
+          step="any"
+          value={draftLine.BaseQuantity ?? ""}
           disabled
           readOnly
         />
@@ -404,6 +517,33 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           disabled
           readOnly
         />
+      </td>
+      )}
+
+      {/* UoM Group: editable, shown by name like SAP's own UI. Picking a new
+          group clears UoMCode/MeasureUnit since the current UoM may not belong
+          to the newly selected group. Available across the whole Inventory module. */}
+      {isFieldVisible("UoMGroupName") && (
+      <td className="py-2 px-4">
+        <CopyDownField
+          disabled={isRowLocked}
+          onCopyDown={() => copyFieldToLinesBelow(index, "UgpEntry", draftLine.UgpEntry)}
+        >
+          <div className="flex items-center gap-1">
+            <Input
+              className="h-6 w-full bg-slate-50 cursor-not-allowed"
+              value={getUoMGroupName(draftLine.UgpEntry)}
+              disabled
+              readOnly
+            />
+            <FieldLookupButton
+              hasValue={Boolean(draftLine.UgpEntry)}
+              onSearch={() => setUomGroupDialogOpen(true)}
+              onClear={() => patchLine({ UgpEntry: undefined, UoMCode: "", MeasureUnit: "" })}
+              disabled={isRowLocked}
+            />
+          </div>
+        </CopyDownField>
       </td>
       )}
 
@@ -546,6 +686,12 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
         itemQtyInWhs={line.QtyInWhs}
       />
 
+      <BinLocationSelectorDialog
+        open={isBinModalOpen}
+        onClose={() => setIsBinModalOpen(false)}
+        onSelect={(code) => patchLine({ FromBinLoc: code })}
+      />
+
       <UoMSelectorDialog
         open={uomDialogOpen}
         onClose={() => setUomDialogOpen(false)}
@@ -553,6 +699,14 @@ export function InvDocumentLineRow({ index, line, isGoodIssue = false }: Props) 
           patchLine({ UoMCode: uom.Code, MeasureUnit: uom.Name });
         }}
         ugpEntry={draftLine.UgpEntry}
+      />
+
+      <UoMGroupSelectorDialog
+        open={uomGroupDialogOpen}
+        onClose={() => setUomGroupDialogOpen(false)}
+        onSelect={(group) => {
+          patchLine({ UgpEntry: group.AbsEntry, UoMCode: "", MeasureUnit: "" });
+        }}
       />
 
       <GenericModal

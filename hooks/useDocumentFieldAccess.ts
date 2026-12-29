@@ -9,6 +9,7 @@ import {
   writeFieldAccessCache,
 } from "@/lib/field-access/fieldAccessState";
 import { findMenuItemByPath, resolveFieldAuthDocType } from "@/lib/menu-data";
+import { getMenuInfoByObjectCode } from "@/lib/menu-lookup";
 
 export function useDocumentFieldAccess(
   userCode: string | undefined,
@@ -22,7 +23,25 @@ export function useDocumentFieldAccess(
 
     let cancelled = false;
     const menuItem = findMenuItemByPath(pathname);
-    const docType = menuItem ? resolveFieldAuthDocType(menuItem) : String(fallbackDocType);
+    // A draft-link page (e.g. /dashboard/inventory/draft) loads whichever doc type the
+    // draft turns out to be, so its own URL never matches a menu leaf. Some SAP object
+    // codes are shared between an Inventory entry and a Production one (59: Good
+    // Receipt/Receipt From Production, 60: Good Issue/Issue For Production) - without
+    // resolving that ambiguity this fell back to the raw numeric code, a different key
+    // than the one the direct page resolves to, so Field-User Access (keyed by the
+    // direct page's menu id) came back empty and whole columns silently disappeared.
+    const resolvedMenuItem = menuItem
+      ? undefined
+      : (() => {
+          const isProductionLinked = pathname.startsWith("/dashboard/production/");
+          const info = getMenuInfoByObjectCode(fallbackDocType, { isProductionLinked });
+          return info ? findMenuItemByPath(info.url) : undefined;
+        })();
+    const docType = menuItem
+      ? resolveFieldAuthDocType(menuItem)
+      : resolvedMenuItem
+        ? resolveFieldAuthDocType(resolvedMenuItem)
+        : String(fallbackDocType);
     const cached = readFieldAccessCache(code, docType);
     setFieldAccess(cached ?? []);
 

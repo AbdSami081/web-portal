@@ -251,12 +251,29 @@ export function DocumentLineRow({
                 whRecord.qty ??
                 0
               : 0;
+            // Backend doesn't send per-warehouse Committed/Ordered - fall back
+            // to the item's total across all warehouses so the column isn't
+            // always 0.
+            const committedQty = whRecord
+              ? whRecord.Committed ??
+                whRecord.committed ??
+                (item as any)?.IsCommited ??
+                0
+              : 0;
+            const orderedQty = whRecord
+              ? whRecord.Ordered ??
+                whRecord.ordered ??
+                (item as any)?.OnOrder ??
+                0
+              : 0;
 
             updateLineByIndex(
               index,
               {
                 QtyInWhs: qtyInWhs,
                 OnHand: onHand,
+                CommittedQty: committedQty,
+                OrderedQty: orderedQty,
               }
             );
           }
@@ -291,10 +308,29 @@ export function DocumentLineRow({
           whRecord.qty ??
           0
         : 0;
+    // Backend doesn't send per-warehouse Committed/Ordered - keep whatever is
+    // already on the line (set from the item-level fallback when it was added
+    // or loaded) instead of resetting it to 0 on every redraw.
+    const currentCommittedQty =
+      whRecord
+        ? whRecord.Committed ??
+          whRecord.committed ??
+          line.CommittedQty ??
+          0
+        : line.CommittedQty ?? 0;
+    const currentOrderedQty =
+      whRecord
+        ? whRecord.Ordered ??
+          whRecord.ordered ??
+          line.OrderedQty ??
+          0
+        : line.OrderedQty ?? 0;
 
     setDraftLine({
       ...line,
       OnHand: currentOnHand,
+      CommittedQty: currentCommittedQty,
+      OrderedQty: currentOrderedQty,
     });
   }, [
     line,
@@ -1537,6 +1573,48 @@ if (isService) {
         </td>
       )}
 
+      {isFieldVisible("CommittedQty") && (
+        <td className="py-2 px-2">
+          <Input
+            name={`DocumentLines.${index}.CommittedQty`}
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.CommittedQty ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {isFieldVisible("OrderedQty") && (
+        <td className="py-2 px-2">
+          <Input
+            name={`DocumentLines.${index}.OrderedQty`}
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.OrderedQty ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {/* Order Qty: read-only reference column mirroring Quantity as originally
+          ordered (Quotation/Order/Return Request docs only - see
+          documentFieldsConfig.ts). */}
+      {isFieldVisible("OrderQuantity") && (
+        <td className="py-2 px-2">
+          <Input
+            name={`DocumentLines.${index}.OrderQuantity`}
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
       {isFieldVisible("RemainingOpenQuantity") && (
         <td className="py-0.5 px-2">
           <Input
@@ -1544,6 +1622,22 @@ if (isService) {
             className="h-6 w-full text-right bg-neutral-100"
             type="number"
             value={draftLine.RemainingOpenQuantity ?? draftLine.Quantity ?? 0}
+            disabled
+            readOnly
+          />
+        </td>
+      )}
+
+      {/* Base Order Qty: read-only reference to the base document's quantity when
+          this line was drawn from one (Delivery/Invoice/Credit Memo/Return docs
+          only - see documentFieldsConfig.ts). Blank if manually created. */}
+      {isFieldVisible("BaseQuantity") && (
+        <td className="py-2 px-2">
+          <Input
+            name={`DocumentLines.${index}.BaseQuantity`}
+            className="h-6 w-full text-right bg-neutral-100"
+            type="number"
+            value={draftLine.BaseQuantity ?? ""}
             disabled
             readOnly
           />
@@ -2499,7 +2593,7 @@ if (isService) {
             false
           )
         }
-        onSelect={(wh: any) => {
+        onSelect={async (wh: any) => {
           const qtyInWhs =
             line.QtyInWhs ||
             [];
@@ -2512,10 +2606,31 @@ if (isService) {
                 wh.WhsCode
             );
 
+          // Backend doesn't send per-warehouse Committed/Ordered - fall back to
+          // the item's total across all warehouses so the column isn't always 0.
+          const item =
+            whRecord && whRecord.Committed === undefined && whRecord.Ordered === undefined
+              ? await fetchItemByCode(line.ItemCode)
+              : undefined;
+
           const whOnHand =
             whRecord
               ? whRecord.Qty ??
                 whRecord.qty ??
+                0
+              : 0;
+          const whCommittedQty =
+            whRecord
+              ? whRecord.Committed ??
+                whRecord.committed ??
+                (item as any)?.IsCommited ??
+                0
+              : 0;
+          const whOrderedQty =
+            whRecord
+              ? whRecord.Ordered ??
+                whRecord.ordered ??
+                (item as any)?.OnOrder ??
                 0
               : 0;
 
@@ -2527,6 +2642,10 @@ if (isService) {
               wh.BPLid,
             OnHand:
               whOnHand,
+            CommittedQty:
+              whCommittedQty,
+            OrderedQty:
+              whOrderedQty,
           };
 
           setDraftLine(

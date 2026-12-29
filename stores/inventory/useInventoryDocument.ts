@@ -255,6 +255,14 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
           ItemCost: Number(line.UnitPrice || line.ItemCost || 0),
           UoMCode: uomCode,
           unitMsr,
+          // These were never read back from a loaded/drafted document before - a
+          // document opened via the draft link (or edit) silently showed Bin Location,
+          // UoM Name, UoM Group, Base Order Qty and the Good Issue G/L Account columns
+          // as blank even when the source data carried them.
+          MeasureUnit: line.MeasureUnit || line.UoMName || "",
+          UgpEntry: toNumberOrUndefined(line.UgpEntry),
+          FromBinLoc: line.FromBinLoc || "",
+          BaseQuantity: toNumberOrUndefined(line.BaseQuantity),
           ManSerNum: line.ManSerNum || (line.SerialNumbers?.length ? "Y" : ""),
           ManBtchNum: line.ManBtchNum || (line.BatchNumbers?.length ? "Y" : ""),
           SerialNumbers: line.SerialNumbers || [],

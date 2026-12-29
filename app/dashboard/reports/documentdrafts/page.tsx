@@ -710,9 +710,14 @@ import {
   PaginationNext,
 } from "@/components/ui/pagination";
 
-import { getAllDrafts, DraftRow, getDraftNumericType } from "@/api+/sap/draft/draftService";
+import { getAllDrafts, DraftRow, getDraftNumericType, normalizeDraftObjectCode } from "@/api+/sap/draft/draftService";
 import { useAuth } from "@/context/authContext"; // apna sahi path lagayein
 import { buildDocumentUrl, getDraftModuleUrl, getMenuInfoByObjectCode } from "@/lib/menu-lookup";
+// Client-reported: the Document filter below showed all 10 types to every user,
+// regardless of their actual permissions. referenceOptionsForUser already filters
+// the menu by the logged-in user's allowedModules (same mechanism UI Customization's
+// Document Layout picker uses) - reuse it instead of a second permission check.
+import { referenceOptionsForUser } from "@/lib/config/referencedDocuments";
 
 /* ----------------------------- Helpers ----------------------------- */
 
@@ -725,20 +730,13 @@ const money = (n: number, currency = "AUD") =>
     maximumFractionDigits: 2,
   })}`;
 
-// Draft document types (SAP DocObjectCode)
-const DOC_TYPES = [
-  { value: "", label: "All Documents" },
-  { value: "oQuotations", label: "Sales Quotation" },
-  { value: "oOrders", label: "Sales Order" },
-  { value: "oDeliveryNotes", label: "Delivery" },
-  { value: "oInvoices", label: "A/R Invoice" },
-  { value: "oCreditNotes", label: "A/R Credit Memo" },
-  { value: "oPurchaseQuotations", label: "Purchase Quotation" },
-  { value: "oPurchaseOrders", label: "Purchase Order" },
-  { value: "oPurchaseDeliveryNotes", label: "Goods Receipt PO" },
-  { value: "oPurchaseInvoices", label: "A/P Invoice" },
-  { value: "oPurchaseCreditNotes", label: "A/P Credit Memo" },
-];
+// The Drafts backend expects SAP's literal object-type string (e.g. "oOrders"),
+// which is "o" + the resource name below for every document except this one,
+// where SAP's own object name doesn't just add a trailing "s" (Good Receipt is
+// singular: "oInventoryGenEntry", not "oInventoryGenEntries").
+const DRAFT_VALUE_OVERRIDES: Record<string, string> = {
+  InventoryGenEntries: "oInventoryGenEntry",
+};
 
 const columns = [
   { key: "document", label: "Document", w: "min-w-[190px]" },
@@ -765,8 +763,14 @@ export default function DocumentDraftsPage() {
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD local
 
   const [currentPage, setCurrentPage] = React.useState(1);
-  const [pagesCache, setPagesCache] = React.useState<Record<number, DraftRow[]>>({});
-  const [pageHasMore, setPageHasMore] = React.useState<Record<number, boolean>>({});
+  // Client-reported: the backend's getAll/draftsdocs ignores skip/top and always
+  // returns every matching row in one response, so the old per-page fetch
+  // (pagesCache/pageHasMore below, kept for reference) never actually paginated -
+  // "page 1" just showed the whole dataset. Fetch once per filter change and
+  // paginate the result here instead.
+  // const [pagesCache, setPagesCache] = React.useState<Record<number, DraftRow[]>>({});
+  // const [pageHasMore, setPageHasMore] = React.useState<Record<number, boolean>>({});
+  const [allRows, setAllRows] = React.useState<DraftRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
 
@@ -778,61 +782,131 @@ export default function DocumentDraftsPage() {
   const { user } = useAuth();
   // SAP user ka internal number (UserSign)
   const myUserSign = user?.sapUserId != null ? String(user.sapUserId) : "";
+
+  // Document filter options: every document type this user's allowedModules
+  // permit (same permission source as UI Customization's Document Layout
+  // picker), nothing else hardcoded or excluded.
+  const visibleDocTypes = React.useMemo(() => {
+    const allowed = referenceOptionsForUser(user?.allowedModules ?? []).map((d) => ({
+      value: DRAFT_VALUE_OVERRIDES[d.resource] ?? `o${d.resource}`,
+      label: d.label,
+    }));
+    return [{ value: "", label: "All Documents" }, ...allowed];
+  }, [user?.allowedModules]);
+  console.log(user?.allowedModules)
   const [selectedId, setSelectedId] = React.useState<DraftRow["id"] | null>(null);
 
-  const fetchPage = React.useCallback(
-    async (page: number) => {
-      setLoading(true);
-      setError("");
-      try {
-        const skip = (page - 1) * PAGE_SIZE;
-        const data = await getAllDrafts(skip, PAGE_SIZE, fromDate, toDate, userSign, docType);
-        setPagesCache((prev) => ({ ...prev, [page]: data }));
-        setPageHasMore((prev) => ({ ...prev, [page]: data.length === PAGE_SIZE }));
-      } catch (err) {
-        console.error("[Drafts] load error", err);
-        setError("Drafts load failed. Please try again later.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [fromDate, toDate, userSign, docType]
-  );
+  // const fetchPage = React.useCallback(
+  //   async (page: number) => {
+  //     setLoading(true);
+  //     setError("");
+  //     try {
+  //       const skip = (page - 1) * PAGE_SIZE;
+  //       const data = await getAllDrafts(skip, PAGE_SIZE, fromDate, toDate, userSign, docType);
+  //       setPagesCache((prev) => ({ ...prev, [page]: data }));
+  //       setPageHasMore((prev) => ({ ...prev, [page]: data.length === PAGE_SIZE }));
+  //     } catch (err) {
+  //       console.error("[Drafts] load error", err);
+  //       setError("Drafts load failed. Please try again later.");
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   },
+  //   [fromDate, toDate, userSign, docType]
+  // );
+  //
+  // // Pehli baar, aur jab bhi date badle: cache saaf karke page 1 dobara lao
+  // React.useEffect(() => {
+  //   setPagesCache({});
+  //   setPageHasMore({});
+  //   setCurrentPage(1);
+  //   setSelectedId(null);
+  //   fetchPage(1);
+  // }, [fetchPage]);
+  //
+  // const goToPage = (page: number) => {
+  //   if (page < 1 || page === currentPage) return;
+  //   setCurrentPage(page);
+  //   setSelectedId(null);
+  //   if (!pagesCache[page]) fetchPage(page);
+  // };
+  //
+  // const rows = pagesCache[currentPage] ?? [];
+  // const hasMoreAfterCurrent = pageHasMore[currentPage] ?? false;
+  // const pageNumbers = React.useMemo(() => {
+  //   const highestKnownPage = Math.max(currentPage, ...Object.keys(pagesCache).map(Number));
+  //   const last = hasMoreAfterCurrent ? highestKnownPage + 1 : highestKnownPage;
+  //   return Array.from({ length: last }, (_, i) => i + 1);
+  // }, [currentPage, pagesCache, hasMoreAfterCurrent]);
 
-  // Pehli baar, aur jab bhi date badle: cache saaf karke page 1 dobara lao
+  // The backend ignores skip/top and always returns the whole matching set, so
+  // "top" here is just an upper cap on how much we'll ever ask for in one go -
+  // pagination itself happens below, client-side, by slicing allRows.
+  const FETCH_ALL_TOP = 10000;
+
+  // Client-reported: the backend ignores docType too (same as skip/top above) -
+  // selecting a document in the filter never actually narrowed the list. Stop
+  // sending docType to the API and filter by it client-side instead, same as
+  // the search query below. fromDate/toDate/userSign still go to the backend.
+  const fetchAll = React.useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await getAllDrafts(0, FETCH_ALL_TOP, fromDate, toDate, userSign);
+      setAllRows(data);
+      console.log(data)
+    } catch (err) {
+      console.error("[Drafts] load error", err);
+      setError("Drafts load failed. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fromDate, toDate, userSign]);
+
+  // Pehli baar, aur jab bhi date/user filters badlen: poora set dobara lao
   React.useEffect(() => {
-    setPagesCache({});
-    setPageHasMore({});
     setCurrentPage(1);
     setSelectedId(null);
-    fetchPage(1);
-  }, [fetchPage]);
+    fetchAll();
+  }, [fetchAll]);
+
+  // Search + document-type filter, dono poore fetched set par (sirf current
+  // page par nahi), phir result ko paginate karte hain - taake koi filter kisi
+  // aise row ko miss na kare jo "current page" par na ho.
+  const filteredAll = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const wantedType = docType ? normalizeDraftObjectCode(docType) : "";
+    return allRows.filter((r) => {
+      if (wantedType && normalizeDraftObjectCode(r.objectCode) !== wantedType) return false;
+      if (!q) return true;
+      return [r.document, String(r.documentNo), r.bpCode, r.remarks]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [allRows, query, docType]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredAll.length / PAGE_SIZE));
+
+  // Search ya document-type filter badalne par pehle page par wapas
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [query, docType]);
 
   const goToPage = (page: number) => {
-    if (page < 1 || page === currentPage) return;
+    if (page < 1 || page > pageCount || page === currentPage) return;
     setCurrentPage(page);
     setSelectedId(null);
-    if (!pagesCache[page]) fetchPage(page);
   };
 
-  const rows = pagesCache[currentPage] ?? [];
-  const hasMoreAfterCurrent = pageHasMore[currentPage] ?? false;
-  const pageNumbers = React.useMemo(() => {
-    const highestKnownPage = Math.max(currentPage, ...Object.keys(pagesCache).map(Number));
-    const last = hasMoreAfterCurrent ? highestKnownPage + 1 : highestKnownPage;
-    return Array.from({ length: last }, (_, i) => i + 1);
-  }, [currentPage, pagesCache, hasMoreAfterCurrent]);
+  const pageNumbers = React.useMemo(
+    () => Array.from({ length: pageCount }, (_, i) => i + 1),
+    [pageCount]
+  );
 
-  // Search sirf current page par (date filter server par lagta hai)
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) =>
-      [r.document, String(r.documentNo), r.bpCode, r.remarks]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
-    );
-  }, [rows, query]);
+  const filtered = React.useMemo(
+    () => filteredAll.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredAll, currentPage]
+  );
 
   const handleOpen = (r: DraftRow) => {
     const numericType = getDraftNumericType(r.objectCode);
@@ -890,7 +964,7 @@ export default function DocumentDraftsPage() {
             onChange={(e) => setDocType(e.target.value)}
             className="h-9 rounded-lg border bg-background px-2 text-sm"
           >
-            {DOC_TYPES.map((d) => (
+            {visibleDocTypes.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}
               </option>
@@ -1080,7 +1154,7 @@ export default function DocumentDraftsPage() {
                         goToPage(currentPage + 1);
                       }}
                       className={
-                        currentPage === pageNumbers[pageNumbers.length - 1] && !hasMoreAfterCurrent
+                        currentPage === pageCount
                           ? "pointer-events-none opacity-50"
                           : ""
                       }
