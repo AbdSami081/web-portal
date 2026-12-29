@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
+import { pickJournalUdfs } from "@/lib/sap/helpers/journalPayloadHelper";
 
 export interface JournalEntryLine {
   LineId: number;
@@ -11,6 +12,14 @@ export interface JournalEntryLine {
   BPLid: string;
   LineMemo: string;
   TaxGroup: string;
+  Reference1: string;
+  Reference2: string;
+  CostingCode?: string;
+  CostingCode2?: string;
+  CostingCode3?: string;
+  CostingCode4?: string;
+  CostingCode5?: string;
+  [udf: `U_${string}`]: unknown;
 }
 
 export interface JournalEntryAttachment {
@@ -43,9 +52,11 @@ interface JournalEntryDocumentStore {
   lines: JournalEntryLine[];
   attachments: JournalEntryAttachment[];
   fieldAccess: string[];
+  udfs: Record<string, unknown>;
   isPosted: boolean;
 
   setFieldAccess: (fields: string[]) => void;
+  setUdfs: (values: Record<string, unknown>) => void;
   setField: <
     K extends
       | "Series"
@@ -66,6 +77,7 @@ interface JournalEntryDocumentStore {
     value: string
   ) => void;
   addLine: (defaultBranch?: number | null) => void;
+  addLines: (lines: Partial<JournalEntryLine>[], defaultBranch?: number | null) => void;
   removeLine: (index: number) => void;
   updateLineByIndex: (index: number, updated: Partial<JournalEntryLine>) => void;
   copyFieldToLinesBelow: (fromIndex: number, field: keyof JournalEntryLine, value: unknown) => void;
@@ -88,6 +100,8 @@ const emptyLine = (id: number, defaultBranch?: number | null): JournalEntryLine 
   BPLid: defaultBranch != null ? String(defaultBranch) : "",
   LineMemo: "",
   TaxGroup: "",
+  Reference1: "",
+  Reference2: "",
 });
 
 const initialState = {
@@ -110,6 +124,7 @@ const initialState = {
   lines: [emptyLine(0), emptyLine(1)],
   attachments: [] as JournalEntryAttachment[],
   fieldAccess: [],
+  udfs: {} as Record<string, unknown>,
   isPosted: false,
 };
 
@@ -118,10 +133,19 @@ export const useJournalEntryDocument = create<JournalEntryDocumentStore>()(
     ...initialState,
 
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setUdfs: (values) => set({ udfs: values }),
     setField: (field, value) => set({ [field]: value } as any),
 
     addLine: (defaultBranch) =>
       set((s) => ({ lines: [...s.lines, emptyLine(s.lines.length, defaultBranch)] })),
+
+    addLines: (newLines, defaultBranch) =>
+      set((s) => ({
+        lines: [
+          ...s.lines,
+          ...newLines.map((line, i) => ({ ...emptyLine(s.lines.length + i, defaultBranch), ...line })),
+        ],
+      })),
 
     removeLine: (index) =>
       set((s) => ({ lines: s.lines.filter((_, i) => i !== index) })),
@@ -178,6 +202,14 @@ export const useJournalEntryDocument = create<JournalEntryDocumentStore>()(
         BPLid: line.BPLID !== undefined && line.BPLID !== null ? String(line.BPLID) : "",
         LineMemo: line.LineMemo || "",
         TaxGroup: line.TaxGroup || "",
+        Reference1: line.Reference1 || "",
+        Reference2: line.Reference2 || "",
+        CostingCode: line.CostingCode || "",
+        CostingCode2: line.CostingCode2 || "",
+        CostingCode3: line.CostingCode3 || "",
+        CostingCode4: line.CostingCode4 || "",
+        CostingCode5: line.CostingCode5 || "",
+        ...pickJournalUdfs(line),
       }));
 
       const attachments: JournalEntryAttachment[] = (doc.Attachments_Lines?.Attachments2_Lines || []).map((att: any) => ({
@@ -208,18 +240,18 @@ export const useJournalEntryDocument = create<JournalEntryDocumentStore>()(
         OriginNo: doc.Original !== undefined && doc.Original !== null ? String(doc.Original) : "",
         lines: lines.length > 0 ? lines : [emptyLine(0), emptyLine(1)],
         attachments,
+        udfs: pickJournalUdfs(doc),
         isPosted: true,
       });
     },
 
-    // fieldAccess is loaded once per page mount by useDocumentFieldAccess - resetting it
-    // here would blank every field on the form until a remount, so carry it over.
     reset: () =>
       set((s) => ({
         ...initialState,
         fieldAccess: s.fieldAccess,
         lines: [emptyLine(0), emptyLine(1)],
         attachments: [],
+        udfs: {},
       })),
   }))
 );

@@ -30,6 +30,7 @@ export default function NewAPInvoicePage() {
     TaxDate: today,
     DocStatus: "bost_Open",
     Comments: "",
+    JournalMemo: "",
     DocNum: 0,
     DocEntry: 0,
   });
@@ -100,7 +101,9 @@ export default function NewAPInvoicePage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`AP Invoice #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update AP Invoice");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update AP Invoice");
+        throw error;
       }
       return;
     }

@@ -128,7 +128,9 @@ export default function GoodsReturnRequestPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`Goods Return Request #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update Goods Return Request");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update Goods Return Request");
+        throw error;
       }
       return;
     }

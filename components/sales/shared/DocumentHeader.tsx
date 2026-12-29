@@ -121,6 +121,25 @@ export function DocumentHeader() {
   const isWTaxUiEnabled =
     approvalSettingsLoaded && SHandleWT !== "tNO" && bpSubjectToWithholdingTax === "boYES";
 
+  const watchedCardCode = watch("CardCode");
+  const wtaxBpCardCodeRef = React.useRef("");
+
+  useEffect(() => {
+    const cardCode = String(watchedCardCode || "");
+    if (!cardCode) return;
+    if (wtaxBpCardCodeRef.current === cardCode) return;
+    wtaxBpCardCodeRef.current = cardCode;
+
+    getBusinessPartnerFull(cardCode).then((full) => {
+      if (wtaxBpCardCodeRef.current !== cardCode) return;
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+        full?.AccrualCriteria
+      );
+    });
+  }, [watchedCardCode, setBpWTaxInfo]);
+
   useEffect(() => {
     if (isWTaxUiEnabled && watchedDocDate && wtaxRows.length > 0) {
       recalculateWTaxForPostingDateChange(watchedDocDate);
@@ -337,6 +356,8 @@ const hasFieldAccess = (fieldName: string) =>
     setModalOpen(false);
 
     clearWTaxRows();
+
+    wtaxBpCardCodeRef.current = bp.CardCode;
     getBusinessPartnerFull(bp.CardCode).then((full) => {
       setBpWTaxInfo(
         full?.SubjectToWithholdingTax,
@@ -491,6 +512,7 @@ const hasFieldAccess = (fieldName: string) =>
       setValue("NumAtCard", (resolvedDocument as any).NumAtCard || "");
       setValue("Comments", resolvedDocument.Comments);
       setComments(String(resolvedDocument.Comments || ""));
+      setValue("JournalMemo", String((resolvedDocument as any).JournalMemo || ""));
       setValue("BPL_IDAssignedToInvoice", resolvedDocument.BPL_IDAssignedToInvoice ?? resolvedDocument.BPLId);
       const resolvedAuth = resolveDocAuthStatus(resolvedDocument);
       setValue("AuthorizationStatus", resolvedAuth);
@@ -508,6 +530,8 @@ const hasFieldAccess = (fieldName: string) =>
           | { WTCode: string; TaxableAmount: number; WTAmount: number }[]
           | undefined;
         const savedWTaxCodes = Array.from(new Set((savedWTax || []).map((r) => r.WTCode)));
+
+        wtaxBpCardCodeRef.current = cardCodeForWTax;
 
         Promise.all([
           getBusinessPartnerFull(cardCodeForWTax),

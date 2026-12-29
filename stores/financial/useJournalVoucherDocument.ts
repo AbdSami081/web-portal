@@ -10,6 +10,7 @@ export interface JournalEntrySnapshot {
   Reference: string;
   Reference2: string;
   Reference3: string;
+  udfs: Record<string, unknown>;
   lines: JournalEntryLine[];
 }
 
@@ -27,8 +28,10 @@ interface JournalVoucherDocumentStore {
   attachments: JournalEntryAttachment[];
   fieldAccess: string[];
   pendingEntries: JournalEntrySnapshot[];
+  udfs: Record<string, unknown>;
 
   setFieldAccess: (fields: string[]) => void;
+  setUdfs: (values: Record<string, unknown>) => void;
   setField: <K extends "PostingDate" | "DueDate" | "TaxDate" | "Memo" | "Reference" | "Reference2" | "Reference3">(
     field: K,
     value: string
@@ -57,6 +60,8 @@ const emptyLine = (id: number, defaultBranch?: number | null): JournalEntryLine 
   BPLid: defaultBranch != null ? String(defaultBranch) : "",
   LineMemo: "",
   TaxGroup: "",
+  Reference1: "",
+  Reference2: "",
 });
 
 const initialState = {
@@ -73,6 +78,7 @@ const initialState = {
   attachments: [] as JournalEntryAttachment[],
   fieldAccess: [],
   pendingEntries: [] as JournalEntrySnapshot[],
+  udfs: {} as Record<string, unknown>,
 };
 
 export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
@@ -80,6 +86,7 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
     ...initialState,
 
     setFieldAccess: (fields) => set({ fieldAccess: fields }),
+    setUdfs: (values) => set({ udfs: values }),
     setField: (field, value) => set({ [field]: value } as any),
 
     addLine: (defaultBranch) => set((s) => ({ lines: [...s.lines, emptyLine(s.lines.length, defaultBranch)] })),
@@ -151,6 +158,7 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
             Reference: s.Reference,
             Reference2: s.Reference2,
             Reference3: s.Reference3,
+            udfs: s.udfs,
             lines: s.lines,
           },
         ],
@@ -161,6 +169,7 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
         Reference: "",
         Reference2: "",
         Reference3: "",
+        udfs: {},
         lines: [emptyLine(0, defaultBranch), emptyLine(1, defaultBranch)],
       })),
 
@@ -173,6 +182,7 @@ export const useJournalVoucherDocument = create<JournalVoucherDocumentStore>()(
         lines: [emptyLine(0), emptyLine(1)],
         attachments: [],
         pendingEntries: [],
+        udfs: {},
       })),
   }))
 );

@@ -1,7 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { FormProvider, useForm } from "react-hook-form";
+import { UDFLayout } from "@/components/shared/UDFSheet";
+import { useUDFStore } from "@/stores/useUDFStore";
 import { HeaderActionPortal } from "@/components/header-portal";
 import HeaderActions from "@/components/Custom/HeaderAction";
 import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
@@ -29,6 +32,9 @@ type FinancialDocumentLayoutProps = {
   actions?: ReactNode;
   onNewDocument: () => void;
   setFieldAccess: (fields: string[]) => void;
+  fieldAccess?: string[];
+  udfValues?: Record<string, unknown>;
+  onUdfsChange?: (values: Record<string, unknown>) => void;
   children: ReactNode;
 };
 
@@ -47,6 +53,9 @@ function FinancialDocumentLayoutInner({
   actions,
   onNewDocument,
   setFieldAccess,
+  fieldAccess,
+  udfValues,
+  onUdfsChange,
   children,
 }: FinancialDocumentLayoutProps) {
   const pathname = usePathname();
@@ -54,6 +63,11 @@ function FinancialDocumentLayoutInner({
   const { allowedActions, menuId } = useDocumentRights(docType);
   useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
   const uicEdit = useUicPageEdit(docType);
+
+  const fetchUdfDefinitions = useUDFStore((s) => s.fetchDefinitions);
+  useEffect(() => {
+    void fetchUdfDefinitions(docType, false, pathname);
+  }, [docType, pathname, fetchUdfDefinitions]);
 
   return (
     <main className="min-h-full bg-canvas">
@@ -80,7 +94,59 @@ function FinancialDocumentLayoutInner({
       >
         <FinancialHeader title={title} actions={actions} />
         {children}
+        {udfValues && (
+          <FinancialUdfSheet
+            docType={docType}
+            fieldAccess={fieldAccess}
+            values={udfValues}
+            onChange={onUdfsChange}
+          />
+        )}
       </UicEditOverlay>
     </main>
+  );
+}
+
+function FinancialUdfSheet({
+  docType,
+  fieldAccess,
+  values,
+  onChange,
+}: {
+  docType: number;
+  fieldAccess?: string[];
+  values: Record<string, unknown>;
+  onChange?: (values: Record<string, unknown>) => void;
+}) {
+  const methods = useForm<Record<string, unknown>>({ defaultValues: values });
+
+  const [seededValues, setSeededValues] = useState(values);
+  const lastSyncedRef = useRef(JSON.stringify(values));
+
+  useEffect(() => {
+    const incoming = JSON.stringify(values);
+    if (incoming === lastSyncedRef.current) return;
+    lastSyncedRef.current = incoming;
+    setSeededValues(values);
+  }, [values]);
+
+  useEffect(() => {
+    if (!onChange) return;
+    const subscription = methods.watch((formValues) => {
+      const next = Object.fromEntries(
+        Object.entries(formValues ?? {}).filter(([key]) => key.startsWith("U_"))
+      );
+      const serialized = JSON.stringify(next);
+      if (serialized === lastSyncedRef.current) return;
+      lastSyncedRef.current = serialized;
+      onChange(next);
+    });
+    return () => subscription.unsubscribe();
+  }, [methods, onChange]);
+
+  return (
+    <FormProvider {...methods}>
+      <UDFLayout docType={docType} values={seededValues} allowedFields={fieldAccess} />
+    </FormProvider>
   );
 }

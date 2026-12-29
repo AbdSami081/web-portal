@@ -1,6 +1,11 @@
 import type { FieldCatalogEntry } from "@/types/fieldCatalog.type";
 import { DocumentType } from "@/types/master/DocumentType";
-import { DISTRIBUTION_LINE_FIELDS } from "@/lib/sap/helpers/distributionHelper";
+import {
+  DISTRIBUTION_LINE_FIELDS,
+  DIMENSION_COUNT,
+  costingCodeField,
+  distributionFieldTitle,
+} from "@/lib/sap/helpers/distributionHelper";
 import { clientSettings, isBranchFieldKey, isSeriesFieldKey } from "@/lib/config/Client/clientSettings";
 
 export interface FieldDef extends FieldCatalogEntry {
@@ -342,12 +347,22 @@ export const PRODUCTION_FOOTER_FIELDS: FieldDef[] = [
   { key: "PickRmrk", title: "Pick Remark", enabled: true },
 ];
 
+const JOURNAL_DISTRIBUTION_LINE_FIELDS: FieldDef[] = Array.from(
+  { length: DIMENSION_COUNT },
+  (_, i) => i + 1
+).map((n) => ({
+  key: costingCodeField(n),
+  title: distributionFieldTitle(n, false),
+  enabled: true,
+}));
+
 export const FINANCIAL_JOURNAL_HEADER_FIELDS: FieldDef[] = [
   { key: "Series", title: "Series", enabled: true },
   { key: "PostingDate", title: "Posting Date", enabled: true },
   { key: "DueDate", title: "Due Date", enabled: true },
   { key: "TaxDate", title: "Document Date", enabled: true },
   { key: "Memo", title: "Remarks", enabled: true },
+  { key: "RemarksTemplate", title: "Remarks Template", enabled: true },
   { key: "Origin", title: "Origin", enabled: true },
   { key: "OriginNo", title: "Origin No.", enabled: true },
   { key: "TransNo", title: "Trans. No.", enabled: true },
@@ -366,10 +381,20 @@ export const FINANCIAL_JOURNAL_LINE_FIELDS: FieldDef[] = [
   { key: "ControlAccount", title: "Control Acct", enabled: true },
   { key: "Debit", title: "Debit", enabled: true },
   { key: "Credit", title: "Credit", enabled: true },
-  { key: "LineMemo", title: "Remarks Template", enabled: true },
+  { key: "LineMemo", title: "Remarks", enabled: true },
+  { key: "Reference1", title: "Ref. 1", enabled: true },
+  { key: "Reference2", title: "Ref. 2", enabled: true },
   { key: "TaxGroup", title: "Tax Group", enabled: true },
   { key: "BPLid", title: "Branch", enabled: true },
+  ...JOURNAL_DISTRIBUTION_LINE_FIELDS,
 ];
+
+export const FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS: ReadonlySet<string> = new Set([
+  "RemarksTemplate",
+  "Reference1",
+  "Reference2",
+  ...JOURNAL_DISTRIBUTION_LINE_FIELDS.map((field) => field.key),
+]);
 
 function copyField(key: "CopyFrom" | "CopyTo", enabled: boolean): FieldDef {
   return { key, title: key === "CopyFrom" ? "Copy From" : "Copy To", enabled };

@@ -238,6 +238,25 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchedDocDate]);
 
+  const watchedCardCode = watch("CardCode");
+  const wtaxBpCardCodeRef = useRef("");
+
+  useEffect(() => {
+    const cardCode = String(watchedCardCode || "");
+    if (!isApplicableWTaxDocType || !cardCode) return;
+    if (wtaxBpCardCodeRef.current === cardCode) return;
+    wtaxBpCardCodeRef.current = cardCode;
+
+    getBusinessPartnerFull(cardCode).then((full) => {
+      if (wtaxBpCardCodeRef.current !== cardCode) return;
+      setBpWTaxInfo(
+        full?.SubjectToWithholdingTax,
+        (full?.BPWithholdingTaxCollection || []).map((c) => c.WTCode),
+        full?.AccrualCriteria
+      );
+    });
+  }, [watchedCardCode, isApplicableWTaxDocType, setBpWTaxInfo]);
+
   useEffect(() => {
     if (multiBranchEnabled && !isLoadedDocument && !watchedBranch && sessionDefaultBranch !== null) {
       setValue("BPL_IDAssignedToInvoice", sessionDefaultBranch);
@@ -499,6 +518,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
         }
         setValue("Comments", (resolvedDocument.Comments as string) || "");
         setComments((resolvedDocument.Comments as string) || "");
+        setValue("JournalMemo", ((resolvedDocument as any).JournalMemo as string) || "");
         setValue("DocStatus", (resolvedDocument.DocumentStatus as string) || (resolvedDocument.DocStatus as string) || "bost_Open");
         setValue("DocNum", resolvedDocument.DocNum);
         setValue("DocEntry", resolvedDocument.DocEntry);
@@ -536,6 +556,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
               | undefined;
             const savedWTaxCodes = Array.from(new Set((savedWTax || []).map((r) => r.WTCode)));
 
+            wtaxBpCardCodeRef.current = cardCodeForWTax;
             Promise.all([
               getBusinessPartnerFull(cardCodeForWTax),
               savedWTaxCodes.length > 0 ? getWithholdingTaxCodes(savedWTaxCodes) : Promise.resolve([]),
@@ -627,6 +648,7 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
     // out to be WTax-liable, causing a visible hide-then-show flicker. Just overwrite
     // once the fetch resolves.
     clearWTaxRows();
+    wtaxBpCardCodeRef.current = bp.CardCode;
     getBusinessPartnerFull(bp.CardCode).then((full) => {
       setBpWTaxInfo(
         full?.SubjectToWithholdingTax,

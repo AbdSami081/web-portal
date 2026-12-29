@@ -118,6 +118,7 @@ export function buildPurchaseDocumentPayload({
     DocDueDate: data.DocDueDate,
     TaxDate: data.TaxDate,
     Comments: data.Comments,
+    ...(data.JournalMemo !== undefined && { JournalMemo: data.JournalMemo }),
     ...(() => {
       const branchId = resolveBranchId(data.BPL_IDAssignedToInvoice ?? data.BPLId);
       return branchId === undefined ? {} : { BPL_IDAssignedToInvoice: branchId, BPLId: branchId };
@@ -239,6 +240,7 @@ export function buildPurchaseDocumentPatchPayload({
     DocType: documentMode === "service" ? "dDocument_Service" : "dDocument_Items",
     ...(isReserveInvoice && { ReserveInvoice: "tYES" }),
     Comments: data.Comments,
+    ...(data.JournalMemo !== undefined && { JournalMemo: data.JournalMemo }),
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
     ...(data.TaxDate && { TaxDate: data.TaxDate }),

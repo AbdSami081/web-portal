@@ -88,7 +88,9 @@ export default function NewGoodsReceiptPOPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`GRPO #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update GRPO");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update GRPO");
+        throw error;
       }
       return;
     }

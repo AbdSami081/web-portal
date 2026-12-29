@@ -96,6 +96,12 @@ export function getMasterTable(docType: number, pathname = ""): string {
     case DocumentType.GoodsReturnRequest:
       return "OPRR";
 
+    case DocumentType.JournalEntry:
+      return "OJDT";
+
+    case DocumentType.JournalVoucher:
+      return "OBTF";
+
     default:
       return "";
   }
@@ -129,6 +135,9 @@ export function getMasterLineTable(docType: number): string {
     case 60: return "IGE1";          // Goods Issue
     case 59: return "IGN1";          // Goods Receipt
     case 202: return "WOR1";         // Production Order
+    // Financials
+    case 30: return "JDT1";          // Journal Entry
+    case 28: return "BTF1";          // Journal Voucher
     default: return "";
   }
 }

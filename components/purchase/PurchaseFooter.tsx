@@ -116,6 +116,19 @@ export function PurchaseFooter() {
             placeholder="Enter remarks or comments..."
             disabled={docStatus === "bost_Close"}
           />
+
+          {isAPInvoice && (
+            <>
+              <AppLabel htmlFor="JournalMemo" className="mt-4 block">Journal Remarks</AppLabel>
+              <Textarea
+                id="JournalMemo"
+                className="h-24 min-h-24 max-h-24 field-sizing-fixed resize-none overflow-y-auto mt-4 max-w-95"
+                {...register("JournalMemo")}
+                placeholder="Enter journal remarks..."
+                disabled={docStatus === "bost_Close"}
+              />
+            </>
+          )}
         </div>
 
         <div className={`${ui.panel} flex flex-col [&>*]:border-b [&>*]:border-slate-200 [&>*]:pb-1 [&>*]:pt-1 [&>*:first-child]:pt-0 [&>*:last-child]:border-b-0 [&>*:last-child]:pb-0`}>

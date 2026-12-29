@@ -37,6 +37,7 @@ export default function InvoicePage() {
     Freight: 0,
     Rounding: 0,
     Comments: "",
+    JournalMemo: "",
     TotalBeforeDiscount: 0,
     TaxTotal: 0,
     DocTotal: 0,

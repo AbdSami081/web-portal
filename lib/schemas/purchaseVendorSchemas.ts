@@ -14,6 +14,7 @@ const vendorDocBase = z.object({
   DocStatus: z.string().default("bost_Open"),
   BPL_IDAssignedToInvoice: z.number().optional(),
   Comments: z.string().optional(),
+  JournalMemo: z.string().optional(),
   DocNum: z.number().optional(),
   DocEntry: z.number().optional(),
   Series: z.coerce.number().nullish(),

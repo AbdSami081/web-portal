@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, ChevronDown, ChevronUp, Maximize2, Minimize2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -69,6 +69,8 @@ export function GenericModal<T>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
 
   const handleSearchChange = (value: string) => {
     setSelected(null);
@@ -165,6 +167,52 @@ export function GenericModal<T>({
     }
   };
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [open, search]);
+
+  useEffect(() => {
+    setActiveIndex((prev) => Math.min(prev, Math.max(filteredData.length - 1, 0)));
+  }, [filteredData.length]);
+
+  useEffect(() => {
+    rowRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, filteredData.length]);
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (filteredData.length === 0) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((prev) => Math.min(prev + 1, filteredData.length - 1));
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((prev) => Math.max(prev - 1, 0));
+      return;
+    }
+
+    if (event.key === "Enter") {
+      const item = filteredData[activeIndex];
+      if (!item) return;
+      event.preventDefault();
+      if (multiple) {
+        toggleSelectItem(item);
+      } else {
+        chooseSingle(item);
+      }
+    }
+  };
+
+  const rowBackground = (item: T, isActive: boolean) => {
+    const isChosen = multiple ? selectedItems.includes(item) : selected === item;
+    if (isChosen) return "bg-zinc-200 hover:bg-zinc-200";
+    if (isActive) return "bg-sky-100 hover:bg-sky-100";
+    return "hover:bg-zinc-50";
+  };
+
   const showSkeleton = Boolean(isLoading) && (filteredData.length === 0 || isServerSearch);
   const skeletonColSpan = columns.length + (multiple ? 2 : 1);
   const skeletonRowCount = 10;
@@ -172,6 +220,7 @@ export function GenericModal<T>({
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent
+        onKeyDown={handleKeyDown}
         className={`w-full flex flex-col p-6 pt-4 overflow-hidden transition-all duration-200 ${
           isMaximized
             ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]"
@@ -199,6 +248,7 @@ export function GenericModal<T>({
 
         <div className="shrink-0 mt-2">
           <Input
+            autoFocus
             placeholder="Search..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
@@ -289,16 +339,15 @@ export function GenericModal<T>({
                   filteredData.map((item, index) => (
                     <TableRow
                       key={index}
-                      className={`cursor-pointer transition-colors ${
-                        multiple
-                          ? selectedItems.includes(item)
-                            ? "bg-zinc-100/70 hover:bg-zinc-100"
-                            : "hover:bg-zinc-50"
-                          : selected === item
-                          ? "bg-zinc-100 hover:bg-zinc-100"
-                          : "hover:bg-zinc-50"
-                      }`}
+                      ref={(node) => {
+                        rowRefs.current[index] = node;
+                      }}
+                      className={`cursor-pointer transition-colors ${rowBackground(
+                        item,
+                        index === activeIndex
+                      )}`}
                       onClick={() => {
+                        setActiveIndex(index);
                         if (multiple) {
                           toggleSelectItem(item);
                         } else if (onRowClick) {

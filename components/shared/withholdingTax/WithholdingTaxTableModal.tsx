@@ -101,6 +101,16 @@ export function WithholdingTaxTableModal({
       _def: def,
     }));
 
+  const handleTableKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== "Tab" || event.shiftKey || readOnly || codeListOpen || accountModalOpen) return;
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+
+    event.preventDefault();
+    setCodeListOpen(true);
+  };
+
   const handleChooseCode = (item: (typeof codePickerRows)[number]) => {
     const err = addRow(item._def, postingDate, lines, currency);
     if (err) {
@@ -114,6 +124,7 @@ export function WithholdingTaxTableModal({
     <>
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent
+          onKeyDown={handleTableKeyDown}
           className={`w-full flex flex-col p-6 overflow-hidden transition-all duration-200 ${
             isMaximized ? "sm:max-w-[98vw] max-w-[98vw] h-[96vh]" : "sm:max-w-6xl max-w-6xl max-h-[88vh]"
           }`}

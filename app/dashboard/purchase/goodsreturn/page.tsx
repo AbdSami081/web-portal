@@ -84,7 +84,9 @@ export default function GoodReturnPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`Goods Return #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update Goods Return");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update Goods Return");
+        throw error;
       }
       return;
     }

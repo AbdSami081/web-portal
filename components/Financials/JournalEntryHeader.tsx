@@ -6,6 +6,7 @@ import { useJournalEntryDocument } from "@/stores/financial/useJournalEntryDocum
 import { useDefaultSeries } from "@/hooks/useDefaultSeries";
 import { getTransactionCodes } from "@/api+/sap/financial/financialService";
 import { getBusinessPartnerProjects, getFactoringIndicators } from "@/api+/sap/BusinessPartner/BPService";
+import { getRemarksTemplates, RemarksTemplate } from "@/api+/sap/master-data";
 import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
 import { GenericModal } from "@/modals/GenericModal";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
@@ -51,6 +52,10 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
   const [projects, setProjects] = useState<{ Code: string; Name: string }[]>([]);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(false);
+  const [remarksTemplates, setRemarksTemplates] = useState<RemarksTemplate[]>([]);
+  const [remarksTemplateCode, setRemarksTemplateCode] = useState("");
+  const [remarksTemplateModalOpen, setRemarksTemplateModalOpen] = useState(false);
+  const [remarksTemplatesLoading, setRemarksTemplatesLoading] = useState(false);
 
   useEffect(() => {
     getTransactionCodes()
@@ -68,6 +73,15 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
       .then((rows) => setProjects(rows as { Code: string; Name: string }[]))
       .catch(() => setProjects([]))
       .finally(() => setProjectsLoading(false));
+  };
+
+  const loadRemarksTemplates = () => {
+    if (remarksTemplates.length > 0 || remarksTemplatesLoading) return;
+    setRemarksTemplatesLoading(true);
+    getRemarksTemplates()
+      .then(setRemarksTemplates)
+      .catch(() => setRemarksTemplates([]))
+      .finally(() => setRemarksTemplatesLoading(false));
   };
 
   const seriesResult = useDefaultSeries(JOURNAL_ENTRY_OBJECT_CODE, { skip: isPosted });
@@ -121,6 +135,27 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
             <Input id="TaxDate" name="TaxDate" type="date" className="h-8" value={header.TaxDate}
               disabled={fieldDisabled("TaxDate")}
               onChange={(e) => setField("TaxDate", e.target.value)} />
+          </div>
+        </UicFieldSlot>
+      )}
+      {isFieldVisible("RemarksTemplate") && (
+        <UicFieldSlot fieldKey="RemarksTemplate" defaultOrder={45}>
+          <div>
+            <label className="text-xs text-gray-500" htmlFor="RemarksTemplate">Remarks Template</label>
+            <div className="flex items-center gap-1 w-full">
+              <Input id="RemarksTemplate" name="RemarksTemplate" className="h-8 bg-slate-50 cursor-not-allowed"
+                value={remarksTemplateCode} disabled readOnly />
+              <FieldLookupButton
+                hasValue={Boolean(remarksTemplateCode)}
+                onSearch={() => {
+                  loadRemarksTemplates();
+                  setRemarksTemplateModalOpen(true);
+                }}
+                onClear={() => setRemarksTemplateCode("")}
+                disabled={fieldDisabled("Memo")}
+                className="h-8 w-8 shrink-0"
+              />
+            </div>
           </div>
         </UicFieldSlot>
       )}
@@ -280,6 +315,27 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
           { key: "Name", label: "Project Name" },
         ]}
         title="List of Projects"
+        getSelectValue={(item: any) => item.Code}
+      />
+
+      <GenericModal
+        open={remarksTemplateModalOpen}
+        onClose={() => setRemarksTemplateModalOpen(false)}
+        data={remarksTemplates}
+        isLoading={remarksTemplatesLoading}
+        onSelect={(value) => {
+          const selected = remarksTemplates.find((t) => t.Code === value);
+          if (!selected) return;
+          setRemarksTemplateCode(selected.Code);
+          setField("Memo", selected.Text || selected.Name);
+          setRemarksTemplateModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "Code" },
+          { key: "Name", label: "Name" },
+          { key: "Text", label: "Remarks" },
+        ]}
+        title="Remarks Templates"
         getSelectValue={(item: any) => item.Code}
       />
     </UicFieldGrid>

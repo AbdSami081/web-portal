@@ -92,7 +92,8 @@ export default function NewPurchaseQuotationPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`Quotation #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update quotation");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update quotation");
         throw error;
       }
       return;

@@ -155,6 +155,19 @@ export default function DocumentFooter() {
             placeholder="Enter remarks or comments..."
             disabled={docStatus === "bost_Close"}
           />
+
+          {isARInvoice && (
+            <>
+              <AppLabel htmlFor="JournalMemo" className="mt-4 block">Journal Remarks</AppLabel>
+              <Textarea
+                id="JournalMemo"
+                className="h-24 min-h-24 max-h-24 field-sizing-fixed resize-none overflow-y-auto mt-4 max-w-95"
+                {...register("JournalMemo")}
+                placeholder="Enter journal remarks..."
+                disabled={docStatus === "bost_Close"}
+              />
+            </>
+          )}
           </div>
           </UicFieldSlot>
           )}

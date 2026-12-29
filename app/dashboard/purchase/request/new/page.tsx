@@ -105,7 +105,8 @@ export default function PurchaseRequestPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`Request #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update request");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update request");
         throw error;
       }
       return;

@@ -158,7 +158,9 @@ export default function APDownPaymentInvoicePage() {
           `APDownPaymentInvoice #${docNum || DocEntry} updated successfully`,
         );
       } catch (error) {
-        toast.error("Failed to update AP Down Payment Invoice");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update AP Down Payment Invoice");
+        throw error;
       }
       return;
     }

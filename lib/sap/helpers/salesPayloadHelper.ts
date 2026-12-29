@@ -111,6 +111,7 @@ export function buildSalesDocumentPayload({
     TaxDate: data.TaxDate,
     NumAtCard: data.NumAtCard || "",
     Comments: data.Comments,
+    ...(data.JournalMemo !== undefined && { JournalMemo: data.JournalMemo }),
     ...(downPaymentType
       ? { DownPaymentType: downPaymentType, DownPaymentPercentage: discountPercent || 0 }
       : { DiscountPercent: discountPercent || 0 }),
@@ -247,6 +248,7 @@ export function buildSalesDocumentPatchPayload({
       ? "dDocument_Service"
       : "dDocument_Items",
     Comments: data.Comments,
+    ...(data.JournalMemo !== undefined && { JournalMemo: data.JournalMemo }),
     ...(data.DocDate && { DocDate: data.DocDate }),
     ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
     ...(data.TaxDate && { TaxDate: data.TaxDate }),

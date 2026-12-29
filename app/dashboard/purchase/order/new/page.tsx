@@ -87,7 +87,9 @@ export default function NewPurchaseOrderPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`Purchase Order #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update Purchase Order");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update Purchase Order");
+        throw error;
       }
       return;
     }

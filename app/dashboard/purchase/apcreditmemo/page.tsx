@@ -97,7 +97,9 @@ export default function APCreditMemoPage() {
         const docNum = usePurchaseDocument.getState().DocNum;
         toast.success(`AP Credit Memo #${docNum || DocEntry} updated successfully`);
       } catch (error) {
-        toast.error("Failed to update Credit Memo");
+        const message = getSapErrorMessage(error);
+        toast.error(message || "Failed to update Credit Memo");
+        throw error;
       }
       return;
     }

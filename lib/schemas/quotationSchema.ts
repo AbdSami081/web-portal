@@ -30,6 +30,7 @@ export const quotationSchema = z.object({
   TotalBeforeDiscount: z.number().optional(),
   DocTotal: z.number().optional(),
   Comments: z.string().nullish(),
+  JournalMemo: z.string().nullish(),
   DocStatus: z.string().nullish(),
   BPL_IDAssignedToInvoice: z.coerce.number().nullish(),
   FatherType: z.string().nullish(),

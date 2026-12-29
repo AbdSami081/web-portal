@@ -12,6 +12,8 @@ import { JournalEntryItems } from "@/components/Financials/JournalEntryItems";
 import { useJournalVoucherDocument } from "@/stores/financial/useJournalVoucherDocument";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { DocumentType } from "@/types/master/DocumentType";
+import { pickJournalLineExtras } from "@/lib/sap/helpers/journalPayloadHelper";
+import { FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS } from "@/lib/config/documentFieldsConfig";
 import { postJournalVoucher } from "@/api+/sap/financial/financialService";
 
 const extractApiErrorMessage = (error: any, fallback: string): string =>
@@ -30,7 +32,8 @@ export default function JournalVoucherEntryPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
-  const isFieldVisible = (field: string) => store.fieldAccess.includes(field);
+  const isFieldVisible = (field: string) =>
+    store.fieldAccess.includes(field) || FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS.has(field);
 
   useEffect(() => {
     if (mode !== "entry" || sessionDefaultBranch == null) return;
@@ -85,6 +88,7 @@ export default function JournalVoucherEntryPage() {
     Reference: string;
     Reference2: string;
     Reference3: string;
+    udfs: Record<string, unknown>;
     lines: typeof store.lines;
   }) => ({
     ReferenceDate: toIsoDateTime(entry.PostingDate),
@@ -94,6 +98,8 @@ export default function JournalVoucherEntryPage() {
     Reference: entry.Reference,
     Reference2: entry.Reference2 || undefined,
     Reference3: entry.Reference3 || undefined,
+    DeferredTax: "tNO",
+    ...entry.udfs,
     JournalEntryLines: entry.lines
       .filter((l) => l.AccountCode.trim() !== "")
       .map((line) => ({
@@ -101,8 +107,11 @@ export default function JournalVoucherEntryPage() {
         Debit: Number(line.Debit) || 0,
         Credit: Number(line.Credit) || 0,
         LineMemo: line.LineMemo || "",
+        Reference1: line.Reference1 || undefined,
+        Reference2: line.Reference2 || undefined,
         TaxGroup: line.TaxGroup || undefined,
         BPLID: line.BPLid ? line.BPLid : (sessionDefaultBranch != null ? String(sessionDefaultBranch) : undefined),
+        ...pickJournalLineExtras(line),
       })),
   });
 
@@ -149,6 +158,9 @@ export default function JournalVoucherEntryPage() {
       docEntry={store.PostedDocEntry}
       onNewDocument={handleNew}
       setFieldAccess={store.setFieldAccess}
+      fieldAccess={store.fieldAccess}
+      udfValues={store.udfs}
+      onUdfsChange={store.setUdfs}
       actions={
         mode === "entry" ? (
           <Button type="button" variant="outline" size="sm" onClick={handleNew}>
@@ -171,6 +183,8 @@ export default function JournalVoucherEntryPage() {
             <JournalEntryItems
               lines={store.lines}
               isFieldVisible={isFieldVisible}
+              docType={DocumentType.JournalVoucher}
+              fieldAccess={store.fieldAccess}
               disabled={false}
               onAddLine={() => store.addLine(sessionDefaultBranch)}
               onRemoveLine={store.removeLine}

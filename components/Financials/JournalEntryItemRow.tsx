@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trash } from "lucide-react";
 import { FieldLookupButton } from "@/components/shared/FieldLookupButton";
 import { CopyDownField } from "@/components/shared/CopyDownField";
+import { LineUDFCells } from "@/components/shared/LineUDFCells";
+import { GenericModal } from "@/modals/GenericModal";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { resolveBranchName } from "@/lib/sap/helpers/branchHelper";
+import { costingCodeField } from "@/lib/sap/helpers/distributionHelper";
+import { getDistributionRulesCached, type DistributionRule } from "@/api+/sap/master-data/distribution/distributionService";
 import type { JournalEntryLine } from "@/stores/financial/useJournalEntryDocument";
 import type { FreightWithCharges } from "@/api+/sap/master-data/freight";
 
@@ -15,6 +20,9 @@ type JournalEntryItemRowProps = {
   isFieldVisible: (field: string) => boolean;
   disabled: boolean;
   vatGroups: FreightWithCharges[];
+  docType: number;
+  activeDimensions: number[];
+  fieldAccess?: string[] | null;
   onOpenAccountPicker: (index: number) => void;
   onPatchLine: (index: number, patch: Partial<JournalEntryLine>) => void;
   onRemoveLine: (index: number) => void;
@@ -27,6 +35,9 @@ export function JournalEntryItemRow({
   isFieldVisible,
   disabled,
   vatGroups,
+  docType,
+  activeDimensions,
+  fieldAccess,
   onOpenAccountPicker,
   onPatchLine,
   onRemoveLine,
@@ -34,6 +45,24 @@ export function JournalEntryItemRow({
 }: JournalEntryItemRowProps) {
   const allBranches = useBranchStore((s) => s.allBranches);
   const patchLine = (patch: Partial<JournalEntryLine>) => onPatchLine(index, patch);
+  const hasDebit = Number(line.Debit) > 0;
+  const hasCredit = Number(line.Credit) > 0;
+
+  const [distModalOpen, setDistModalOpen] = useState(false);
+  const [activeDistField, setActiveDistField] = useState("");
+  const [distRuleOptions, setDistRuleOptions] = useState<DistributionRule[]>([]);
+  const [distRulesLoading, setDistRulesLoading] = useState(false);
+
+  const openDistModal = async (field: string, dimension: number) => {
+    setActiveDistField(field);
+    setDistModalOpen(true);
+    setDistRulesLoading(true);
+    try {
+      setDistRuleOptions(await getDistributionRulesCached(dimension));
+    } finally {
+      setDistRulesLoading(false);
+    }
+  };
 
   return (
     <>
@@ -82,9 +111,9 @@ export function JournalEntryItemRow({
             name="Debit"
             type="number"
             step="any"
-            className="h-6 w-full text-right"
+            className="h-6 w-full text-right disabled:bg-slate-50"
             value={line.Debit}
-            disabled={disabled}
+            disabled={disabled || hasCredit}
             onChange={(e) => patchLine({ Debit: e.target.value, Credit: e.target.value ? "" : line.Credit })}
           />
         </td>
@@ -95,22 +124,50 @@ export function JournalEntryItemRow({
             name="Credit"
             type="number"
             step="any"
-            className="h-6 w-full text-right"
+            className="h-6 w-full text-right disabled:bg-slate-50"
             value={line.Credit}
-            disabled={disabled}
+            disabled={disabled || hasDebit}
             onChange={(e) => patchLine({ Credit: e.target.value, Debit: e.target.value ? "" : line.Debit })}
           />
         </td>
       )}
       {isFieldVisible("LineMemo") && (
         <td className="py-2 px-4">
-          <Input
-            name="LineMemo"
-            className="h-6 w-full"
-            value={line.LineMemo}
-            disabled={disabled}
-            onChange={(e) => patchLine({ LineMemo: e.target.value })}
-          />
+          <CopyDownField disabled={disabled} onCopyDown={() => onCopyDown(index, "LineMemo", line.LineMemo)}>
+            <Input
+              name="LineMemo"
+              className="h-6 w-full"
+              value={line.LineMemo}
+              disabled={disabled}
+              onChange={(e) => patchLine({ LineMemo: e.target.value })}
+            />
+          </CopyDownField>
+        </td>
+      )}
+      {isFieldVisible("Reference1") && (
+        <td className="py-2 px-4">
+          <CopyDownField disabled={disabled} onCopyDown={() => onCopyDown(index, "Reference1", line.Reference1)}>
+            <Input
+              name="Reference1"
+              className="h-6 w-full"
+              value={line.Reference1}
+              disabled={disabled}
+              onChange={(e) => patchLine({ Reference1: e.target.value })}
+            />
+          </CopyDownField>
+        </td>
+      )}
+      {isFieldVisible("Reference2") && (
+        <td className="py-2 px-4">
+          <CopyDownField disabled={disabled} onCopyDown={() => onCopyDown(index, "Reference2", line.Reference2)}>
+            <Input
+              name="Reference2"
+              className="h-6 w-full"
+              value={line.Reference2}
+              disabled={disabled}
+              onChange={(e) => patchLine({ Reference2: e.target.value })}
+            />
+          </CopyDownField>
         </td>
       )}
       {isFieldVisible("TaxGroup") && (
@@ -141,6 +198,60 @@ export function JournalEntryItemRow({
           />
         </td>
       )}
+
+      {activeDimensions.map((n) => {
+        const field = costingCodeField(n);
+        if (!isFieldVisible(field)) return null;
+
+        return (
+          <td className="py-2 px-2" key={field}>
+            <CopyDownField
+              disabled={disabled}
+              onCopyDown={() => onCopyDown(index, field as keyof JournalEntryLine, (line as any)[field])}
+            >
+              <div className="flex items-center gap-1 w-full">
+                <Input
+                  className="h-6 w-full bg-slate-50 text-left text-xs cursor-not-allowed"
+                  value={(line as any)[field] || ""}
+                  disabled
+                  readOnly
+                />
+                <FieldLookupButton
+                  hasValue={Boolean((line as any)[field])}
+                  onSearch={() => openDistModal(field, n)}
+                  onClear={() => patchLine({ [field]: "" } as Partial<JournalEntryLine>)}
+                  disabled={disabled}
+                />
+              </div>
+            </CopyDownField>
+          </td>
+        );
+      })}
+
+      <LineUDFCells
+        docType={docType}
+        line={line as Record<string, any>}
+        onPatch={(patch) => patchLine(patch as Partial<JournalEntryLine>)}
+        disabled={disabled}
+        allowedFields={fieldAccess}
+      />
+
+      <GenericModal
+        open={distModalOpen}
+        onClose={() => setDistModalOpen(false)}
+        onSelect={(value) => {
+          patchLine({ [activeDistField]: value } as Partial<JournalEntryLine>);
+          setDistModalOpen(false);
+        }}
+        data={distRuleOptions}
+        isLoading={distRulesLoading}
+        columns={[
+          { key: "Code", label: "Code" },
+          { key: "Name", label: "Name" },
+        ]}
+        title="Select Distribution Rule"
+        getSelectValue={(item: any) => item.Code}
+      />
     </>
   );
 }

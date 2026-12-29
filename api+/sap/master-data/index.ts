@@ -12,3 +12,23 @@ export const getDocumentUDFs = async (
 
   return res.data;
 };
+
+export interface RemarksTemplate {
+  Code: string;
+  Name: string;
+  Text: string;
+}
+
+export const getRemarksTemplates = async (): Promise<RemarksTemplate[]> => {
+  const res = await apiClient.get("api/Master/GetRemarksTemplates");
+  const raw = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+  const rows: any[] = Array.isArray(raw) ? raw : raw?.value ?? [];
+
+  return rows
+    .map((row) => ({
+      Code: String(row.Code ?? row.TemplateCode ?? row.AbsEntry ?? ""),
+      Name: String(row.Name ?? row.TemplateName ?? row.Description ?? ""),
+      Text: String(row.Remarks ?? row.Text ?? row.TemplateText ?? row.Name ?? ""),
+    }))
+    .filter((row) => row.Code || row.Name);
+};

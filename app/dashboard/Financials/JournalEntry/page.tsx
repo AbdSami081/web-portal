@@ -10,6 +10,8 @@ import { JournalEntryItems } from "@/components/Financials/JournalEntryItems";
 import { useJournalEntryDocument } from "@/stores/financial/useJournalEntryDocument";
 import { useBranchStore } from "@/stores/useBranchStore";
 import { DocumentType } from "@/types/master/DocumentType";
+import { pickJournalLineExtras } from "@/lib/sap/helpers/journalPayloadHelper";
+import { FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS } from "@/lib/config/documentFieldsConfig";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { GenericModal } from "@/modals/GenericModal";
 import {
@@ -29,6 +31,7 @@ const extractApiErrorMessage = (error: any, fallback: string): string =>
 const toIsoDateTime = (value: string) => (value ? `${value}T00:00:00Z` : null);
 const toSapBool = (value: boolean) => (value ? "tYES" : "tNO");
 
+
 export default function JournalEntryPage() {
   const store = useJournalEntryDocument();
   const sessionDefaultBranch = useBranchStore((s) => s.sessionDefaultBranch);
@@ -42,7 +45,8 @@ export default function JournalEntryPage() {
   const [listLoading, setListLoading] = useState(false);
   const [listSearch, setListSearch] = useState("");
 
-  const isFieldVisible = (field: string) => store.fieldAccess.includes(field);
+  const isFieldVisible = (field: string) =>
+    store.fieldAccess.includes(field) || FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS.has(field);
 
   useEffect(() => {
     if (store.isPosted || sessionDefaultBranch == null) return;
@@ -190,6 +194,8 @@ export default function JournalEntryPage() {
         ProjectCode: store.ProjectCode || undefined,
         Indicator: store.Indicator || undefined,
         BlanketAgreementNumber: store.BlanketAgreementNumber || undefined,
+        DeferredTax: "tNO",
+        ...store.udfs,
         JournalEntryLines: validLines.map((line, index) => ({
           Line_ID: index,
           AccountCode: line.AccountCode,
@@ -198,8 +204,11 @@ export default function JournalEntryPage() {
           FCDebit: 0,
           FCCredit: 0,
           LineMemo: line.LineMemo || "",
+          Reference1: line.Reference1 || undefined,
+          Reference2: line.Reference2 || undefined,
           BPLID: line.BPLid ? Number(line.BPLid) : (sessionDefaultBranch ?? undefined),
           TaxGroup: line.TaxGroup || undefined,
+          ...pickJournalLineExtras(line),
         })),
       };
       if (attachments2Lines) payload.Attachments2_Lines = attachments2Lines;
@@ -233,6 +242,7 @@ export default function JournalEntryPage() {
         Reference2: store.Reference2 || undefined,
         Reference3: store.Reference3 || undefined,
         DueDate: toIsoDateTime(store.DueDate),
+        ...store.udfs,
       };
       const result = await updateJournalEntry(store.DocEntry, payload);
       if (result.success) toast.success("Journal Entry updated successfully!");
@@ -272,6 +282,9 @@ export default function JournalEntryPage() {
       docEntry={store.DocEntry}
       onNewDocument={handleNew}
       setFieldAccess={store.setFieldAccess}
+      fieldAccess={store.fieldAccess}
+      udfValues={store.udfs}
+      onUdfsChange={store.setUdfs}
       actions={
         <FinancialRecordActions
           value={searchValue}
@@ -288,10 +301,13 @@ export default function JournalEntryPage() {
         <JournalEntryItems
           lines={store.lines}
           isFieldVisible={isFieldVisible}
+          docType={DocumentType.JournalEntry}
+          fieldAccess={store.fieldAccess}
           disabled={linesLocked}
           onAddLine={() => store.addLine(sessionDefaultBranch)}
           onRemoveLine={store.removeLine}
           onPatchLine={store.updateLineByIndex}
+          onAddLines={(newLines) => store.addLines(newLines, sessionDefaultBranch)}
           onCopyDown={store.copyFieldToLinesBelow}
           attachments={store.attachments}
           onAddAttachment={store.addAttachment}
