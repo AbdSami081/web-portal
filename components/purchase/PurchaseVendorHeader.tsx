@@ -44,7 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BusinessPartner } from "@/types/purchase/businessPartner.type";
-import { usePurchaseDocConfig, useHeaderFetchRef } from "../purchase/PurchaseDocumentLayout";
+import { usePurchaseDocConfig, useHeaderFetchRef, useHeaderCloseRef } from "../purchase/PurchaseDocumentLayout";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
@@ -205,6 +205,21 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       setCloseModalOpen(false);
     }
   };
+
+  // Lets the title bar's gear-menu "Close document" item (in
+  // PurchaseDocumentLayout) trigger the same close confirmation flow as the
+  // Status dropdown above, without duplicating the rights/loaded checks.
+  const headerCloseRef = useHeaderCloseRef();
+  useEffect(() => {
+    if (!headerCloseRef) return;
+    headerCloseRef.current = () => {
+      if (isHeaderDisabled || !isLoadedDocument) return;
+      setCloseModalOpen(true);
+    };
+    return () => {
+      headerCloseRef.current = null;
+    };
+  }, [headerCloseRef, isHeaderDisabled, isLoadedDocument]);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
   const { multiBranchEnabled, WithholdingTaxPHandle, systemCurrency, loaded: approvalSettingsLoaded } = useApprovalSettings();
