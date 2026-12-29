@@ -50,6 +50,57 @@ export const closeGoodsReturnRequest = async (docEntry: number): Promise<any | n
   return res.data;
 };
 
+// Cancel functions
+export const cancelPurchaseRequest = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseRequests/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseQuotation = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseQuotations/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseOrder = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseOrders/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseDeliveryNote = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseDeliveryNotes/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseInvoice = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseInvoices/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseReturn = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseReturns/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseCreditNote = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseCreditNotes/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelPurchaseDownPayment = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/PurchaseDownPayments/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelGoodsReturnRequest = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/GoodsReturnRequest/${docEntry}/Cancel`);
+  return res.data;
+};
+
+export const cancelReservePurchaseInvoice = async (docEntry: number): Promise<any | null> => {
+  const res = await apiClient.post(`api/Purchase/ReservePurchaseInvoices/${docEntry}/Cancel`);
+  return res.data;
+};
+
 export const getPurchaseQuotationDocument = async (docNum: number, byEntry = true): Promise<BasePurchaseDocument | null> => {
   const res = await apiClient.get(`api/Purchase/PurchaseQuotation?docNum=${docNum}&byEntry=${byEntry}`);
   if (!res.data) return null;

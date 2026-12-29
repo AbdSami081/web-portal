@@ -26,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FilePlus2, Loader2, Keyboard, ChevronDown } from "lucide-react";
+import { FilePlus2, Loader2, Keyboard, ChevronDown, Settings, Ban, Lock } from "lucide-react";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -145,6 +145,12 @@ export const usePurchaseDocConfig = () => {
 export type FetchDocumentHandler = (docNum: string) => void | Promise<void>;
 const HeaderFetchContext = createContext<React.MutableRefObject<FetchDocumentHandler | null> | null>(null);
 export const useHeaderFetchRef = () => useContext(HeaderFetchContext);
+
+export type HeaderActionHandler = () => void;
+const HeaderCloseContext = createContext<React.MutableRefObject<HeaderActionHandler | null> | null>(null);
+export const useHeaderCloseRef = () => useContext(HeaderCloseContext);
+const HeaderCancelContext = createContext<React.MutableRefObject<HeaderActionHandler | null> | null>(null);
+export const useHeaderCancelRef = () => useContext(HeaderCancelContext);
 
 interface PurchaseDocumentLayoutProps<T extends FieldValues> {
   schema: z.ZodType<T>;
@@ -279,6 +285,8 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   const [pendingData, setPendingData] = useState<T | null>(null);
   const lastDefaultValuesRef = React.useRef<string | null>(null);
   const headerFetchRef = React.useRef<FetchDocumentHandler | null>(null);
+  const headerCloseRef = React.useRef<HeaderActionHandler | null>(null);
+  const headerCancelRef = React.useRef<HeaderActionHandler | null>(null);
   const submitModeRef = React.useRef<"default" | "view">("default");
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -976,7 +984,45 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               </h1>
             </div>
 
-            {actions && <div>{actions}</div>}
+            <div className="flex items-center gap-2">
+              {actions && <div>{actions}</div>}
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="Document settings"
+                  >
+                    <Settings className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    disabled={
+                      !isEditMode ||
+                      normalizedStatus === "Close" ||
+                      !allowedActions.includes("CloseDocument")
+                    }
+                    onClick={() => headerCloseRef.current?.()}
+                  >
+                    <Lock className="size-4" /> Close document
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={
+                      !isEditMode ||
+                      normalizedStatus === "Close" ||
+                      !allowedActions.includes("CancelDocument")
+                    }
+                    onClick={() => headerCancelRef.current?.()}
+                  >
+                    <Ban className="size-4" /> Cancel document
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
           <div className={ui.pageBody}>
@@ -990,9 +1036,13 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               />
             ) : (
               <HeaderFetchContext.Provider value={headerFetchRef}>
-                <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
-                  <div>{children}</div>
-                </WithholdingTaxMenu>
+                <HeaderCloseContext.Provider value={headerCloseRef}>
+                  <HeaderCancelContext.Provider value={headerCancelRef}>
+                    <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
+                      <div>{children}</div>
+                    </WithholdingTaxMenu>
+                  </HeaderCancelContext.Provider>
+                </HeaderCloseContext.Provider>
               </HeaderFetchContext.Provider>
             )}
           </div>

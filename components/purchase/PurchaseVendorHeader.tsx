@@ -29,6 +29,16 @@ import {
   closePurchaseDownPayment,
   closeGoodsReturnRequest,
   closeReservePurchaseInvoice,
+  cancelPurchaseOrder,
+  cancelPurchaseQuotation,
+  cancelPurchaseRequest,
+  cancelPurchaseDeliveryNote,
+  cancelPurchaseInvoice,
+  cancelPurchaseReturn,
+  cancelPurchaseCreditNote,
+  cancelPurchaseDownPayment,
+  cancelGoodsReturnRequest,
+  cancelReservePurchaseInvoice,
 } from "@/api+/sap/purchase/purchaseService";
 import { BusinessPartnerSelectorDialog } from "@/modals/BusinessPartnerSelectorDialog";
 import { GenericModal } from "@/modals/GenericModal";
@@ -44,7 +54,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BusinessPartner } from "@/types/purchase/businessPartner.type";
-import { usePurchaseDocConfig, useHeaderFetchRef } from "../purchase/PurchaseDocumentLayout";
+import { usePurchaseDocConfig, useHeaderFetchRef, useHeaderCloseRef, useHeaderCancelRef } from "../purchase/PurchaseDocumentLayout";
 import { useUicConfig } from "@/hooks/useDocumentTemplate";
 import { UicFieldGrid, UicFieldSlot } from "@/components/ui-customization/UicFieldSlot";
 import { useUicEditContext } from "@/components/ui-customization/UicEditOverlay";
@@ -168,6 +178,8 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
   const { allowedActions } = useDocumentRights(config.type);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const closeDocumentByType = (type: number, entry: number) => {
     switch (type) {
@@ -205,6 +217,72 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
       setCloseModalOpen(false);
     }
   };
+
+  const cancelDocumentByType = (type: number, entry: number) => {
+    switch (type) {
+      case DocumentType.PurchaseOrder: return cancelPurchaseOrder(entry);
+      case DocumentType.PurchaseQuotation: return cancelPurchaseQuotation(entry);
+      case DocumentType.PurchaseRequests:
+        return pathname.toLowerCase().includes("apdownpaymentrequest")
+          ? cancelPurchaseDownPayment(entry)
+          : cancelPurchaseRequest(entry);
+      case DocumentType.GoodsReceiptPO: return cancelPurchaseDeliveryNote(entry);
+      case DocumentType.APInvoice: return cancelPurchaseInvoice(entry);
+      case DocumentType.GoodsReturn: return cancelPurchaseReturn(entry);
+      case DocumentType.APCreditMemo: return cancelPurchaseCreditNote(entry);
+      case DocumentType.APDownPaymentInvoice: return cancelPurchaseDownPayment(entry);
+      case DocumentType.GoodsReturnRequest: return cancelGoodsReturnRequest(entry);
+      case DocumentType.APReserveInvoice: return cancelReservePurchaseInvoice(entry);
+      default: return Promise.reject(new Error("Cancel is not supported for this document type"));
+    }
+  };
+
+  const handleCancelDocument = async (entry: number) => {
+    if (isCancelling) return;
+    if (!allowedActions.includes("CancelDocument")) {
+      toast.error("You don't have rights to cancel document. Contact Portal Administration.");
+      setCancelModalOpen(false);
+      return;
+    }
+    setIsCancelling(true);
+    try {
+      await cancelDocumentByType(config.type as number, entry);
+      toast.success("Document cancelled successfully");
+      setValue("DocStatus", "bost_Close");
+      await fetchDocument(String(watch("DocNum") ?? ""));
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.error || error?.response?.data?.message || "Failed to cancel document"
+      );
+    } finally {
+      setIsCancelling(false);
+      setCancelModalOpen(false);
+    }
+  };
+
+  const headerCloseRef = useHeaderCloseRef();
+  useEffect(() => {
+    if (!headerCloseRef) return;
+    headerCloseRef.current = () => {
+      if (isHeaderDisabled || !isLoadedDocument) return;
+      setCloseModalOpen(true);
+    };
+    return () => {
+      headerCloseRef.current = null;
+    };
+  }, [headerCloseRef, isHeaderDisabled, isLoadedDocument]);
+
+  const headerCancelRef = useHeaderCancelRef();
+  useEffect(() => {
+    if (!headerCancelRef) return;
+    headerCancelRef.current = () => {
+      if (isHeaderDisabled || !isLoadedDocument) return;
+      setCancelModalOpen(true);
+    };
+    return () => {
+      headerCancelRef.current = null;
+    };
+  }, [headerCancelRef, isHeaderDisabled, isLoadedDocument]);
 
   const { assignedBranches, sessionDefaultBranch } = useBranchStore();
   const { multiBranchEnabled, WithholdingTaxPHandle, systemCurrency, loaded: approvalSettingsLoaded } = useApprovalSettings();
@@ -1171,6 +1249,21 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
             }
           }}
           onCancel={() => setCloseModalOpen(false)}
+        />
+
+        <ConfirmationModal
+          open={cancelModalOpen}
+          onOpenChange={setCancelModalOpen}
+          title="Cancel Document"
+          description={`Are you sure you want to cancel this ${config.title}? SAP marks it as cancelled and it can no longer be used.`}
+          cancelText="No"
+          confirmText="Yes"
+          onConfirm={() => {
+            if (docEntry) {
+              handleCancelDocument(Number(docEntry));
+            }
+          }}
+          onCancel={() => setCancelModalOpen(false)}
         />
       </div>
     </div>

@@ -10,6 +10,7 @@ export const DOCUMENT_SPECIAL_RIGHTS: RightDef[] = [
   { action: "FieldInspector", label: "Field Inspector", enabled: true },
   { action: "RelationshipMap", label: "Relationship Map", enabled: true },
   { action: "CloseDocument", label: "Close Document", enabled: true },
+  { action: "CancelDocument", label: "Cancel Document", enabled: true },
 ];
 
 export const GLOBAL_RIGHTS: RightDef[] = [
