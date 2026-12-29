@@ -53,7 +53,7 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [remarksTemplates, setRemarksTemplates] = useState<RemarksTemplate[]>([]);
-  const [remarksTemplateCode, setRemarksTemplateCode] = useState("");
+  const [remarksTemplate, setRemarksTemplate] = useState<RemarksTemplate | null>(null);
   const [remarksTemplateModalOpen, setRemarksTemplateModalOpen] = useState(false);
   const [remarksTemplatesLoading, setRemarksTemplatesLoading] = useState(false);
 
@@ -144,14 +144,14 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
             <label className="text-xs text-gray-500" htmlFor="RemarksTemplate">Remarks Template</label>
             <div className="flex items-center gap-1 w-full">
               <Input id="RemarksTemplate" name="RemarksTemplate" className="h-8 bg-slate-50 cursor-not-allowed"
-                value={remarksTemplateCode} disabled readOnly />
+                value={remarksTemplate?.Name ?? ""} disabled readOnly />
               <FieldLookupButton
-                hasValue={Boolean(remarksTemplateCode)}
+                hasValue={Boolean(remarksTemplate)}
                 onSearch={() => {
                   loadRemarksTemplates();
                   setRemarksTemplateModalOpen(true);
                 }}
-                onClear={() => setRemarksTemplateCode("")}
+                onClear={() => setRemarksTemplate(null)}
                 disabled={fieldDisabled("Memo")}
                 className="h-8 w-8 shrink-0"
               />
@@ -326,14 +326,13 @@ export function JournalEntryHeader({ isFieldVisible, isPosted, isEditing }: Jour
         onSelect={(value) => {
           const selected = remarksTemplates.find((t) => t.Code === value);
           if (!selected) return;
-          setRemarksTemplateCode(selected.Code);
-          setField("Memo", selected.Text || selected.Name);
+          setRemarksTemplate(selected);
+          setField("Memo", selected.Name);
           setRemarksTemplateModalOpen(false);
         }}
         columns={[
-          { key: "Code", label: "Code" },
-          { key: "Name", label: "Name" },
-          { key: "Text", label: "Remarks" },
+          { key: "Code", label: "#" },
+          { key: "Name", label: "Remarks" },
         ]}
         title="Remarks Templates"
         getSelectValue={(item: any) => item.Code}

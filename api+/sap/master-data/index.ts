@@ -16,7 +16,6 @@ export const getDocumentUDFs = async (
 export interface RemarksTemplate {
   Code: string;
   Name: string;
-  Text: string;
 }
 
 export const getRemarksTemplates = async (): Promise<RemarksTemplate[]> => {
@@ -26,9 +25,8 @@ export const getRemarksTemplates = async (): Promise<RemarksTemplate[]> => {
 
   return rows
     .map((row) => ({
-      Code: String(row.Code ?? row.TemplateCode ?? row.AbsEntry ?? ""),
-      Name: String(row.Name ?? row.TemplateName ?? row.Description ?? ""),
-      Text: String(row.Remarks ?? row.Text ?? row.TemplateText ?? row.Name ?? ""),
+      Code: String(row.Code ?? ""),
+      Name: String(row.Name ?? ""),
     }))
-    .filter((row) => row.Code || row.Name);
+    .filter((row) => row.Name);
 };
