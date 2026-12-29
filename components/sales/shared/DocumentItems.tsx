@@ -399,8 +399,6 @@ console.log("UOM DEBUG", {
   };
 
   const handleRowContextMenu = (e: React.MouseEvent, line: any) => {
-    e.preventDefault();
-
     const isSerialBatchDocument = [
       DocumentType.Delivery,
       DocumentType.ARInvoice,
@@ -424,6 +422,7 @@ console.log("UOM DEBUG", {
 
     if (!isSerialBatchItem) return;
 
+    e.preventDefault();
     setContextMenu({
       x: e.clientX,
       y: e.clientY,

@@ -309,8 +309,6 @@ export function PurchaseItems() {
     e: React.MouseEvent,
     line: any
   ) => {
-    e.preventDefault();      
-
     const isSerialBatchDocument = [
       DocumentType.GoodsReceiptPO,
       DocumentType.APInvoice,
@@ -328,6 +326,7 @@ export function PurchaseItems() {
 
     if (!isSerialBatchItem) return;
 
+    e.preventDefault();
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
