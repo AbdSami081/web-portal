@@ -14,6 +14,7 @@ import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentServ
 import { DocumentType } from "@/types/master/DocumentType";
 import { buildInventoryTransferRequestPayload, buildInventoryTransferRequestPatchPayload } from "@/lib/sap/helpers/inventoryPayloadHelper";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const inventoryLineSchema = z.object({
   ItemCode: z.string().optional(),
@@ -60,8 +61,8 @@ export default function InvTransferRequestPage() {
     CardCode: "",
     CardName: "",
     NumAtCard: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,

@@ -10,6 +10,7 @@ import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { DownPaymentDrawRow } from "@/types/downPaymentDraw.type";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 interface PurchaseDocumentStore {
   docType: PurchaseDocumentType;
@@ -130,10 +131,10 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
     branch: "",
     department: "",
     lines: [],
-    docDate: new Date().toISOString().split("T")[0],
-    docDueDate: new Date().toISOString().split("T")[0],
-    taxDate: new Date().toISOString().split("T")[0],
-    requiredDate: new Date().toISOString().split("T")[0],
+    docDate: todayLocal(),
+    docDueDate: todayLocal(),
+    taxDate: todayLocal(),
+    requiredDate: todayLocal(),
     comments: "",
     freight: 0,
     rounding: 0,
@@ -451,7 +452,7 @@ export const usePurchaseDocument = create<PurchaseDocumentStore>()(
             LineNum: state.attachments.length,
             SourcePath: "",
             FileName: file.name,
-            AttachmentDate: new Date().toISOString().split("T")[0],
+            AttachmentDate: todayLocal(),
             FreeText: "",
             CopyToTarget: false,
             File: file,

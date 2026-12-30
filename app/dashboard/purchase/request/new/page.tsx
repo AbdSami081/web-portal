@@ -15,8 +15,8 @@ import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
 
 import { useAuth } from "@/context/authContext";
+import { todayLocal } from "@/lib/date/todayLocal";
 
-const today = new Date().toISOString().split("T")[0];
 
 export default function PurchaseRequestPage() {
   const loadFromDocument = usePurchaseDocument((state) => state.loadFromDocument);
@@ -32,10 +32,10 @@ export default function PurchaseRequestPage() {
     CardName: "",
     ContactPersonCode: "",
     NumAtCard: "",
-    DocDate: today,
-    DocDueDate: today,
-    TaxDate: today,
-    RequiredDate: today,
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
+    RequiredDate: todayLocal(),
     DocumentLines: [],
     Freight: 0,
     Rounding: 0,

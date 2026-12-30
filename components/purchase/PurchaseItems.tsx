@@ -42,6 +42,7 @@ import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimens
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export function PurchaseItems() {
   const pathname = usePathname();
@@ -113,7 +114,7 @@ export function PurchaseItems() {
   const handleOnSelectItems = (items: Item[]) => {
     const isPurchaseRequest = config.type === DocumentType.PurchaseRequests;
     const needsRequiredDate = isPurchaseRequest || config.type === DocumentType.PurchaseQuotation;
-    const lineRequiredDate = needsRequiredDate ? new Date().toISOString().split("T")[0] : "";
+    const lineRequiredDate = needsRequiredDate ? todayLocal() : "";
 
     if (documentMode === "service") {
       items.forEach((service: any) => {
@@ -221,7 +222,7 @@ export function PurchaseItems() {
 
     const isPurchaseRequest = config.type === DocumentType.PurchaseRequests;
     const needsRequiredDate = isPurchaseRequest || config.type === DocumentType.PurchaseQuotation;
-    const lineRequiredDate = needsRequiredDate ? new Date().toISOString().split("T")[0] : "";
+    const lineRequiredDate = needsRequiredDate ? todayLocal() : "";
 
     let rawRows = text.trim().split(/\r?\n/).map((row) => row.split("\t"));
     if (rawRows.length > MAX_EXCEL_PASTE_ROWS) {
@@ -543,7 +544,7 @@ export function PurchaseItems() {
                               ProjectCode: "",
                               TaxOnly: false,
                               Price: 0,
-                              ...(needsRequiredDate && { RequiredDate: new Date().toISOString().split("T")[0] }),
+                              ...(needsRequiredDate && { RequiredDate: todayLocal() }),
                             });
                             return;
                           }

@@ -12,12 +12,13 @@ import { useIFPRDDocument } from "@/stores/production/useProductionDocument";
 import { useRouter } from "next/navigation";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
 import { DocumentType } from "@/types/master/DocumentType";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function ReceiptFromProductionPage() {
   const defaultValues: Partial<ProductionFormData> = useMemo(() => ({
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
-    TaxDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
     Comments: "",
     JournalMemo: "",
     DocumentLines: [],

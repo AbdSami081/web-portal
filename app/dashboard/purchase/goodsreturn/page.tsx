@@ -12,7 +12,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchGoodsReturn,postGoodsReturn} from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
-const today = new Date().toISOString().split("T")[0];
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function GoodReturnPage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
@@ -21,9 +21,9 @@ export default function GoodReturnPage() {
     CardCode:"",
     CardName: "",
     ContactPersonCode: "",
-    DocDate: today,
-    DocDueDate: today,
-    TaxDate: today,
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
     DocStatus: "bost_Open",
     Comments: "",
   });

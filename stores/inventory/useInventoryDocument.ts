@@ -6,6 +6,7 @@ import { normalizeInventoryUom, resolveUoMFromCandidates } from "@/utils/invento
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { resolveSerialBatchFlags } from "@/lib/sap/helpers/serialBatchHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 interface IOPRDDocumentStore {
   customer: BusinessPartner | null;
@@ -77,7 +78,7 @@ interface IOPRDDocumentStore {
   reset: () => void;
 }
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayLocal();
 
 function toNumberOrUndefined(value: unknown): number | undefined {
   if (value === null || value === undefined || value === "") return undefined;
@@ -188,7 +189,7 @@ export const useInventoryDocument = create<IOPRDDocumentStore>()(
         LineNum: newLineNum,
         SourcePath: process.env.NEXT_PUBLIC_ATTACHMENT_SOURCE_PATH || "",
         FileName: file.name,
-        AttachmentDate: new Date().toISOString().split("T")[0],
+        AttachmentDate: todayLocal(),
         FreeText: "",
         CopyToTarget: false,
         File: file

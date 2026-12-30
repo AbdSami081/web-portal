@@ -79,6 +79,7 @@ import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
 import { useDocumentFieldAccess } from "@/hooks/useDocumentFieldAccess";
 import { isRouteAllowed } from "@/lib/menu-data";
 import { useAuth } from "@/context/authContext";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 
 const SalesDocContext = createContext<DocumentConfig | null>(null);
@@ -490,7 +491,7 @@ useDocumentFieldAccess(user?.empId, pathname, docType, setFieldAccess);
   }, [defaultValues, isCopying, isDirty, skipAutoReset, reset, setIsCopying]);
 
   const ResetForm = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = todayLocal();
     reset({
       ...defaultValues,
       CardCode: "",

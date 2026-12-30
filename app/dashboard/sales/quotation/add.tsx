@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { QuotationFormData, quotationSchema } from "@/lib/schemas/quotationSchema";
 import { DocumentType } from "@/types/master/DocumentType";
 import { toast } from "sonner";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 
 export default function NewQuotationPage() {
@@ -19,8 +20,8 @@ export default function NewQuotationPage() {
   const defaultValues: QuotationFormData = {
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     TaxDate: "",
     NumAtCard: "",

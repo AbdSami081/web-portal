@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { todayLocal } from "@/lib/date/todayLocal";
 
-const today = new Date().toISOString().split("T")[0];
 
 const vendorDocBase = z.object({
   CardCode: z.string().optional(),
@@ -8,9 +8,9 @@ const vendorDocBase = z.object({
   ContactPersonCode: z.string().optional(),
   discountPercent: z.coerce.number().optional(),
   NumAtCard: z.string().optional(),
-  DocDate: z.string().default(today),
-  DocDueDate: z.string().default(today),
-  TaxDate: z.string().default(today),
+  DocDate: z.string().default(todayLocal()),
+  DocDueDate: z.string().default(todayLocal()),
+  TaxDate: z.string().default(todayLocal()),
   DocStatus: z.string().default("bost_Open"),
   BPL_IDAssignedToInvoice: z.number().optional(),
   Comments: z.string().optional(),

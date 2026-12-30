@@ -12,7 +12,7 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchGoodsReturnRequest , postGoodsReturnRequest } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { applyDistributionFields } from "@/lib/sap/helpers/distributionHelper";
-const today = new Date().toISOString().split("T")[0];
+import { todayLocal } from "@/lib/date/todayLocal";
 
 // SAP's Good Return Request (OPRR) object rejects a Service-type document
 // ("Invalid value [OPRR.DocType]" confirmed live) - same restriction as sales
@@ -31,9 +31,9 @@ export default function GoodsReturnRequestPage() {
     CardName: "",
     ContactPersonCode: "",
     NumAtCard: "",
-    DocDate: today,
-    DocDueDate: today,
-    TaxDate: today,
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
     DocStatus: "bost_Open",
     Comments: "",
     DocNum: 0,

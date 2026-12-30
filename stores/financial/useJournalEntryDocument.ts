@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { pickJournalUdfs } from "@/lib/sap/helpers/journalPayloadHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export interface JournalEntryLine {
   LineId: number;
@@ -89,7 +90,7 @@ interface JournalEntryDocumentStore {
   reset: () => void;
 }
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayLocal();
 
 const emptyLine = (id: number, defaultBranch?: number | null): JournalEntryLine => ({
   LineId: id,

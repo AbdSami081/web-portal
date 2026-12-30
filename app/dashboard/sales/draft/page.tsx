@@ -15,6 +15,7 @@ import { getDraftDocument, SaveDraftToDocument, buildSaveDraftToDocumentPayload 
 import { Loader2 } from "lucide-react";
 import { BaseSalesDocument } from "@/types/sales/salesDocuments.type";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function SalesDraftPage() {
   const searchParams = useSearchParams();
@@ -33,8 +34,8 @@ export default function SalesDraftPage() {
   const [defaultValues, setDefaultValues] = useState<QuotationFormData>({
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,
@@ -87,10 +88,10 @@ export default function SalesDraftPage() {
             CardName: documentData.CardName || "",
             DocDate: documentData.DocDate
               ? documentData.DocDate.split("T")[0]
-              : new Date().toISOString().split("T")[0],
+              : todayLocal(),
             DocDueDate: documentData.DocDueDate
               ? documentData.DocDueDate.split("T")[0]
-              : new Date().toISOString().split("T")[0],
+              : todayLocal(),
             TaxDate: documentData.TaxDate ? documentData.TaxDate.split("T")[0] : "",
             NumAtCard: (documentData as any).NumAtCard || "",
             Comments: documentData.Comments || "",

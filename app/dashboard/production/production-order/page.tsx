@@ -11,6 +11,7 @@ import { patchProductionOrder, saveProductionDocument } from "@/api+/sap/product
 import { toast } from "sonner";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
 import { DocumentType } from "@/types/master/DocumentType";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function ProductionOrderPage() {
     const { reset: resetStore } = useIFPRDDocument();
@@ -27,14 +28,14 @@ export default function ProductionOrderPage() {
         PlannedQuantity: 1,
         Warehouse: "",
         Priority: 100,
-        StartDate: new Date().toISOString().split("T")[0],
-        CreationDate: new Date().toISOString().split("T")[0],
-        DueDate: new Date().toISOString().split("T")[0],
+        StartDate: todayLocal(),
+        CreationDate: todayLocal(),
+        DueDate: todayLocal(),
         Comments: "",
         Remarks: "",
         PickRmrk: "",
         AbsoluteEntry: 0,
-        PostingDate: new Date().toISOString().split("T")[0],
+        PostingDate: todayLocal(),
         ProductionOrderType: "bopotStandard",
         ProductionOrderStatus: "boposPlanned",
     }), []);

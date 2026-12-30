@@ -20,10 +20,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function APDownPaymentInvoicePage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayLocal();
   const [defaultValues] = useState<APDownPaymentInoviceFormData>({
     CardName: "",
     CardCode: "",

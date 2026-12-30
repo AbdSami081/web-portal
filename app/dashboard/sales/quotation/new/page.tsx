@@ -19,6 +19,7 @@ import { useAuth } from "@/context/authContext";
 import { getAllFields } from "@/api+/sap/administration/administrationService";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMEntryByCode } from "@/utils/inventoryUom";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function NewQuotationPage() {
   const loadFromDocument = useSalesDocument((state) => state.loadFromDocument);
@@ -26,8 +27,8 @@ export default function NewQuotationPage() {
   const defaultValues: QuotationFormData = {
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,
@@ -35,7 +36,7 @@ export default function NewQuotationPage() {
     TotalBeforeDiscount: 0,
     TaxTotal: 0,
     DocTotal: 0,
-    TaxDate: new Date().toISOString().split("T")[0],
+    TaxDate: todayLocal(),
     NumAtCard: "",
     DocumentLines: [],
   };

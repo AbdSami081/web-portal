@@ -69,6 +69,7 @@ import { useFMS, FmsProvider } from "@/hooks/useFMS";
 import { FmsKeyboardBridge } from "@/components/Custom/FmsKeyboardBridge";
 import { FieldNameInspector } from "@/components/Custom/FieldNameInspector";
 import FMSSelectionModal from "@/modals/FMSSelectionModal";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const InvDocContext = createContext<DocumentConfig | null>(null);
 
@@ -324,9 +325,9 @@ function InvDocumentLayoutInner<T extends FieldValues>({
         ToWarehouse: state.toWarehouse || "",
         Comments: state.comments || "",
         JournalMemo: state.journalMemo || "",
-        TaxDate: state.docDate || new Date().toISOString().split("T")[0],
-        DocDate: state.docDate || new Date().toISOString().split("T")[0],
-        DocDueDate: state.docDate || new Date().toISOString().split("T")[0],
+        TaxDate: state.docDate || todayLocal(),
+        DocDate: state.docDate || todayLocal(),
+        DocDueDate: state.docDate || todayLocal(),
         DocumentLines: state.lines || [],
         DocNum: 0,
         DocEntry: 0,
@@ -412,7 +413,7 @@ function InvDocumentLayoutInner<T extends FieldValues>({
         journalMemo: "",
         DocEntry: 0,
         DocNum: 0,
-        docDate: new Date().toISOString().split("T")[0],
+        docDate: todayLocal(),
         customer: state.customer,
         isCopyingTo: true,
       });

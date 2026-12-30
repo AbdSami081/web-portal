@@ -16,6 +16,7 @@ import { postSalesOrder, patchSalesOrder } from "@/api+/sap/sales/salesService";
 import { toast } from "sonner";
 import { buildSalesDocumentPayload, buildSalesDocumentPatchPayload } from "@/lib/sap/helpers/salesPayloadHelper";
 import { DocumentType } from "@/types/master/DocumentType";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function OrderPage() {
   const router = useRouter();
@@ -24,8 +25,8 @@ export default function OrderPage() {
   const defaultValues: QuotationFormData = {
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,

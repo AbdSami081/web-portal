@@ -18,9 +18,10 @@ import { usePurchaseDocument } from "@/stores/purchase/usePurchaseDocument";
 import { DocumentType } from "@/types/master/DocumentType";
 import { useState } from "react";
 import { toast } from "sonner";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function APDownPaymentRequestPage() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayLocal();
   const [defaultValues] = useState<APDownPaymentRequestFormData>({
     CardName: "",
     ContactPersonCode: "",

@@ -14,8 +14,8 @@ import { getSapErrorMessage } from "@/lib/errorHelper";
 import { patchReservePurchaseInvoice, postReservePurchaseInvoice } from "@/api+/sap/purchase/purchaseService";
 import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
-const today = new Date().toISOString().split("T")[0];
 
 export default function NewReserveInvoicePage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
@@ -24,9 +24,9 @@ export default function NewReserveInvoicePage() {
     CardName: "",
     ContactPersonCode: "",
     NumAtCard: "",
-    DocDate: today,
-    DocDueDate: today,
-    TaxDate: today,
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
     DocStatus: "bost_Open",
     Comments: "",
     DocNum: 0,

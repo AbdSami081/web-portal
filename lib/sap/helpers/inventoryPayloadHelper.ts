@@ -96,6 +96,18 @@ function buildDocumentLines(
   });
 }
 
+const transferDates = (data: any) => ({
+  ...(data.DocDate && { DocDate: data.DocDate }),
+  ...(data.TaxDate && { TaxDate: data.TaxDate }),
+  ...(data.DocDueDate && { DueDate: data.DocDueDate }),
+});
+
+const genDocumentDates = (data: any) => ({
+  ...(data.DocDate && { DocDate: data.DocDate }),
+  ...(data.TaxDate && { TaxDate: data.TaxDate }),
+  ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
+});
+
 export function buildInventoryTransferRequestPayload({
   data,
   lines,
@@ -105,6 +117,7 @@ export function buildInventoryTransferRequestPayload({
 }: BuildInventoryPayloadOptions) {
   return withDocumentReferences({
     ...pickLineUdfs(data),
+    ...transferDates(data),
     CardCode: data.CardCode || "",
     NumAtCard: data.NumAtCard || "",
     FromWarehouse: fromWarehouse || "",
@@ -142,6 +155,7 @@ export function buildInventoryTransferPayload({
 }: BuildInventoryPayloadOptions) {
   return withDocumentReferences({
     ...pickLineUdfs(data),
+    ...transferDates(data),
     CardCode: data.CardCode || "",
     NumAtCard: data.NumAtCard || "",
     FromWarehouse: fromWarehouse || "",
@@ -158,11 +172,6 @@ export function buildInventoryTransferPatchPayload({
   data,
   salesPersonCode,
 }: Pick<BuildInventoryPayloadOptions, "data" | "lines" | "fromWarehouse" | "toWarehouse" | "salesPersonCode">) {
-  // Inventory Transfer posts real stock movement on Add; SAP rejects a resent (even
-  // unchanged) line Quantity on an already-added document with "Incorrect 'Qty
-  // (Inventory UoM)' in line ..." (confirmed live on Delivery, same underlying SAP
-  // rule). Omitting StockTransferLines leaves existing lines untouched — only header
-  // remarks are safe to patch once this document is posted.
   return {
     ...pickLineUdfs(data),
     Comments: data.Comments || "",
@@ -230,6 +239,7 @@ export function buildGoodIssuePayload({
 }: BuildGoodIssuePayloadOptions) {
   return withDefaultBPLId({
     ...pickLineUdfs(data),
+    ...genDocumentDates(data),
     ...(data.PriceList !== undefined &&
       data.PriceList !== null &&
       data.PriceList !== "" && { PriceList: Number(data.PriceList) }),
@@ -243,8 +253,6 @@ export function buildGoodIssuePayload({
 export function buildGoodIssuePatchPayload({
   data,
 }: BuildGoodIssuePayloadOptions) {
-  // Same reasoning as buildInventoryTransferPatchPayload: Good Issue posts real stock
-  // movement on Add, so line Quantity is locked post-add. Omit DocumentLines entirely.
   return {
     ...pickLineUdfs(data),
     ...(data.PriceList !== undefined &&
@@ -265,7 +273,6 @@ export function buildGoodReceiptPayload({
 export function buildGoodReceiptPatchPayload({
   data,
 }: BuildGoodIssuePayloadOptions) {
-  // Posted Goods Receipts already move stock; leave their item collection unchanged.
   return {
     ...pickLineUdfs(data),
     ...(data.PriceList !== undefined &&

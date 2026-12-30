@@ -16,6 +16,7 @@ import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { DownPaymentDrawRow } from "@/types/downPaymentDraw.type";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 interface SalesDocumentStore {
   docType: DocumentType;
@@ -144,9 +145,9 @@ export const useSalesDocument = create<SalesDocumentStore>()(
     docType: DocumentType.Quotation,
     customer: null,
     lines: [],
-    docDate: new Date().toISOString().split("T")[0],
-    docDueDate: new Date().toISOString().split("T")[0],
-    taxDate: new Date().toISOString().split("T")[0],
+    docDate: todayLocal(),
+    docDueDate: todayLocal(),
+    taxDate: todayLocal(),
     comments: "",
     freight: 0,
     rounding: 0,
@@ -485,9 +486,9 @@ export const useSalesDocument = create<SalesDocumentStore>()(
       set({
         customer: null,
         lines: [],
-        docDate: new Date().toISOString().split("T")[0],
-        docDueDate: new Date().toISOString().split("T")[0],
-        taxDate: new Date().toISOString().split("T")[0],
+        docDate: todayLocal(),
+        docDueDate: todayLocal(),
+        taxDate: todayLocal(),
         comments: "",
         freight: 0,
         rounding: 0,
@@ -798,7 +799,7 @@ export const useSalesDocument = create<SalesDocumentStore>()(
         LineNum: newLineNum,
         SourcePath: sourcePath,
         FileName: file.name,
-        AttachmentDate: new Date().toISOString().split("T")[0],
+        AttachmentDate: todayLocal(),
         FreeText: "",
         CopyToTarget: false,
         File: file,

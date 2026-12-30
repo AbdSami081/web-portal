@@ -559,12 +559,11 @@ export function InvDocumentHeader() {
         fallbackDocNum ??
         0,
     );
-    const dateStr = documentData.TaxDate
-      ? documentData.TaxDate.split("T")[0]
-      : "";
-    setValue("DocDate", dateStr);
-    setValue("TaxDate", dateStr);
-    setValue("DocDueDate", dateStr);
+    const dateOnly = (value: unknown) => (value ? String(value).split("T")[0] : "");
+    const postingDate = dateOnly(documentData.DocDate) || dateOnly(documentData.TaxDate);
+    setValue("DocDate", postingDate);
+    setValue("TaxDate", dateOnly(documentData.TaxDate) || postingDate);
+    setValue("DocDueDate", dateOnly(documentData.DueDate ?? documentData.DocDueDate) || postingDate);
     setValue("CardCode", documentData.CardCode || "");
     setValue("CardName", documentData.CardName || "");
     setValue("NumAtCard", (documentData as any).NumAtCard || "");
@@ -578,7 +577,7 @@ export function InvDocumentHeader() {
     setValue("ToWarehouse", documentData.ToWarehouse || "");
     setValue("Comments", documentData.Comments || "");
     setValue("JournalMemo", documentData.JournalMemo || "");
-    setDocDate(dateStr);
+    setDocDate(postingDate);
     setCustomer(
       documentData.CardCode
         ? {
@@ -622,9 +621,6 @@ export function InvDocumentHeader() {
       );
     }
 
-    // SAP's document GET never carries current warehouse stock on a line - re-run the
-    // same On Hand lookup the item picker does, so a reloaded document doesn't show
-    // "Qty In Whs" as blank/0 for every line.
     void hydrateLineOnHand(
       useInventoryDocument.getState().lines,
       (patch) => {
@@ -942,22 +938,31 @@ export function InvDocumentHeader() {
               />
             </div>
           )}
-        {hasFieldAccess("DocDate") && isUicVisible("DocDate") && (
+        {hasFieldAccess("TaxDate") && isUicVisible("TaxDate") && (
           <div className="flex justify-end items-center gap-2 w-full">
             <AppLabel className="w-28 shrink-0">
-              {getUicCaption("DocDate", "Document Date")}
-              {isUicMandatory("DocDate") && <span className="text-rose-500 ml-0.5">*</span>}
+              {getUicCaption("TaxDate", "Document Date")}
+              {isUicMandatory("TaxDate") && <span className="text-rose-500 ml-0.5">*</span>}
             </AppLabel>
             <Input
               type="date"
-              value={docDate}
-              onChange={(e) => {
-                setDocDate(e.target.value);
-                setValue("DocDate", e.target.value);
-                setValue("TaxDate", e.target.value);
-              }}
+              {...register("TaxDate")}
               className="h-8 w-56"
-              disabled={DocEntry > 0}
+              disabled={isHeaderDisabled}
+            />
+          </div>
+        )}
+        {hasFieldAccess("DocDueDate") && isUicVisible("DocDueDate") && (
+          <div className="flex justify-end items-center gap-2 w-full">
+            <AppLabel className="w-28 shrink-0">
+              {getUicCaption("DocDueDate", "Due Date")}
+              {isUicMandatory("DocDueDate") && <span className="text-rose-500 ml-0.5">*</span>}
+            </AppLabel>
+            <Input
+              type="date"
+              {...register("DocDueDate")}
+              className="h-8 w-56"
+              disabled={isHeaderDisabled}
             />
           </div>
         )}

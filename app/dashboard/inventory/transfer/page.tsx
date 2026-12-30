@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
 import { DocumentType } from "@/types/master/DocumentType";
 import { buildInventoryTransferPayload, buildInventoryTransferPatchPayload } from "@/lib/sap/helpers/inventoryPayloadHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const inventoryLineSchema = z.object({
   ItemCode: z.string().optional(),
@@ -59,8 +60,8 @@ export default function InvTransferPage() {
     CardCode: "",
     CardName: "",
     NumAtCard: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,
@@ -69,7 +70,7 @@ export default function InvTransferPage() {
     TotalBeforeDiscount: 0,
     TaxTotal: 0,
     DocTotal: 0,
-    TaxDate: new Date().toISOString().split("T")[0],
+    TaxDate: todayLocal(),
     DocumentLines: [],
     FromWarehouse: "",
     ToWarehouse: "",

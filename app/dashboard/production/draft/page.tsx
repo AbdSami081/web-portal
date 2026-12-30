@@ -14,6 +14,7 @@ import { DocumentType } from "@/types/master/DocumentType";
 import { getDraftDocument, SaveDraftToDocument, buildSaveDraftToDocumentPayload } from "@/api+/sap/draft/draftService";
 import { Loader2 } from "lucide-react";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const draftSchema = z.object({
   DocEntry: z.any().optional(),
@@ -42,9 +43,9 @@ export default function ProductionDraftPage() {
   });
 
   const [defaultValues, setDefaultValues] = useState<DraftFormData>({
-    PostDate: new Date().toISOString().split("T")[0],
-    DocDate: new Date().toISOString().split("T")[0],
-    DueDate: new Date().toISOString().split("T")[0],
+    PostDate: todayLocal(),
+    DocDate: todayLocal(),
+    DueDate: todayLocal(),
     Comments: "",
     DocumentLines: [],
   });

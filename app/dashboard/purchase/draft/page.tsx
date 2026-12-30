@@ -13,6 +13,7 @@ import { DocumentType } from "@/types/master/DocumentType";
 import { SaveDraftToDocument, buildSaveDraftToDocumentPayload } from "@/api+/sap/draft/draftService";
 import { Loader2 } from "lucide-react";
 import { getSapErrorMessage } from "@/lib/errorHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const draftSchema = z.object({
   CardCode: z.string().optional(),
@@ -48,10 +49,10 @@ export default function PurchaseDraftPage() {
   const [defaultValues] = useState<DraftFormData>({
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    TaxDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
-    RequiredDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    TaxDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    RequiredDate: todayLocal(),
     Comments: "",
     DocStatus: "bost_Open",
     DocNum: 0,

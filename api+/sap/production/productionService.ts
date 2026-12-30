@@ -138,6 +138,10 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
     }
 
     if (data.AbsoluteEntry && data.AbsoluteEntry > 0) {
+      const postingDate = data.PostingDate || data.CreationDate || data.DocDate;
+      if (postingDate) payload.PostingDate = postingDate;
+      if (data.StartDate) payload.StartDate = data.StartDate;
+      if (data.DueDate) payload.DueDate = data.DueDate;
       payload.ProductionOrderLines = lines.map(line => mapProductionOrderLine(line, data, true));
       return await patchProductionOrder(data.AbsoluteEntry, withDocumentReferences(payload));
     } else {
@@ -161,6 +165,9 @@ export const saveProductionDocument = async (docType: DocumentType, data: any, l
     const isUpdate = !!(data.DocEntry && data.DocEntry > 0);
     const payload: any = {
       ...pickLineUdfs(data),
+      ...(data.DocDate && { DocDate: data.DocDate }),
+      ...(data.TaxDate && { TaxDate: data.TaxDate }),
+      ...(data.DocDueDate && { DocDueDate: data.DocDueDate }),
       Comments: data.Comments || data.Remarks,
       JournalMemo: data.JournalMemo,
       ...(clientSettings.branchEnabled && data.BPL_IDAssignedToInvoice !== undefined && {

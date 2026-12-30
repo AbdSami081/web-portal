@@ -218,6 +218,8 @@ export const OPEN_ITEMS_REPORT_FIELDS: FieldDef[] = [
 export const INVENTORY_GOOD_ISSUE_HEADER_FIELDS: FieldDef[] = [
   { key: "BPL_IDAssignedToInvoice", title: "Branch", enabled: true },
   { key: "DocDate", title: "Posting Date", enabled: true },
+  { key: "TaxDate", title: "Document Date", enabled: true },
+  { key: "DocDueDate", title: "Due Date", enabled: true },
   { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
   { key: "Series", title: "Series", enabled: true },
 ];
@@ -230,6 +232,8 @@ export const INVENTORY_TRANSFER_HEADER_FIELDS: FieldDef[] = [
   { key: "FromWarehouse", title: "From Warehouse", enabled: true },
   { key: "ToWarehouse", title: "To Warehouse", enabled: true },
   { key: "DocDate", title: "Posting Date", enabled: true },
+  { key: "TaxDate", title: "Document Date", enabled: true },
+  { key: "DocDueDate", title: "Due Date", enabled: true },
   { key: "ReferencedDocument", title: "Referenced Document", enabled: true },
   { key: "Series", title: "Series", enabled: true },
 ];
@@ -238,6 +242,7 @@ export const INVENTORY_GOOD_RECEIPT_HEADER_FIELDS : FieldDef[] = [
   { key:"DocNum", title:"Number", enabled:true },
   { key:"DocDate", title:"Posting Date", enabled:true },
   { key:"TaxDate", title:"Document Date", enabled:true },
+  { key:"DocDueDate", title:"Due Date", enabled:true },
   { key:"BPLid", title:"Branch", enabled: true },
   { key:"Series", title:"Series", enabled: true },
 ]

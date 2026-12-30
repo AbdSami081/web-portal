@@ -7,6 +7,7 @@ import { resolveUoMFromCandidates } from "@/utils/inventoryUom";
 import { useMasterDataStore } from "@/stores/sales/useMasterDataStore";
 import { fetchItemsByCodes } from "@/lib/sap/helpers/itemCacheHelper";
 import { pickLineUdfs } from "@/lib/sap/helpers/lineUdfHelper";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 interface IFPRDDocumentStore {
   docType: DocumentType;
@@ -117,7 +118,7 @@ export const useIFPRDDocument = create<IFPRDDocumentStore>()(
         LineNum: newLineNum,
         SourcePath: process.env.NEXT_PUBLIC_ATTACHMENT_SOURCE_PATH || "",
         FileName: file.name,
-        AttachmentDate: new Date().toISOString().split("T")[0],
+        AttachmentDate: todayLocal(),
         FreeText: "",
         CopyToTarget: false,
         File: file
@@ -234,7 +235,7 @@ export const useIFPRDDocument = create<IFPRDDocumentStore>()(
           LineNum: att.LineNum !== undefined ? att.LineNum : (idx + 1),
           SourcePath: att.SourcePath || att.TargetPath || "",
           FileName: finalName || "Unknown File",
-          AttachmentDate: att.AttachmentDate ? att.AttachmentDate.split("T")[0] : new Date().toISOString().split("T")[0],
+          AttachmentDate: att.AttachmentDate ? att.AttachmentDate.split("T")[0] : todayLocal(),
           FreeText: att.FreeText || "",
           CopyToTarget: att.CopyToTarget === "tYES" || att.CopyToTargetDoc === "tYES",
         };

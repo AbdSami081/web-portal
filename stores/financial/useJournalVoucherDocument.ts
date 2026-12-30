@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import type { JournalEntryLine, JournalEntryAttachment } from "@/stores/financial/useJournalEntryDocument";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export interface JournalEntrySnapshot {
   PostingDate: string;
@@ -48,7 +49,7 @@ interface JournalVoucherDocumentStore {
   reset: () => void;
 }
 
-const today = () => new Date().toISOString().split("T")[0];
+const today = () => todayLocal();
 
 const emptyLine = (id: number, defaultBranch?: number | null): JournalEntryLine => ({
   LineId: id,

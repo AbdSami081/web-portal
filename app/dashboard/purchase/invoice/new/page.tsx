@@ -15,8 +15,8 @@ import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
 import { buildPurchaseDocumentPayload, buildPurchaseDocumentPatchPayload } from "@/lib/sap/helpers/purchasePayloadHelper";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { todayLocal } from "@/lib/date/todayLocal";
 
-const today = new Date().toISOString().split("T")[0];
 
 export default function NewAPInvoicePage() {
   const fieldAccess = usePurchaseDocument((s) => s.fieldAccess);
@@ -25,9 +25,9 @@ export default function NewAPInvoicePage() {
     CardName: "",
     ContactPersonCode: "",
     NumAtCard: "",
-    DocDate: today,
-    DocDueDate: today,
-    TaxDate: today,
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
+    TaxDate: todayLocal(),
     DocStatus: "bost_Open",
     Comments: "",
     JournalMemo: "",

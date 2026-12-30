@@ -49,6 +49,7 @@ import { PRODUCTION_HEADER_FIELDS, PRODUCTION_FOOTER_FIELDS } from "@/lib/config
 import { UicConfigProvider, useUicConfig, validateTemplateMandatoryFields } from "@/hooks/useDocumentTemplate";
 import { UicEditOverlay } from "@/components/ui-customization/UicEditOverlay";
 import { useUicPageEdit } from "@/hooks/useUicPageEdit";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const PRDDocContext = createContext<DocumentConfig | null>(null);
 
@@ -226,7 +227,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
   }, [defaultValues, isDirty, skipAutoReset]);
 
   const ResetForm = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = todayLocal();
     reset({
       ...defaultValues,
       CardCode: "",
@@ -297,7 +298,7 @@ function PRDDocumentLayoutInner<T extends FieldValues>({
       journalMemo: "Inventory Transfer",
       DocEntry: 0,
       DocNum: 0,
-      docDate: new Date().toISOString().split("T")[0],
+      docDate: todayLocal(),
       customer: null,
       attachments: [],
       isCopyingTo: true,

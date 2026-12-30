@@ -14,13 +14,14 @@ import { DocumentType } from "@/types/master/DocumentType";
 import { uploadAndPatchAttachments } from "@/api+/sap/attachments/attachmentService";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { validateWithholdingTax } from "@/lib/sap/helpers/withholdingTaxEngine";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 export default function ARDownPaymentInvoicePage() {
   const defaultValues: QuotationFormData = {
     CardCode: "",
     CardName: "",
-    DocDate: new Date().toISOString().split("T")[0],
-    DocDueDate: new Date().toISOString().split("T")[0],
+    DocDate: todayLocal(),
+    DocDueDate: todayLocal(),
     DiscountPercent: 0,
     Freight: 0,
     Rounding: 0,

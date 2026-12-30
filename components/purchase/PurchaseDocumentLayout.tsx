@@ -130,6 +130,7 @@ import { useApprovalSettings } from "@/hooks/useApprovalSettings";
 import { useWithholdingTaxStore } from "@/stores/shared/useWithholdingTaxStore";
 import { WithholdingTaxMenu } from "@/components/shared/withholdingTax/WithholdingTaxMenu";
 import { WithholdingTaxTableModal } from "@/components/shared/withholdingTax/WithholdingTaxTableModal";
+import { todayLocal } from "@/lib/date/todayLocal";
 
 const COPY_TO_RESERVE_INVOICE_VALUE = "reserve-invoice";
 const COPY_TO_AP_DOWNPAYMENT_REQUEST_VALUE = "apdownpaymentrequest";
@@ -311,7 +312,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
   });
 
   const ResetForm = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = todayLocal();
     reset({
       ...defaultValues,
       CardCode: "",
