@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { getChartOfAccounts } from "@/api+/sap/financial/financialService";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
+import { getRemarksTemplates, RemarksTemplate } from "@/api+/sap/master-data";
 import { costingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
 
@@ -26,6 +27,7 @@ const ALL_COLUMNS = [
   { key: "Debit", title: "Debit", width: 120 },
   { key: "Credit", title: "Credit", width: 120 },
   { key: "LineMemo", title: "Remarks", width: 170 },
+  { key: "RemarksTemplate", title: "Remarks Template", width: 190 },
   { key: "Reference1", title: "Ref. 1", width: 130 },
   { key: "Reference2", title: "Ref. 2", width: 130 },
   { key: "TaxGroup", title: "Tax Group", width: 120 },
@@ -67,6 +69,9 @@ export function JournalEntryItems({
 }: JournalEntryItemsProps) {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [activeRowIndex, setActiveRowIndex] = useState<number | null>(null);
+  const [remarksTemplates, setRemarksTemplates] = useState<RemarksTemplate[]>([]);
+  const [remarksTemplateModalOpen, setRemarksTemplateModalOpen] = useState(false);
+  const [remarksTemplatesLoading, setRemarksTemplatesLoading] = useState(false);
   const [vatGroups, setVatGroups] = useState<FreightWithCharges[]>([]);
   const chartOfAccounts = useChartOfAccountsStore((s) => s.chartOfAccounts);
   const chartOfAccountsHasMore = useChartOfAccountsStore((s) => s.hasMore);
@@ -77,6 +82,17 @@ export function JournalEntryItems({
   useEffect(() => {
     fetchFreightWithCharges().then(setVatGroups);
   }, []);
+
+  const openRemarksTemplatePicker = (index: number) => {
+    setActiveRowIndex(index);
+    setRemarksTemplateModalOpen(true);
+    if (remarksTemplates.length > 0 || remarksTemplatesLoading) return;
+    setRemarksTemplatesLoading(true);
+    getRemarksTemplates()
+      .then(setRemarksTemplates)
+      .catch(() => setRemarksTemplates([]))
+      .finally(() => setRemarksTemplatesLoading(false));
+  };
 
   const activeDimensions = useActiveDimensions();
   const dimensionLabels = useDimensionLabels();
@@ -240,6 +256,7 @@ export function JournalEntryItems({
                 docType={docType}
                 activeDimensions={activeDimensions}
                 fieldAccess={fieldAccess}
+                onOpenRemarksTemplatePicker={openRemarksTemplatePicker}
                 onPatchLine={onPatchLine}
                 onRemoveLine={onRemoveLine}
                 onCopyDown={onCopyDown}
@@ -311,6 +328,26 @@ export function JournalEntryItems({
         hasMore={chartOfAccountsHasMore}
         isLoading={chartOfAccountsLoading}
         onRetry={loadChartOfAccounts}
+      />
+
+      <GenericModal
+        open={remarksTemplateModalOpen}
+        onClose={() => setRemarksTemplateModalOpen(false)}
+        data={remarksTemplates}
+        isLoading={remarksTemplatesLoading}
+        onSelect={(value) => {
+          if (activeRowIndex === null) return;
+          const selected = remarksTemplates.find((t) => t.Code === value);
+          if (!selected) return;
+          onPatchLine(activeRowIndex, { RemarksTemplate: selected.Name, LineMemo: selected.Name });
+          setRemarksTemplateModalOpen(false);
+        }}
+        columns={[
+          { key: "Code", label: "#" },
+          { key: "Name", label: "Remarks" },
+        ]}
+        title="Remarks Templates"
+        getSelectValue={(item: any) => item.Code}
       />
     </Tabs>
   );

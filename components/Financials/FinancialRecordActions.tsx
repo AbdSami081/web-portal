@@ -28,7 +28,7 @@ export function FinancialRecordActions({
       <Input
         type="text"
         placeholder={placeholder}
-        className="h-8 w-38"
+        className="h-8 min-w-0 flex-1"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={(event) => {
@@ -42,7 +42,7 @@ export function FinancialRecordActions({
         type="button"
         variant="outline"
         size="icon"
-        className="h-8 w-8"
+        className="h-8 w-8 shrink-0"
         onClick={onSearch}
         disabled={searchDisabled || isSearching}
       >
@@ -56,7 +56,7 @@ export function FinancialRecordActions({
         type="button"
         variant="outline"
         size="icon"
-        className="h-8 w-8"
+        className="h-8 w-8 shrink-0"
         onClick={onOpenList}
         disabled={isListLoading}
       >

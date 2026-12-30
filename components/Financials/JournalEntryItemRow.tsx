@@ -24,6 +24,7 @@ type JournalEntryItemRowProps = {
   activeDimensions: number[];
   fieldAccess?: string[] | null;
   onOpenAccountPicker: (index: number) => void;
+  onOpenRemarksTemplatePicker: (index: number) => void;
   onPatchLine: (index: number, patch: Partial<JournalEntryLine>) => void;
   onRemoveLine: (index: number) => void;
   onCopyDown: (index: number, field: keyof JournalEntryLine, value: unknown) => void;
@@ -39,6 +40,7 @@ export function JournalEntryItemRow({
   activeDimensions,
   fieldAccess,
   onOpenAccountPicker,
+  onOpenRemarksTemplatePicker,
   onPatchLine,
   onRemoveLine,
   onCopyDown,
@@ -141,6 +143,29 @@ export function JournalEntryItemRow({
               disabled={disabled}
               onChange={(e) => patchLine({ LineMemo: e.target.value })}
             />
+          </CopyDownField>
+        </td>
+      )}
+      {isFieldVisible("RemarksTemplate") && (
+        <td className="py-2 px-4">
+          <CopyDownField
+            disabled={disabled}
+            onCopyDown={() => onCopyDown(index, "RemarksTemplate", line.RemarksTemplate)}
+          >
+            <div className="flex items-center gap-1 w-full">
+              <Input
+                className="h-6 w-full bg-slate-50 cursor-not-allowed"
+                value={line.RemarksTemplate || ""}
+                disabled
+                readOnly
+              />
+              <FieldLookupButton
+                hasValue={Boolean(line.RemarksTemplate)}
+                onSearch={() => onOpenRemarksTemplatePicker(index)}
+                onClear={() => patchLine({ RemarksTemplate: "" })}
+                disabled={disabled}
+              />
+            </div>
           </CopyDownField>
         </td>
       )}

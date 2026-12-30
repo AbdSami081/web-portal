@@ -285,19 +285,23 @@ export default function JournalEntryPage() {
       fieldAccess={store.fieldAccess}
       udfValues={store.udfs}
       onUdfsChange={store.setUdfs}
-      actions={
-        <FinancialRecordActions
-          value={searchValue}
-          onValueChange={setSearchValue}
-          onSearch={handleSearch}
-          onOpenList={() => handleOpenList()}
-          isSearching={isSearching}
-          isListLoading={listLoading}
-        />
-      }
     >
       <div className="p-6 flex flex-col gap-4">
-        <JournalEntryHeader isFieldVisible={isFieldVisible} isPosted={store.isPosted} isEditing={isEditing} />
+        <JournalEntryHeader
+          isFieldVisible={isFieldVisible}
+          isPosted={store.isPosted}
+          isEditing={isEditing}
+          searchSlot={
+            <FinancialRecordActions
+              value={searchValue}
+              onValueChange={setSearchValue}
+              onSearch={handleSearch}
+              onOpenList={() => handleOpenList()}
+              isSearching={isSearching}
+              isListLoading={listLoading}
+            />
+          }
+        />
         <JournalEntryItems
           lines={store.lines}
           isFieldVisible={isFieldVisible}

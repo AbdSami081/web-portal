@@ -54,6 +54,13 @@ export default function MessagesOverviewPage() {
     optimisticRemoveApproval,
     pendingApprovalsDateRange,
   } = useNotifications();
+  const [inboxFilterOpen, setInboxFilterOpen] = useState(false);
+  const [inboxFromDate, setInboxFromDate] = useState("");
+  const [inboxToDate, setInboxToDate] = useState("");
+  const [inboxRange, setInboxRange] = useState<{ from: string; to: string }>({ from: "", to: "" });
+  const [isInboxFiltering, setIsInboxFiltering] = useState(false);
+  const hasActiveInboxFilter = !!(inboxRange.from || inboxRange.to);
+
   const [filterPopupOpen, setFilterPopupOpen] = useState(false);
   const [filterFromDate, setFilterFromDate] = useState("");
   const [filterToDate, setFilterToDate] = useState("");
@@ -106,6 +113,20 @@ export default function MessagesOverviewPage() {
     });
   }, [messages]);
 
+  const visibleMessages = useMemo(() => {
+    if (!inboxRange.from && !inboxRange.to) return sortedMessages;
+    const fromTime = inboxRange.from ? new Date(`${inboxRange.from}T00:00:00`).getTime() : null;
+    const toTime = inboxRange.to ? new Date(`${inboxRange.to}T23:59:59.999`).getTime() : null;
+    return sortedMessages.filter((msg) => {
+      if (!msg.ApprovalCreationDate) return false;
+      const time = new Date(msg.ApprovalCreationDate).getTime();
+      if (Number.isNaN(time)) return false;
+      if (fromTime !== null && time < fromTime) return false;
+      if (toTime !== null && time > toTime) return false;
+      return true;
+    });
+  }, [sortedMessages, inboxRange]);
+
   const sortedPendingApprovals = useMemo(() => {
     return [...pendingApprovals].sort((a, b) => {
       const timeA = a.ApprovalCreationDate ? new Date(a.ApprovalCreationDate).getTime() : 0;
@@ -134,10 +155,11 @@ export default function MessagesOverviewPage() {
   }, [canSeeApprovals, activeTab]);
 
   useEffect(() => {
-    if (sortedMessages.length > 0 && !selectedMessage && !autoOpenCode) {
-      setSelectedMessage(sortedMessages[0]);
-    }
-  }, [sortedMessages, selectedMessage, autoOpenCode]);
+    if (autoOpenCode || visibleMessages.length === 0) return;
+    const stillVisible =
+      selectedMessage && visibleMessages.some((m) => m.MessageCode === selectedMessage.MessageCode);
+    if (!stillVisible) setSelectedMessage(visibleMessages[0]);
+  }, [visibleMessages, selectedMessage, autoOpenCode]);
 
   useEffect(() => {
     const codeParam = searchParams.get("messageCode");
@@ -242,6 +264,51 @@ export default function MessagesOverviewPage() {
     setApproveDecision("approve");
     setApproveRemarks("");
     setApproveDialogOpen(true);
+  };
+
+  const loadAllMessages = async () => {
+    let skip = nextSkip;
+    let more = hasMore;
+    const collected: SAPMessage[] = [];
+    let guard = 0;
+
+    while (more && guard < 100) {
+      const page = await getMyAlerts(skip);
+      collected.push(...page.messages);
+      more = page.hasMore;
+      skip = page.nextSkip;
+      guard++;
+    }
+
+    if (collected.length > 0) setMessages((prev) => [...prev, ...collected]);
+    setHasMore(more);
+    setNextSkip(skip);
+  };
+
+  const openInboxFilter = () => {
+    setInboxFromDate(inboxRange.from);
+    setInboxToDate(inboxRange.to);
+    setInboxFilterOpen(true);
+  };
+
+  const applyInboxFilter = async () => {
+    setIsInboxFiltering(true);
+    try {
+      await loadAllMessages();
+      setInboxRange({ from: inboxFromDate, to: inboxToDate });
+      setInboxFilterOpen(false);
+    } catch {
+      toast.error("Failed to apply filter. Please try again.");
+    } finally {
+      setIsInboxFiltering(false);
+    }
+  };
+
+  const clearInboxFilter = () => {
+    setInboxFromDate("");
+    setInboxToDate("");
+    setInboxRange({ from: "", to: "" });
+    setInboxFilterOpen(false);
   };
 
   const handleLoadMore = async () => {
@@ -542,7 +609,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
       </div>
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0">
-        <Card className="lg:col-span-7 flex flex-col min-h-0 bg-white border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <Card className="lg:col-span-7 flex flex-col min-h-0 max-h-[calc(100svh-13rem)] bg-white border-slate-200 shadow-sm rounded-xl overflow-hidden">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
             <div className="px-4 pt-4 border-b border-slate-100 flex items-center justify-between">
               <TabsList className={ui.tabList}>
@@ -551,9 +618,9 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   className={ui.tab}
                 >
                   Inbox
-                  {messages.length > 0 && (
+                  {visibleMessages.length > 0 && (
                     <span className="ml-1.5 text-[9px] bg-white/15 text-white rounded-full px-1.5 py-0.5 font-bold">
-                      {messages.length}
+                      {visibleMessages.length}
                     </span>
                   )}
                 </TabsTrigger>
@@ -571,6 +638,21 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   </TabsTrigger>
                 )}
               </TabsList>
+              {activeTab === "inbox" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openInboxFilter}
+                  disabled={messages.length === 0 && !hasActiveInboxFilter}
+                  className="h-8 gap-1.5 text-xs font-medium border-slate-200 text-slate-700 hover:bg-slate-50 relative"
+                >
+                  <Filter className="h-3.5 w-3.5" />
+                  Filter
+                  {hasActiveInboxFilter && (
+                    <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-amber-500" />
+                  )}
+                </Button>
+              )}
               {canSeeApprovals && activeTab === "approvals" && (
                 <Button
                   variant="outline"
@@ -603,15 +685,19 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                     </div>
                   ))}
                 </div>
-              ) : messages.length === 0 ? (
+              ) : visibleMessages.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-4">
                   <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center border border-slate-100">
                     <Mail className="h-6 w-6 text-slate-300" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-800 text-sm">No notifications found</h3>
+                    <h3 className="font-bold text-slate-800 text-sm">
+                      {hasActiveInboxFilter ? "No matching record found" : "No notifications found"}
+                    </h3>
                     <p className="text-xs text-slate-500 max-w-xs mt-1">
-                      Your inbox is clear. New messages and system approval alerts will appear here in real-time.
+                      {hasActiveInboxFilter
+                        ? "No messages fall in the selected date range. Change or clear the filter."
+                        : "Your inbox is clear. New messages and system approval alerts will appear here in real-time."}
                     </p>
                   </div>
                 </div>
@@ -630,7 +716,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {sortedMessages.map((msg) => {
+                        {visibleMessages.map((msg) => {
                           const isSelected = selectedMessage?.MessageCode === msg.MessageCode;
                           const hasLinkedDoc = !!(msg.ObjectEntry?.toString().trim() || msg.DraftEntry?.toString().trim());
                           const statusResolved = resolveDisplayedApprovalStatus(msg.ApprovalStatus, msg.Subject);
@@ -699,7 +785,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                     </Table>
                     </div>
                   </ScrollArea>
-                  {hasMore && (
+                  {hasMore && !hasActiveInboxFilter && (
                     <div className="flex justify-center py-3 border-t border-slate-100">
                       <Button
                         variant="ghost"
@@ -824,7 +910,7 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
           </Tabs>
         </Card>
 
-        <Card className="lg:col-span-5 flex flex-col min-h-0 bg-white border-slate-200 shadow-sm rounded-xl overflow-hidden">
+        <Card className="lg:col-span-5 flex flex-col min-h-0 max-h-[calc(100svh-13rem)] bg-white border-slate-200 shadow-sm rounded-xl overflow-hidden lg:sticky lg:top-6 lg:self-start">
           {activeTab === "approvals" ? (
             selectedApproval ? (
               <div className="flex-1 flex flex-col min-h-0">
@@ -1155,6 +1241,71 @@ function resolveDisplayedApprovalStatus(status?: string | null, subject?: string
                   ? "Confirm Reject"
                   : "Confirm Approve"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={inboxFilterOpen} onOpenChange={(val) => !val && !isInboxFiltering && setInboxFilterOpen(false)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-slate-600" />
+              Filter Inbox
+            </DialogTitle>
+            <DialogDescription>
+              Filter messages by date. Remaining pages are loaded first, so the filter covers the whole inbox.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">From Date</label>
+              <input
+                type="date"
+                value={inboxFromDate}
+                max={inboxToDate || undefined}
+                onChange={(e) => setInboxFromDate(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 px-3 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">To Date</label>
+              <input
+                type="date"
+                value={inboxToDate}
+                min={inboxFromDate || undefined}
+                onChange={(e) => setInboxToDate(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 px-3 text-sm"
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              variant="ghost"
+              onClick={clearInboxFilter}
+              disabled={isInboxFiltering || (!inboxFromDate && !inboxToDate && !hasActiveInboxFilter)}
+              className="h-9 gap-1.5 text-slate-500"
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setInboxFilterOpen(false)}
+                disabled={isInboxFiltering}
+                className="h-9"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={applyInboxFilter}
+                disabled={isInboxFiltering || (!inboxFromDate && !inboxToDate)}
+                className="h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
+              >
+                {isInboxFiltering ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Filter className="h-4 w-4" />}
+                Apply
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

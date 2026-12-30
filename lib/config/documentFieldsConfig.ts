@@ -362,7 +362,7 @@ export const FINANCIAL_JOURNAL_HEADER_FIELDS: FieldDef[] = [
   { key: "DueDate", title: "Due Date", enabled: true },
   { key: "TaxDate", title: "Document Date", enabled: true },
   { key: "Memo", title: "Remarks", enabled: true },
-  { key: "RemarksTemplate", title: "Remarks Template", enabled: true },
+  { key: "DocumentSearch", title: "Search By Number", enabled: true },
   { key: "Origin", title: "Origin", enabled: true },
   { key: "OriginNo", title: "Origin No.", enabled: true },
   { key: "TransNo", title: "Trans. No.", enabled: true },
@@ -382,6 +382,7 @@ export const FINANCIAL_JOURNAL_LINE_FIELDS: FieldDef[] = [
   { key: "Debit", title: "Debit", enabled: true },
   { key: "Credit", title: "Credit", enabled: true },
   { key: "LineMemo", title: "Remarks", enabled: true },
+  { key: "RemarksTemplate", title: "Remarks Template", enabled: true },
   { key: "Reference1", title: "Ref. 1", enabled: true },
   { key: "Reference2", title: "Ref. 2", enabled: true },
   { key: "TaxGroup", title: "Tax Group", enabled: true },
@@ -391,6 +392,7 @@ export const FINANCIAL_JOURNAL_LINE_FIELDS: FieldDef[] = [
 
 export const FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS: ReadonlySet<string> = new Set([
   "RemarksTemplate",
+  "DocumentSearch",
   "Reference1",
   "Reference2",
   ...JOURNAL_DISTRIBUTION_LINE_FIELDS.map((field) => field.key),

@@ -14,6 +14,7 @@ export interface JournalEntryLine {
   TaxGroup: string;
   Reference1: string;
   Reference2: string;
+  RemarksTemplate?: string;
   CostingCode?: string;
   CostingCode2?: string;
   CostingCode3?: string;

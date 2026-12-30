@@ -26,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FilePlus2, Loader2, Keyboard, ChevronDown, Settings, Ban, Lock } from "lucide-react";
+import { FilePlus2, Loader2, Keyboard, ChevronDown } from "lucide-react";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -984,45 +984,7 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
-              {actions && <div>{actions}</div>}
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    aria-label="Document settings"
-                  >
-                    <Settings className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    disabled={
-                      !isEditMode ||
-                      normalizedStatus === "Close" ||
-                      !allowedActions.includes("CloseDocument")
-                    }
-                    onClick={() => headerCloseRef.current?.()}
-                  >
-                    <Lock className="size-4" /> Close document
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={
-                      !isEditMode ||
-                      normalizedStatus === "Close" ||
-                      !allowedActions.includes("CancelDocument")
-                    }
-                    onClick={() => headerCancelRef.current?.()}
-                  >
-                    <Ban className="size-4" /> Cancel document
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            {actions && <div>{actions}</div>}
           </div>
 
           <div className={ui.pageBody}>
@@ -1038,7 +1000,22 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
               <HeaderFetchContext.Provider value={headerFetchRef}>
                 <HeaderCloseContext.Provider value={headerCloseRef}>
                   <HeaderCancelContext.Provider value={headerCancelRef}>
-                    <WithholdingTaxMenu enabled={isWTaxUiEnabled} onOpenTable={() => setWtaxTableOpen(true)}>
+                    <WithholdingTaxMenu
+                      enabled={isWTaxUiEnabled}
+                      onOpenTable={() => setWtaxTableOpen(true)}
+                      onCloseDocument={() => headerCloseRef.current?.()}
+                      onCancelDocument={() => headerCancelRef.current?.()}
+                      closeDisabled={
+                        !isEditMode ||
+                        normalizedStatus === "Close" ||
+                        !allowedActions.includes("CloseDocument")
+                      }
+                      cancelDisabled={
+                        !isEditMode ||
+                        normalizedStatus === "Close" ||
+                        !allowedActions.includes("CancelDocument")
+                      }
+                    >
                       <div>{children}</div>
                     </WithholdingTaxMenu>
                   </HeaderCancelContext.Provider>
