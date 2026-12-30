@@ -567,7 +567,8 @@ function InvDocumentLayoutInner<T extends FieldValues>({
   const isEditMode = Boolean(DocEntry && DocEntry > 0);
   const isClosed = (store.docStatus || "").toLowerCase() === "bost_close" || (store.docStatus || "").toLowerCase() === "close";
   const isApprovalDraftContext =
-    isApprovedDraft || isRejectedApproval || isPendingApproval || !!docNav.draftEntry;
+    (isApprovedDraft || isRejectedApproval || isPendingApproval || !!docNav.draftEntry) &&
+    documentLoaded;
 
   const getSubmitButtonText = () => {
     if (isSaving) {
@@ -623,17 +624,20 @@ function InvDocumentLayoutInner<T extends FieldValues>({
       }
     }
 
-    if (isRejectedApproval && docNav.draftEntry) {
+    const editingLoadedDraft =
+      !!docNav.draftEntry && (!!state.loadedDraftData || Number(state.DocEntry) > 0);
+
+    if (isRejectedApproval && editingLoadedDraft) {
       toast.info(REJECTED_DOC_EDIT_BLOCKED_MSG);
       return;
     }
 
-    if (isPendingApproval && docNav.draftEntry) {
+    if (isPendingApproval && editingLoadedDraft) {
       toast.info("This document is currently awaiting approval. You cannot modify it until it has been approved or rejected.");
       return;
     }
 
-    if (isApprovedDraft && docNav.draftEntry) {
+    if (isApprovedDraft && editingLoadedDraft) {
       const approvedChanged = hasDraftChanges(state.loadedDraftData, state.lines, finalData);
       const confirmedUnchanged = approvedChanged
         ? false
