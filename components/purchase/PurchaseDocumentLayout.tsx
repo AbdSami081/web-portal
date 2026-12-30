@@ -398,11 +398,9 @@ function PurchaseDocumentLayoutInner<T extends FieldValues>({
     if (isCopying) {
       reset({
         ...defaultValues,
+        ...(state.requiredDate ? { DocDueDate: state.requiredDate } : {}),
         CardCode: state.requester?.CardCode || "",
         CardName: state.requester?.CardName || "",
-        DocDate: state.docDate,
-        DocDueDate: state.docDueDate,
-        TaxDate: state.taxDate,
         Comments: state.comments,
         DiscountPercent: state.discountPercent,
         Freight: state.freight,

@@ -593,6 +593,9 @@ export function PurchaseVendorHeader({ docType }: PurchaseVendorHeaderProps) {
           const requiredDateValue = String(resolvedDocument.RequriedDate || resolvedDocument.RequiredDate || "").split("T")[0];
           setValue("RequiredDate", requiredDateValue);
           setRequiredDate(requiredDateValue);
+        } else {
+          setValue("RequiredDate", "");
+          setRequiredDate("");
         }
         setValue("Comments", (resolvedDocument.Comments as string) || "");
         setComments((resolvedDocument.Comments as string) || "");
