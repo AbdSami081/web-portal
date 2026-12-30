@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, FileText, Loader2, Printer, Star } from "lucide-react";
-import { getLayouts, downloadReport, getReportParameters, isEmbeddedQueryParam, isSapInternalReportParameter, isSystemReportParameter, isUserPromptReportParameter, ReportData } from "@/api+/sap/reporting/reportingService";
+import { getLayouts, downloadReport, renderReport, getReportParameters, isEmbeddedQueryParam, isSapInternalReportParameter, isSystemReportParameter, isUserPromptReportParameter, ReportData } from "@/api+/sap/reporting/reportingService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import ReportParameterModal from "@/modals/ReportParameterModal";
@@ -47,6 +47,9 @@ const LayoutPreviewModal: React.FC<LayoutPreviewModalProps> = ({
   const [paramValues, setParamValues] = useState<Record<string, any>>({});
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [viewerTitle, setViewerTitle] = useState<string>("");
+  const [viewerLayout, setViewerLayout] = useState<ReportData | null>(null);
+  const [viewerParams, setViewerParams] = useState<Record<string, any>>({});
+  const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -122,6 +125,8 @@ const LayoutPreviewModal: React.FC<LayoutPreviewModalProps> = ({
 
       setViewerUrl(pdfUrl);
       setViewerTitle(layout.U_FileName || layout.Name || "Report Preview");
+      setViewerLayout(layout);
+      setViewerParams(parameters);
     } catch {
       toast.error("Failed to generate report.");
     } finally {
@@ -209,6 +214,36 @@ const LayoutPreviewModal: React.FC<LayoutPreviewModalProps> = ({
   const handleViewerClose = () => {
     if (viewerUrl) URL.revokeObjectURL(viewerUrl);
     setViewerUrl(null);
+    setViewerLayout(null);
+    setViewerParams({});
+  };
+
+  const handleDownloadExcel = async () => {
+    if (!viewerLayout) return;
+    setDownloadingExcel(true);
+    try {
+      const rendered = await renderReport({
+        FilePath: viewerLayout.U_FilePath + "\\" + viewerLayout.U_ActualFileName,
+        database: user?.companyDB,
+        format: "xls",
+        parameters: viewerParams,
+      });
+
+      URL.revokeObjectURL(rendered.url);
+
+      const downloadUrl = URL.createObjectURL(rendered.blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `${viewerLayout.U_FileName || viewerTitle || "Report"}${rendered.extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+    } catch {
+      toast.error("Excel export failed");
+    } finally {
+      setDownloadingExcel(false);
+    }
   };
 
   const viewerPortal =
@@ -228,6 +263,8 @@ const LayoutPreviewModal: React.FC<LayoutPreviewModalProps> = ({
               <ReportViewer
                 url={viewerUrl}
                 title={viewerTitle}
+                onDownloadExcel={viewerLayout ? handleDownloadExcel : undefined}
+                downloadingExcel={downloadingExcel}
                 onClose={handleViewerClose}
               />
             </div>

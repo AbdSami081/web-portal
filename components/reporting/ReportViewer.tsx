@@ -3,12 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ZoomIn,
   ZoomOut,
-  Download,
   FileSpreadsheet,
   FileText,
   Printer,
@@ -19,14 +17,6 @@ import {
   X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
@@ -125,43 +115,31 @@ export default function ReportViewer({
             <Button variant="ghost" size="icon" onClick={handlePrint} className="h-8 w-8 text-slate-400">
               <Printer className="h-4 w-4" />
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  disabled={downloadingExcel}
-                  className="h-8 gap-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-600 hover:bg-blue-50"
-                >
-                  {downloadingExcel ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Download className="h-4 w-4" />
-                  )}
-                  Save As
-                  <ChevronDown className="h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Save As
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleDownload} className="gap-2 text-xs font-semibold">
-                  <FileText className="h-4 w-4 text-red-500" />
-                  PDF
-                </DropdownMenuItem>
-                {onDownloadExcel && (
-                  <DropdownMenuItem
-                    onClick={onDownloadExcel}
-                    disabled={downloadingExcel}
-                    className="gap-2 text-xs font-semibold"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                    Excel
-                  </DropdownMenuItem>
+            <Button
+              variant="ghost"
+              onClick={handleDownload}
+              title="Save as PDF"
+              className="h-8 gap-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-red-600 hover:bg-red-50"
+            >
+              <FileText className="h-4 w-4" />
+              PDF
+            </Button>
+            {onDownloadExcel && (
+              <Button
+                variant="ghost"
+                onClick={onDownloadExcel}
+                disabled={downloadingExcel}
+                title="Save as Excel"
+                className="h-8 gap-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 hover:bg-emerald-50"
+              >
+                {downloadingExcel ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4" />
                 )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                Excel
+              </Button>
+            )}
           </div>
         </div>
 

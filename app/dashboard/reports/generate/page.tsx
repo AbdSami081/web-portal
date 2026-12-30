@@ -18,7 +18,6 @@ import { getAuthorizedReports, getReports, renderReport, getReportParameters, is
 import ReportViewer from "@/components/reporting/ReportViewer";
 import { cn } from "@/lib/utils";
 import ReportParameterModal from "@/modals/ReportParameterModal";
-import { formatReportWorkbook } from "@/lib/reporting/excelFormatting";
 
 type SortOrder = "asc" | "desc";
 
@@ -265,20 +264,13 @@ export default function ReportGeneratePage() {
         const rendered = await renderReport({
           FilePath: fullPath,
           database: user?.companyDB,
-          format: "xlsx",
+          format: "xls",
           parameters: activeParams,
         });
 
         URL.revokeObjectURL(rendered.url);
 
-        let outputBlob = rendered.blob;
-        try {
-          outputBlob = await formatReportWorkbook(rendered.blob);
-        } catch (formatError) {
-          console.error("Excel formatting failed, saving unformatted file", formatError);
-        }
-
-        const downloadUrl = URL.createObjectURL(outputBlob);
+        const downloadUrl = URL.createObjectURL(rendered.blob);
         const link = document.createElement("a");
         link.href = downloadUrl;
         link.download = `${activeReport.U_FileName || "Report"}${rendered.extension}`;
