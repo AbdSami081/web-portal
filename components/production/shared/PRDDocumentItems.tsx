@@ -25,6 +25,7 @@ import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 import { toast } from "sonner";
 import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
+import { parseItemExcelPaste } from "@/lib/sap/helpers/itemExcelPaste";
 
 export function PRDDocumentItems() {
   const pathname = usePathname();
@@ -83,13 +84,18 @@ export function PRDDocumentItems() {
       rawRows = rawRows.slice(0, MAX_EXCEL_PASTE_ROWS);
     }
 
-    const parsedRows = rawRows
-      .map((cols) => ({
-        itemCode: cols[0]?.trim() || "",
-        quantity: Number(cols[1]?.trim()) || 1,
-        pastedWarehouse: cols[2]?.trim() || "",
-      }))
-      .filter((r) => r.itemCode);
+    const { rows: parsedRows, unknownHeaders } = parseItemExcelPaste(
+      rawRows.map((cols) => cols.join("\t")).join("\n"),
+      {},
+      [],
+      ["itemCode", "quantity", "warehouse"]
+    );
+
+    if (unknownHeaders.length > 0) {
+      toast.warning(
+        `These columns were not recognised and were skipped: ${unknownHeaders.join(", ")}`
+      );
+    }
 
     if (parsedRows.length === 0) return;
 
@@ -119,7 +125,7 @@ export function PRDDocumentItems() {
         ItemName: item.ItemName || item.ItemDescription || "",
         PlannedQuantity: row.quantity,
         Warehouse:
-          row.pastedWarehouse ||
+          row.warehouse ||
           headerWarehouse ||
           item.DefaultWhse ||
           (warehouses.length > 0 ? warehouses[0].WhsCode : ""),

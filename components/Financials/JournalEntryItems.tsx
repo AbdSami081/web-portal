@@ -18,7 +18,9 @@ import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { getRemarksTemplates, RemarksTemplate } from "@/api+/sap/master-data";
 import { costingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
+import { getDistributionRulesCached } from "@/api+/sap/master-data/distribution/distributionService";
 import { useLineUDFs, lineUdfColumns } from "@/components/shared/LineUDFCells";
+import { parseJournalExcelPaste } from "@/lib/sap/helpers/journalExcelPaste";
 
 const ALL_COLUMNS = [
   { key: "AccountCode", title: "G/L Acct/BP Code", width: 150 },
@@ -123,24 +125,24 @@ export function JournalEntryItems({
 
     e.preventDefault();
 
-    let rawRows = text.trim().split(/\r?\n/).map((row) => row.split("\t"));
-    if (rawRows.length > MAX_EXCEL_PASTE_ROWS) {
-      toast.error(
-        `Pasted ${rawRows.length} rows — only the first ${MAX_EXCEL_PASTE_ROWS} were processed. Paste the rest separately.`
+    let { rows: parsedRows, unknownHeaders } = parseJournalExcelPaste(
+      text,
+      dimensionLabels,
+      activeDimensions
+    );
+
+    if (unknownHeaders.length > 0) {
+      toast.warning(
+        `These columns were not recognised and were skipped: ${unknownHeaders.join(", ")}`
       );
-      rawRows = rawRows.slice(0, MAX_EXCEL_PASTE_ROWS);
     }
 
-    const parsedRows = rawRows
-      .map((cols) => ({
-        accountCode: cols[0]?.trim() || "",
-        debit: cols[1]?.trim() || "",
-        credit: cols[2]?.trim() || "",
-        lineMemo: cols[3]?.trim() || "",
-        reference1: cols[4]?.trim() || "",
-        reference2: cols[5]?.trim() || "",
-      }))
-      .filter((r) => r.accountCode);
+    if (parsedRows.length > MAX_EXCEL_PASTE_ROWS) {
+      toast.error(
+        `Pasted ${parsedRows.length} rows — only the first ${MAX_EXCEL_PASTE_ROWS} were processed. Paste the rest separately.`
+      );
+      parsedRows = parsedRows.slice(0, MAX_EXCEL_PASTE_ROWS);
+    }
 
     if (parsedRows.length === 0) return;
 
@@ -166,8 +168,41 @@ export function JournalEntryItems({
       }
     }
 
+    const usedDimensions = activeDimensions.filter((n) =>
+      parsedRows.some((r) => r.costingCodes[costingCodeField(n)])
+    );
+    const validRuleCodes = new Map<number, Map<string, string>>();
+    for (const dimension of usedDimensions) {
+      try {
+        const rules = await getDistributionRulesCached(dimension);
+        validRuleCodes.set(
+          dimension,
+          new Map(rules.map((rule) => [rule.Code.trim().toLowerCase(), rule.Code]))
+        );
+      } catch {
+        validRuleCodes.delete(dimension);
+      }
+    }
+
+    const pastedTemplates = parsedRows.some((r) => r.remarksTemplate);
+    const knownTemplates = new Map<string, string>();
+    if (pastedTemplates) {
+      try {
+        const templates = remarksTemplates.length > 0 ? remarksTemplates : await getRemarksTemplates();
+        if (remarksTemplates.length === 0) setRemarksTemplates(templates);
+        for (const template of templates) {
+          knownTemplates.set(template.Name.trim().toLowerCase(), template.Name);
+          if (template.Code) knownTemplates.set(template.Code.trim().toLowerCase(), template.Name);
+        }
+      } catch {
+        knownTemplates.clear();
+      }
+    }
+
     const newLines: Partial<JournalEntryLine>[] = [];
     const notFound: string[] = [];
+    const invalidRules: string[] = [];
+    const invalidTemplates: string[] = [];
 
     for (const row of parsedRows) {
       const name = namesByCode.get(row.accountCode);
@@ -175,15 +210,47 @@ export function JournalEntryItems({
         notFound.push(row.accountCode);
         continue;
       }
-      const debit = Number(row.debit) || 0;
-      const credit = Number(row.credit) || 0;
+      const costingCodes: Record<string, string> = {};
+      for (const dimension of activeDimensions) {
+        const field = costingCodeField(dimension);
+        const pasted = row.costingCodes[field];
+        if (!pasted) continue;
+
+        const known = validRuleCodes.get(dimension);
+        if (!known) {
+          costingCodes[field] = pasted;
+          continue;
+        }
+
+        const match = known.get(pasted.trim().toLowerCase());
+        if (match) {
+          costingCodes[field] = match;
+        } else {
+          invalidRules.push(`${pasted} (${distributionFieldTitle(dimension, false, dimensionLabels[dimension])})`);
+        }
+      }
+
+      let remarksTemplate = "";
+      if (row.remarksTemplate) {
+        const match = knownTemplates.get(row.remarksTemplate.trim().toLowerCase());
+        if (match) {
+          remarksTemplate = match;
+        } else {
+          invalidTemplates.push(row.remarksTemplate);
+        }
+      }
+
+      const debit = row.debit;
+      const credit = row.credit;
       newLines.push({
+        ...costingCodes,
         AccountCode: row.accountCode,
         AccountName: name,
         ControlAccount: row.accountCode,
         Debit: debit > 0 ? String(debit) : "",
         Credit: debit > 0 ? "" : credit > 0 ? String(credit) : "",
-        LineMemo: row.lineMemo,
+        LineMemo: row.lineMemo || remarksTemplate,
+        RemarksTemplate: remarksTemplate,
         Reference1: row.reference1,
         Reference2: row.reference2,
       });
@@ -197,6 +264,18 @@ export function JournalEntryItems({
       const preview = notFound.slice(0, 20).join(", ");
       toast.error(
         `${notFound.length} account(s) not found: ${preview}${notFound.length > 20 ? "…" : ""}`
+      );
+    }
+    if (invalidRules.length > 0) {
+      const unique = Array.from(new Set(invalidRules));
+      toast.error(
+        `Distribution rule not found, left blank: ${unique.slice(0, 20).join(", ")}${unique.length > 20 ? "…" : ""}`
+      );
+    }
+    if (invalidTemplates.length > 0) {
+      const unique = Array.from(new Set(invalidTemplates));
+      toast.error(
+        `Remarks template not found, left blank: ${unique.slice(0, 20).join(", ")}${unique.length > 20 ? "…" : ""}`
       );
     }
   };

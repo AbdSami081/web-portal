@@ -31,6 +31,8 @@ import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
+import { parseItemExcelPaste } from "@/lib/sap/helpers/itemExcelPaste";
+import { resolveDimensionCodes } from "@/lib/sap/helpers/excelPasteDimensions";
 import { getFieldSettings } from "@/lib/config/Client/clientSettings";
 
 export function InvDocumentItems() {
@@ -222,15 +224,26 @@ export function InvDocumentItems() {
       rawRows = rawRows.slice(0, MAX_EXCEL_PASTE_ROWS);
     }
 
-    const parsedRows = rawRows
-      .map((cols) => ({
-        itemCode: cols[0]?.trim() || "",
-        quantity: Number(cols[1]?.trim()) || 1,
-        pastedWarehouse: cols[4]?.trim() || "",
-      }))
-      .filter((r) => r.itemCode);
+    const { rows: parsedRows, unknownHeaders } = parseItemExcelPaste(
+      rawRows.map((cols) => cols.join("\t")).join("\n"),
+      dimensionLabels,
+      activeDimensions,
+      ["itemCode", "quantity", "ignore", "ignore", "warehouse"]
+    );
+
+    if (unknownHeaders.length > 0) {
+      toast.warning(
+        `These columns were not recognised and were skipped: ${unknownHeaders.join(", ")}`
+      );
+    }
 
     if (parsedRows.length === 0) return;
+
+    const { resolved: costingCodesPerRow, invalid: invalidRules } = await resolveDimensionCodes(
+      parsedRows.map((r) => r.costingCodes),
+      activeDimensions,
+      dimensionLabels
+    );
 
     const toastId = toast.loading(`Looking up ${parsedRows.length} item(s)...`);
     const itemsByCode = await fetchItemsByCodesBulk(
@@ -241,14 +254,14 @@ export function InvDocumentItems() {
     const newLines: typeof lines = [];
     const notFoundItems: string[] = [];
 
-    for (const row of parsedRows) {
+    for (const [rowIndex, row] of parsedRows.entries()) {
       const item = itemsByCode.get(row.itemCode);
       if (!item) {
         notFoundItems.push(row.itemCode);
         continue;
       }
 
-      const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
+      const defaultWhsLine = row.warehouse || item.DefaultWhse || firstWhs;
       const uomCode = resolveUoMPreferModuleName(
         item.CntUnitMsr,
         uoms,
@@ -266,6 +279,7 @@ export function InvDocumentItems() {
       const price = item.Prices?.[0]?.PriceAmount || 0.0;
 
       newLines.push({
+        ...costingCodesPerRow[rowIndex],
         ItemCode: item.ItemCode,
         Dscription: item.ItemName || item.ItemDescription || "",
         ...(isGoodIssue ? {} : { FromWhsCode: fromWhs }),
@@ -293,6 +307,11 @@ export function InvDocumentItems() {
     }
 
     toast.dismiss(toastId);
+    if (invalidRules.length > 0) {
+      toast.error(
+        `Distribution rule not found, left blank: ${invalidRules.slice(0, 20).join(", ")}${invalidRules.length > 20 ? "…" : ""}`
+      );
+    }
     if (newLines.length > 0) {
       toast.success(`${newLines.length} item(s) added successfully.`);
     }

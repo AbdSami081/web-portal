@@ -38,6 +38,8 @@ import { fetchItemsByCodesBulk } from "@/lib/sap/helpers/itemCacheHelper";
 import { MAX_EXCEL_PASTE_ROWS } from "@/lib/constants/excelPaste";
 import { BulkResultModal, type BulkResultRow } from "@/components/shared/BulkResultModal";
 import { costingCodeField, cogsCostingCodeField, distributionFieldTitle } from "@/lib/sap/helpers/distributionHelper";
+import { parseItemExcelPaste } from "@/lib/sap/helpers/itemExcelPaste";
+import { resolveDimensionCodes } from "@/lib/sap/helpers/excelPasteDimensions";
 import { useActiveDimensions, useDimensionLabels } from "@/hooks/useActiveDimensions";
 import { useUoMStore } from "@/stores/useUoMStore";
 import { resolveUoMPreferModuleName } from "@/utils/inventoryUom";
@@ -232,22 +234,27 @@ export function PurchaseItems() {
       rawRows = rawRows.slice(0, MAX_EXCEL_PASTE_ROWS);
     }
 
-    const parsedRows = rawRows
-      .map((cols) => ({
-        itemCode: cols[0]?.trim() || "",
-        quantity: Number(cols[1]?.trim()) || 1,
-        pastedPrice: Number(cols[2]?.trim()) || 0,
-        discountPercent: Number(cols[3]?.trim()) || 0,
-        pastedWarehouse: cols[4]?.trim() || "",
-      }))
-      .filter((r) => r.itemCode);
+    const { rows: parsedRows, unknownHeaders } = parseItemExcelPaste(
+      rawRows.map((cols) => cols.join("\t")).join("\n"),
+      dimensionLabels,
+      activeDimensions,
+      ["itemCode", "quantity", "price", "discountPercent", "warehouse"]
+    );
+
+    if (unknownHeaders.length > 0) {
+      toast.warning(
+        `These columns were not recognised and were skipped: ${unknownHeaders.join(", ")}`
+      );
+    }
 
     if (parsedRows.length === 0) return;
 
-    // Bulk-fetch all item codes in chunked requests (not one request per
-    // row), then commit every resulting line in a single store update —
-    // keeps this responsive for pastes from a handful of rows up to tens of
-    // thousands.
+    const { resolved: costingCodesPerRow, invalid: invalidRules } = await resolveDimensionCodes(
+      parsedRows.map((r) => r.costingCodes),
+      activeDimensions,
+      dimensionLabels
+    );
+
     const toastId = toast.loading(`Looking up ${parsedRows.length} item(s)...`);
     const itemsByCode = await fetchItemsByCodesBulk(
       parsedRows.map((r) => r.itemCode),
@@ -257,18 +264,18 @@ export function PurchaseItems() {
     const newLines: typeof lines = [];
     const resultRows: BulkResultRow[] = [];
 
-    for (const row of parsedRows) {
+    for (const [rowIndex, row] of parsedRows.entries()) {
       const item = itemsByCode.get(row.itemCode);
       if (!item) {
         resultRows.push({ label: row.itemCode, status: "error", detail: "Item not found" });
         continue;
       }
 
-      const price = row.pastedPrice || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
+      const price = row.price || getCustomerPrice(item.Prices || [], requester?.PriceListNum);
       const targetTaxCode = item.VatGroupPu || item.VatGourpPu || defaultPurchaseItemTaxCode || "";
       const selectedTax = freightsWithCharges.find((t) => t.Code === targetTaxCode);
       const taxRate = Number(selectedTax?.Rate || 0);
-      const defaultWhsLine = row.pastedWarehouse || item.DefaultWhse || firstWhs;
+      const defaultWhsLine = row.warehouse || item.DefaultWhse || firstWhs;
       const qtyInWhs = item.QtyInWhs || [];
       const whRecord = qtyInWhs.find(
         (w: any) => (w.WarehouseCode || w.warehouseCode) === defaultWhsLine
@@ -276,6 +283,7 @@ export function PurchaseItems() {
       const initialOnHand = whRecord ? (whRecord.Qty ?? whRecord.qty ?? 0) : 0;
 
       newLines.push({
+        ...costingCodesPerRow[rowIndex],
         ItemCode: item.ItemCode,
         ItemName: item.ItemName || item.ItemDescription || "",
         Quantity: row.quantity,
@@ -302,6 +310,11 @@ export function PurchaseItems() {
     }
 
     toast.dismiss(toastId);
+    if (invalidRules.length > 0) {
+      toast.error(
+        `Distribution rule not found, left blank: ${invalidRules.slice(0, 20).join(", ")}${invalidRules.length > 20 ? "…" : ""}`
+      );
+    }
     setExcelPasteResultRows(resultRows);
     setExcelPasteResultOpen(true);
   };
