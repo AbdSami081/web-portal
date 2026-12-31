@@ -566,7 +566,7 @@ export function InvDocumentHeader() {
     setValue("DocDueDate", dateOnly(documentData.DueDate ?? documentData.DocDueDate) || postingDate);
     setValue("CardCode", documentData.CardCode || "");
     setValue("CardName", documentData.CardName || "");
-    setValue("NumAtCard", (documentData as any).NumAtCard || "");
+    setValue("NumAtCard", (documentData as any).Reference2 || (documentData as any).NumAtCard || "");
     setValue(
       "PriceList",
       documentData.PriceList === undefined || documentData.PriceList === null
