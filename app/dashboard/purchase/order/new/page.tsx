@@ -113,7 +113,6 @@ export default function NewPurchaseOrderPage() {
         FileExtension: att.FileName.split('.').pop(),
         FileName: att.FileName.split('.').slice(0, -1).join('.'),
         SourcePath: att.SourcePath,
-        UserID: "1",
         FreeText: att.FreeText
       }));
     }

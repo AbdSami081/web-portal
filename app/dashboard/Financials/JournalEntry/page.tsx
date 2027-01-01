@@ -12,7 +12,7 @@ import { useBranchStore } from "@/stores/useBranchStore";
 import { DocumentType } from "@/types/master/DocumentType";
 import { pickJournalLineExtras } from "@/lib/sap/helpers/journalPayloadHelper";
 import { FINANCIAL_JOURNAL_DEFAULT_VISIBLE_FIELDS } from "@/lib/config/documentFieldsConfig";
-import { uploadAttachments } from "@/api+/sap/attachments/attachmentService";
+import { uploadAttachments, mapAttachmentForSap } from "@/api+/sap/attachments/attachmentService";
 import { GenericModal } from "@/modals/GenericModal";
 import {
   getJournalEntryById,
@@ -29,7 +29,6 @@ const extractApiErrorMessage = (error: any, fallback: string): string =>
   fallback;
 
 const toIsoDateTime = (value: string) => (value ? `${value}T00:00:00Z` : null);
-const toSapBool = (value: boolean) => (value ? "tYES" : "tNO");
 
 
 export default function JournalEntryPage() {
@@ -151,14 +150,7 @@ export default function JournalEntryPage() {
     }
     const all = [...existingAttachments, ...uploaded];
     if (all.length === 0) return undefined;
-    return all.map((att) => ({
-      FileExtension: att.FileName.split(".").pop(),
-      FileName: att.FileName.split(".").slice(0, -1).join("."),
-      SourcePath: att.SourcePath,
-      UserID: "1",
-      FreeText: att.FreeText,
-      CopyToTarget: toSapBool(att.CopyToTarget),
-    }));
+    return all.map((att) => mapAttachmentForSap(att));
   };
 
   const handleCreate = async () => {

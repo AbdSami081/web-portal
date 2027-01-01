@@ -66,6 +66,12 @@ const requestInterceptor = (config: any) => {
 
 const responseInterceptor = (response: any) => {
     const data = response?.data;
+    if (data && typeof data === "object" && typeof data.AttachmentError === "string" && data.AttachmentError) {
+        toast.warning("The document was saved but SAP rejected the attachment.", {
+            description: data.AttachmentError,
+            duration: 10000,
+        });
+    }
     if (data && typeof data === "object" && data.IsDraft === true) {
         const isWp =
             data.ApprovalEngine === "CUSTOM" ||

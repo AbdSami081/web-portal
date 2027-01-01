@@ -131,7 +131,6 @@ export default function APDownPaymentInvoicePage() {
         FileExtension: att.FileName.split(".").pop(),
         FileName: att.FileName.split(".").slice(0, -1).join("."),
         SourcePath: att.SourcePath,
-        UserID: "1",
         FreeText: att.FreeText,
         CopyToTarget: att.CopyToTarget ? "tYES" : "tNO",
       })),
