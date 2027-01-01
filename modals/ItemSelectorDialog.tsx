@@ -34,6 +34,8 @@ interface Props {
   // service = Resources
   type?: SelectorType;
   showTypeToggle?: boolean;
+  compactActions?: boolean;
+  title?: string;
 
   // Restricts the item list to the OITM usage flag matching the document
   // module this picker was opened from (SellItem for sales, PrchseItem for
@@ -53,6 +55,8 @@ export function ItemSelectorDialog({
   multiple = true,
   type = "item",
   showTypeToggle = false,
+  compactActions = false,
+  title,
   itemUsage,
 }: Props) {
   const [items, setItems] = useState<Item[]>([]);
@@ -309,7 +313,7 @@ export function ItemSelectorDialog({
 
         <DialogHeader className="shrink-0">
           <DialogTitle>
-            {isService ? "Select Services" : "Select Items"}
+            {title ?? (isService ? "Select Services" : "Select Items")}
           </DialogTitle>
         </DialogHeader>
 
@@ -437,6 +441,7 @@ export function ItemSelectorDialog({
               <Button
                 type="button"
                 variant="ghost"
+                size={compactActions ? "sm" : undefined}
                 disabled={loading}
                 onClick={handleLoadMore}
               >
@@ -453,12 +458,13 @@ export function ItemSelectorDialog({
             </span>
           </div>
 
-          <Button type="button" variant="outline" onClick={handleClose}>
+          <Button type="button" variant="outline" size={compactActions ? "sm" : undefined} onClick={handleClose}>
             Cancel
           </Button>
 
           <Button
             type="button"
+            size={compactActions ? "sm" : undefined}
             onClick={handleConfirm}
             disabled={selectedCodes.length === 0}
             className={ui.btnAccent}

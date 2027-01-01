@@ -526,7 +526,10 @@ export function PRDDocumentHeader() {
 
   const fetchItems = async (isReset = true) => {
     const type = watch("ProductionOrderType");
-    if (!isMultiBom && type === "bopotSpecial") {
+    if (
+      docType === SAPDocumentType.ProductionOrder ||
+      (!isMultiBom && type === "bopotSpecial")
+    ) {
       setItemSelectorOpen(true);
       return;
     }
@@ -1132,9 +1135,11 @@ export function PRDDocumentHeader() {
             ? "Select Production Order"
             : (!isMultiBom && watch("ProductionOrderType") === "bopotSpecial")
               ? "Select Item"
-              : isMultiBom
-                ? "Select Bill of Materials (Multi BOM)"
-                : "Select Bill of Materials"
+              : docType === SAPDocumentType.ProductionOrder
+                ? ""
+                : isMultiBom
+                  ? "Select Bill of Materials (Multi BOM)"
+                  : "Select Bill of Materials"
         }
         open={bomModalOpen}
         onClose={() => setBomModalOpen(false)}
@@ -1215,6 +1220,9 @@ export function PRDDocumentHeader() {
         open={itemSelectorOpen}
         multiple={false}
         itemUsage="inventory"
+        title={
+          docType === SAPDocumentType.ProductionOrder ? "Select Item" : undefined
+        }
         onClose={() => setItemSelectorOpen(false)}
         onSelectItems={(items: Item[]) => {
           if (items.length > 0) {

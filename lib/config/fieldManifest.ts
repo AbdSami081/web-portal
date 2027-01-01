@@ -29,6 +29,7 @@ import {
   FINANCIAL_JOURNAL_HEADER_FIELDS,
   FINANCIAL_JOURNAL_LINE_FIELDS,
 } from "./documentFieldsConfig";
+import { BOM_HEADER_FIELDS, BOM_LINE_FIELDS } from "@/lib/config/bomFieldCatalog";
 
 export interface DocFieldCatalog {
   header: FieldCatalogEntry[];
@@ -77,6 +78,11 @@ const PRODUCTION_CATALOG: DocFieldCatalog = {
   line: resolveFields(PRODUCTION_LINE_FIELDS),
 };
 
+const BOM_CATALOG: DocFieldCatalog = {
+  header: BOM_HEADER_FIELDS,
+  line: BOM_LINE_FIELDS,
+};
+
 const INVENTORY_GOOD_ISSUE_CATALOG: DocFieldCatalog = {
   header: dedupe(resolveFields([...INVENTORY_GOOD_ISSUE_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS])),
   line: resolveFields(INVENTORY_GOOD_ISSUE_LINE_FIELDS),
@@ -95,7 +101,7 @@ const INVENTORY_TRANSFER_REQUEST_CATALOG: DocFieldCatalog = {
 const INVENTORY_GOOD_RECEIPT_CATALOG: DocFieldCatalog = {
   header: dedupe(resolveFields([...INVENTORY_GOOD_RECEIPT_HEADER_FIELDS, ...INVENTORY_FOOTER_FIELDS])),
   line: resolveFields(INVENTORY_GOOD_RECEIPT_LINE_FIELDS),
-}
+};
 
 const OPEN_ITEMS_REPORT_CATALOG: DocFieldCatalog = {
   header: dedupe(resolveFields(OPEN_ITEMS_REPORT_FIELDS)),
@@ -126,13 +132,15 @@ export function getFieldCatalog(
     if (url === "/dashboard/sales/dp_invoice") return SALES_DOWNPAYMENT_INVOICE_CATALOG;
     return SALES_CATALOG;
   }
+  // BOM check must stay above the generic production check
+  if (url === "/dashboard/production/bill-of-materials") return BOM_CATALOG;
   if (url.startsWith("/dashboard/production")) return PRODUCTION_CATALOG;
   if (url.startsWith("/dashboard/Financials")) return FINANCIAL_JOURNAL_CATALOG;
   if (url.startsWith("/dashboard/inventory")) {
     if (code === DocumentType.GoodIssue) return INVENTORY_GOOD_ISSUE_CATALOG;
     if (code === DocumentType.InvTransferReq) return INVENTORY_TRANSFER_REQUEST_CATALOG;
     if (code === DocumentType.InvTransfer) return INVENTORY_TRANSFER_CATALOG;
-    if (code === DocumentType.GoodsReceipt) return INVENTORY_GOOD_RECEIPT_CATALOG
+    if (code === DocumentType.GoodsReceipt) return INVENTORY_GOOD_RECEIPT_CATALOG;
     return null;
   }
   return null;

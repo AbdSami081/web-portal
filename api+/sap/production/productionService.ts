@@ -13,6 +13,68 @@ export const getBOMList = async (isMultiBom: boolean = false, search: string = "
   return data?.value || (Array.isArray(data) ? data : []);
 };
 
+export interface ProductTreeLine {
+  ItemCode: string;
+  Quantity: number;
+  Warehouse: string | null;
+  Price: number;
+  Currency: string;
+  IssueMethod: string;
+  InventoryUOM: string | null;
+  Comment: string | null;
+  ParentItem: string;
+  PriceList: number | null;
+  DistributionRule: string | null;
+  Project: string | null;
+  DistributionRule2: string | null;
+  DistributionRule3: string | null;
+  DistributionRule4: string | null;
+  DistributionRule5: string | null;
+  WipAccount: string | null;
+  ItemType: string;
+  LineText: string | null;
+  AdditionalQuantity: number | null;
+  StageID: number | null;
+  ChildNum: number;
+  VisualOrder: number;
+  ItemName: string;
+  [field: string]: unknown;
+}
+
+export interface ProductTree {
+  TreeCode: string;
+  TreeType: string;
+  Quantity: number;
+  DistributionRule: string | null;
+  Project: string | null;
+  DistributionRule2: string | null;
+  DistributionRule3: string | null;
+  DistributionRule4: string | null;
+  DistributionRule5: string | null;
+  PriceList: number;
+  Warehouse: string | null;
+  PlanAvgProdSize: number;
+  HideBOMComponentsInPrintout: string;
+  ProductDescription: string;
+  AttachmentEntry: number | null;
+  ProductTreeLines: ProductTreeLine[];
+  ProductTreeStages: Record<string, unknown>[];
+  [field: string]: unknown;
+}
+
+export const getProductTrees = async (): Promise<ProductTree[]> => {
+  const response = await apiClient.get("api/Production/GetProductTrees");
+  const data = typeof response.data === "string" ? JSON.parse(response.data) : response.data;
+  const trees = Array.isArray(data) ? data : Array.isArray(data?.value) ? data.value : [];
+  return trees as ProductTree[];
+};
+
+export const postProductTree = async (payload: ProductTree): Promise<ProductTree> => {
+  const response = await apiClient.post("api/Production/ProductTrees", payload);
+  const data = typeof response.data === "string" ? JSON.parse(response.data) : response.data;
+  return data as ProductTree;
+};
+
 export const postProductionOrder = async (data: any): Promise<any> => {
   const res = await apiClient.post(`api/Production/Production`, withDocumentReferences(data));
   return res.data;

@@ -153,6 +153,12 @@ export default function AuthorizationPage() {
 
   const filteredMenus = useMemo(() => {
     if (portalConfig.length === 0) return [];
+    const productionMenu = SERVER_MENUS.find((menu) => menu.title === "Production");
+    const bomMenuItem = productionMenu?.items?.find((item) => item.title === "Bill of Materials");
+    const productionConfigured = Boolean(productionMenu && (
+      configuredModuleIds.has(productionMenu.id.toLowerCase()) ||
+      productionMenu.items?.some((item) => configuredModuleIds.has(item.id.toLowerCase()))
+    ));
 
     const filterRecursive = (items: AuthMenuItem[]): AuthMenuItem[] => {
       return items
@@ -160,6 +166,12 @@ export default function AuthorizationPage() {
           const cloned: AuthMenuItem = { ...menu };
           if (cloned.items?.length) {
             cloned.items = filterRecursive(cloned.items as AuthMenuItem[]);
+          }
+          // BOM is a Production component. Show it in Module Access whenever
+          // the Production module exists in this company's portal config.
+          if (menu.title === "Production" && productionConfigured && bomMenuItem &&
+              !cloned.items?.some((item) => item.id === bomMenuItem.id)) {
+            cloned.items = [...(cloned.items ?? []), bomMenuItem as AuthMenuItem];
           }
           return cloned;
         })

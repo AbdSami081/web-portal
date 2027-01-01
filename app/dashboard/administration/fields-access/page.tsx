@@ -307,10 +307,24 @@ export default function FieldAccessManagement() {
   };
 
 
-  const accessibleMenus = filterMenusByAllowedModules(
-    SERVER_MENUS,
-    (user as any)?.allowedModules
-  );
+  const accessibleMenus = useMemo(() => {
+    const allowed = ((user as any)?.allowedModules ?? []).map((id: string) => id.toLowerCase());
+    const menus = filterMenusByAllowedModules(SERVER_MENUS, allowed);
+    const production = SERVER_MENUS.find((menu) => menu.title === "Production");
+    const bom = production?.items?.find((item) => item.title === "Bill of Materials");
+    const hasProductionAccess = Boolean(production && (
+      allowed.includes("all") ||
+      allowed.includes(production.id.toLowerCase()) ||
+      production.items?.some((item) => allowed.includes(item.id.toLowerCase()))
+    ));
+
+    if (!hasProductionAccess || !bom) return menus;
+    return menus.map((menu) => menu.title === "Production" &&
+      !menu.items?.some((item) => item.id === bom.id)
+      ? { ...menu, items: [...(menu.items ?? []), bom] }
+      : menu
+    );
+  }, [user?.allowedModules]);
 
   const filteredMenus = accessibleMenus
   .map((menu) => ({
