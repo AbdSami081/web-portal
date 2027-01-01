@@ -17,6 +17,7 @@ export function distributionFieldTitle(dimension: number, isCogs: boolean, dimen
     ? dimensionLabel
     : dimension === 1
       ? "Distribution Rule"
+      
       : `Distribution Rule ${dimension}`;
   return isCogs ? `COGS ${base}` : base;
 }

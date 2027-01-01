@@ -35,6 +35,7 @@ export enum DocumentType {
   BusinessPartner = 2,
   JournalEntry = 30,
   JournalVoucher = 28,
+    BillOfMaterials = 66,
 }
 
 export const DRAFT_OBJECT_TYPES = ["112", "122"];

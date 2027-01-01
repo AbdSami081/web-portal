@@ -281,6 +281,14 @@ export const SERVER_MENUS: MenuItem[] = [
         isActive: true,
         items: [
             {
+                id: "8375af36-46bf-4dc3-9412-991e564e22da",
+                title: "Bill of Materials",
+                url: "/dashboard/production/bill-of-materials",
+                objectCode: 66,
+                isReporting: true,
+                allowFieldsAuth: true,
+            },
+            {
                 id: "0421fa1f-fd91-41e7-8444-bd2c35235911",
                 title: "Production Order",
                 url: "/dashboard/production/production-order",
